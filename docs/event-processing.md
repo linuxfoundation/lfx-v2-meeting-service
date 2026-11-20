@@ -60,8 +60,8 @@ This document describes the architecture, configuration, data transformation pat
            ├──────────────┬────────────────┐
            ▼              ▼                ▼
     ┌─────────────┐  ┌──────────┐  ┌──────────────┐
-    │  Indexer    │  │ FGA-Sync │  │ v1-mappings  │
-    │  Service    │  │ Service  │  │ KV Bucket    │
+    │  Indexer    │  │ FGA-Sync │  │ Meeting state│
+    │  Service    │  │ Service  │  │ Postgres     │
     └─────────────┘  └──────────┘  └──────────────┘
 ```
 
@@ -74,7 +74,7 @@ This document describes the architecture, configuration, data transformation pat
 5. **Transformation**: Handler converts v1 data to v2 format, enriches with user data, calculates occurrences
 6. **ID Mapping**: SFIDs mapped to UUIDs via ID mapper service
 7. **Publishing**: Events published to indexer (search) and, for meetings, past meetings, registrants and past meeting participants, to FGA-sync (access control)
-8. **Mapping Storage**: v1→v2 ID mappings stored in `v1-mappings` KV bucket
+8. **Processing State**: meeting-owned processing, relationship and invitation state is stored in Postgres. The business entity IDs remain unchanged; canonical project/committee translations still use the helper RPC. See [Postgres migration and cutover](event-state-postgres.md).
 
 ## Event Types
 
@@ -116,6 +116,7 @@ The system processes 12 different event types:
 | `EVENT_ACK_WAIT` | No | `30s` | Acknowledgment wait timeout |
 | `EVENT_MAX_ACK_PENDING` | No | `1000` | Maximum pending acks |
 | `NATS_URL` | Yes | - | NATS server connection URL |
+| `MEETING_STATE_DATABASE_URL` | Processing, enabled historical alias reads, or state-backed repairs | - | Secret-loaded URL for verified meeting-owned event-state tables; alias reads can require it with processing disabled |
 | `INVITES_ENABLED` | No | `false` | Enable LFID invite sending (registrant handler) and `invite_accepted` enrichment |
 | `LFX_SELF_SERVE_BASE_URL` | No | derived from `LFX_ENVIRONMENT` | Base URL embedded in invite emails as `return_url` |
 
@@ -127,11 +128,11 @@ When `INVITES_ENABLED=true`, the meeting service participates in the platform LF
 
 During registrant create processing (`itx-zoom-meetings-registrants-v2.*`), after the registrant is indexed:
 
-1. Skip if the registrant already has a username (LFID) or if an invite was already sent for this registrant UID (tracked in `v1-mappings` as `v1_meeting_registrant_lfid_invite_sent.{registrant_uid}`).
+1. Skip if the registrant already has a username (LFID) or if its Postgres invitation guard is present (pending dispatch or completed).
 2. Look up the email via `lfx.auth-service.email_to_username` — skip if an LFID already exists.
 3. Resolve the meeting title from the `v1-objects` KV bucket; skip if unavailable.
-4. Send `lfx.invite-service.send_invite` with `resource.type=meeting` and role `Registrant`.
-5. Store the invite UID in the sent-marker mapping key (best-effort).
+4. Acquire a create-only dispatch claim, then send `lfx.invite-service.send_invite` with `resource.type=meeting` and role `Registrant`. Concurrent/replayed handlers cannot both claim dispatch.
+5. Record the returned invite UID under the claimed revision. Ambiguous results or failed completion writes retain the pending claim for manual reconciliation, never automatic resend.
 
 All invite operations are best-effort: errors are logged and never cause KV message retries.
 
@@ -487,7 +488,7 @@ If the 8th delivery also fails, the message is **dropped**: the service logs `ev
 - Invalid JSON format
 - Missing required fields
 - Malformed data (invalid timestamps, negative numbers)
-- Parent meeting not found in v1-mappings KV bucket (`jetstream.ErrKeyNotFound`) — meeting was filtered out or not indexed
+- Parent meeting has no processing state in the meeting-owned Postgres tables (`jetstream.ErrKeyNotFound`) — meeting was filtered out or not indexed
 - Parent missing after max retries
 - Filtered emails (MAILER-DAEMON)
 - `MeetingAndOccurrenceID` empty on participant publish (returns `domain.ValidationError` immediately)
@@ -497,7 +498,7 @@ If the 8th delivery also fails, the message is **dropped**: the service logs `ev
 The system handles parent-child dependencies through retry logic:
 
 ```go
-// Example: Registrant handler checks for parent meeting in v1-mappings KV bucket
+// Example: Registrant handler checks for the parent meeting in meeting-owned processing state
 meetingMappingKey := fmt.Sprintf("v1_meetings.%s", registrantData.MeetingID)
 _, err = h.v1MappingsKV.Get(ctx, meetingMappingKey)
 if err != nil {
@@ -678,7 +679,7 @@ A v1 recording record (`itx-zoom-past-meetings-recordings.{meeting_and_occurrenc
 1. **Recording document** (`lfx.index.v1_past_meeting_recording`): always, with the non-transcript files.
 2. **Transcript document** (`lfx.index.v1_past_meeting_transcript`): only when the record has at least one `TRANSCRIPT` or `TIMELINE` file, with those files only.
 
-Both documents use the record's `meeting_and_occurrence_id` as their ID and share one `created`/`updated` action, taken from the `v1_past_meeting_recordings.{id}` key in `v1-mappings`. Neither sends an FGA message. A recording delete sends a `deleted` indexer message on both subjects. A create or update whose record has no transcript files publishes only the recording document and sends a `deleted` indexer message on the transcript subject, unless the transcript was deleted by a user (`transcript_deleted_at` is set), in which case the transcript tombstone is published instead. This way a transcript document indexed earlier cannot outlive its files and keep the `public` flag it was last indexed with.
+Both documents use the record's `meeting_and_occurrence_id` as their ID and share one `created`/`updated` action, taken from the `v1_past_meeting_recordings.{id}` row in the `meeting_resource_sync_state` Postgres table. Neither sends an FGA message. A recording delete sends a `deleted` indexer message on both subjects. A create or update whose record has no transcript files publishes only the recording document and sends a `deleted` indexer message on the transcript subject, unless the transcript was deleted by a user (`transcript_deleted_at` is set), in which case the transcript tombstone is published instead. This way a transcript document indexed earlier cannot outlive its files and keep the `public` flag it was last indexed with.
 
 #### Past Meeting FGA References
 
@@ -730,7 +731,7 @@ publisher.PublishPastMeetingSummaryEvent(ctx, action, summaryData, aiSummaryAcce
 
 If the parent past meeting record does not exist, the summary is skipped without retry; any other KV or decode error is retried, **except** structural msgpack decode failures (`errMsgpackStructural`) which are treated as permanent (ACK to skip). A missing `ai_summary_access` field defaults to `""` (which maps to the `"meeting_hosts"` visibility case).
 
-Because the summary record carries no access field, a later change to the parent's `ai_summary_access` produces no summary event. Before reading the parent, the summary handler therefore records the summary under its past meeting in the `v1-mappings` bucket: `v1-mappings.past-meeting-summaries.{meeting_and_occurrence_id}` holds a JSON array of summary IDs, updated with compare-and-swap so concurrent summary events cannot drop each other's entries. The past meeting handler reads this key to republish the summaries when the past meeting changes (see [Artifact visibility on the past meeting](#fga-sync-service)); a failure to read it retries the past meeting event. A failure to write it retries the summary event, and a summary whose key is invalid is skipped rather than published untracked. Entries are not removed when a summary is deleted; a deleted summary's record is simply not found on republish. Summaries last processed before this key existed are not recorded until they are processed again; run `go run ./scripts/reindex_meetings/ -types v1_past_meeting_summary -reindex` once to record them all.
+Because the summary record carries no access field, a later change to the parent's `ai_summary_access` produces no summary event. Before reading the parent, the summary handler therefore records the summary under its past meeting in the `meeting_summary_associations` Postgres table: the row for `{meeting_and_occurrence_id}` holds the array of summary IDs, updated with compare-and-swap so concurrent summary events cannot drop each other's entries. The past meeting handler reads this key to republish the summaries when the past meeting changes (see [Artifact visibility on the past meeting](#fga-sync-service)); a failure to read it retries the past meeting event. A failure to write it retries the summary event, and a summary whose key is invalid is skipped rather than published untracked. Entries are not removed when a summary is deleted; a deleted summary's record is simply not found on republish. Summaries last processed before this key existed are not recorded until they are processed again; run `go run ./scripts/reindex_meetings/ -types v1_past_meeting_summary -reindex` once to record them all.
 
 `ai_summary_access` only applies once the summary is approved or does not require approval. While a summary awaits approval (`requires_approval && !approved`), the publisher indexes it as non-public with `v1_past_meeting#summary_approver` (organizer or host) for both the access and the history check, matching LFX Self Serve's approver-only rule. Approving the summary changes the v1 summary record, the KV watcher republishes it as `updated`, and the document is re-indexed with `ai_summary_viewer`. See the [indexer contract](indexer-contract.md#v1-past-meeting-summary).
 
@@ -985,7 +986,7 @@ nats consumer next KV_v1-objects meeting-service-kv-consumer
 
 1. Verify ID mapper service health
 2. Check if SFIDs exist in v1 system
-3. Review `v1-mappings` KV bucket contents
+3. Review the `v1-mappings` KV bucket contents (canonical ID translations only; meeting processing state is in Postgres, see [Postgres migration and cutover](event-state-postgres.md))
 
 **Resolution:**
 
@@ -1066,7 +1067,7 @@ The system handles backpressure through:
 ```text
 v1-sync-helper → NATS KV → Meeting Service → Indexer Service
                                            → FGA-Sync Service
-                                           → v1-mappings KV
+                                           → meeting-owned Postgres state
 ```
 
 ## Development

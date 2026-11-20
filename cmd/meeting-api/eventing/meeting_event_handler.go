@@ -448,7 +448,7 @@ func convertMapToMeetingData(
 	ctx context.Context,
 	v1Data map[string]interface{},
 	idMapper domain.IDMapper,
-	mappingsKV jetstream.KeyValue,
+	mappingsKV domain.EventState,
 	logger *slog.Logger,
 ) (*models.MeetingEventData, error) {
 	rawMeeting, err := decodeV1[meetingDBRaw](v1Data)
@@ -665,6 +665,8 @@ func (h *EventHandlers) handleMeetingUpdate(
 	indexerAction := indexerConstants.ActionCreated
 	if _, err := h.v1MappingsKV.Get(ctx, mappingKey); err == nil {
 		indexerAction = indexerConstants.ActionUpdated
+	} else if !isKVAbsenceError(err) {
+		return true
 	}
 
 	// Publish to indexer and FGA-sync
@@ -835,7 +837,7 @@ func getCommitteesForMeeting(
 	ctx context.Context,
 	meetingID string,
 	idMapper domain.IDMapper,
-	mappingsKV jetstream.KeyValue,
+	mappingsKV domain.EventState,
 	logger *slog.Logger,
 ) ([]models.Committee, error) {
 	key := fmt.Sprintf("v1-mappings.meeting-mappings.%s", meetingID)
@@ -886,7 +888,7 @@ func resolveParentMeetingCommittees(
 	meetingID string,
 	primaryCommitteeSFID string,
 	idMapper domain.IDMapper,
-	mappingsKV jetstream.KeyValue,
+	mappingsKV domain.EventState,
 	logger *slog.Logger,
 ) ([]models.Committee, error) {
 	committees, err := getCommitteesForMeeting(ctx, meetingID, idMapper, mappingsKV, logger)
@@ -913,10 +915,13 @@ func updateCommitteeMappings(
 	mappingID string,
 	committeeID string,
 	v1Data map[string]interface{},
-	mappingsKV jetstream.KeyValue,
+	mappingsKV domain.EventState,
 	logger *slog.Logger,
 ) error {
 	mappingsKey := fmt.Sprintf("v1-mappings.meeting-mappings.%s", meetingID)
+	if store, ok := mappingsKV.(domain.CommitteeAssociationState); ok {
+		return store.UpsertCommitteeAssociation(ctx, "meeting", meetingID, mappingID, committeeID, utils.GetStringSliceFromMap(v1Data, "committee_filters"))
+	}
 	var mappings map[string]map[string]interface{}
 
 	entry, err := mappingsKV.Get(ctx, mappingsKey)
@@ -958,10 +963,13 @@ func removeCommitteeMapping(
 	ctx context.Context,
 	meetingID string,
 	mappingID string,
-	mappingsKV jetstream.KeyValue,
+	mappingsKV domain.EventState,
 	logger *slog.Logger,
 ) error {
 	mappingsKey := fmt.Sprintf("v1-mappings.meeting-mappings.%s", meetingID)
+	if store, ok := mappingsKV.(domain.CommitteeAssociationState); ok {
+		return store.RemoveCommitteeAssociation(ctx, "meeting", meetingID, mappingID)
+	}
 	entry, err := mappingsKV.Get(ctx, mappingsKey)
 	if err != nil {
 		if errors.Is(err, jetstream.ErrKeyNotFound) {
