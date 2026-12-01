@@ -43,6 +43,7 @@ type registrantDBRaw struct {
 	OrgIsProjectMember              *bool            `json:"org_is_project_member,omitempty"`
 	JobTitle                        string           `json:"job_title,omitempty"`
 	Host                            *bool            `json:"host"`
+	Attendance                      string           `json:"attendance,omitempty"`
 	Occurrence                      string           `json:"occurrence,omitempty"`
 	ProfilePicture                  string           `json:"profile_picture"`
 	Username                        string           `json:"username,omitempty"`
@@ -133,6 +134,7 @@ func convertMapToRegistrantData(
 		OrgIsProjectMember:              rawRegistrant.OrgIsProjectMember,
 		JobTitle:                        rawRegistrant.JobTitle,
 		Host:                            rawRegistrant.Host != nil && *rawRegistrant.Host,
+		Attendance:                      rawRegistrant.Attendance,
 		Occurrence:                      rawRegistrant.Occurrence,
 		AvatarURL:                       rawRegistrant.ProfilePicture,
 		Username:                        username,

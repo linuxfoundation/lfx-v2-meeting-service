@@ -95,6 +95,7 @@ Content-Type: application/json
 | `job_title` | string | No | Job title |
 | `profile_picture` | string | No | Profile picture URL |
 | `host` | boolean | No | Access to host key |
+| `attendance` | string | No | `required` or `optional`. Omitted on create means required; omitted on update keeps the stored value. Responses omit it for a required registrant |
 | `occurrence` | string | No | Specific occurrence ID (blank = all) |
 
 **Response**: `201 Created`

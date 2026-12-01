@@ -384,6 +384,10 @@ var ITXZoomMeetingRegistrant = Type("ITXZoomMeetingRegistrant", func() {
 
 	// Meeting settings
 	Attribute("host", Boolean, "Access to host key for the meeting")
+	Attribute("attendance", String, "Whether attendance is required or optional. Omitted on update keeps the stored value; omitted in responses means required", func() {
+		Enum("required", "optional")
+		Example("optional")
+	})
 	Attribute("occurrence", String, "Specific occurrence ID (blank = all occurrences)", func() {
 		Example("1666848600")
 	})

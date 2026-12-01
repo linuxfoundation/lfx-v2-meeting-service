@@ -2174,6 +2174,7 @@ paths:
                         schema:
                             $ref: '#/components/schemas/CreateItxRegistrantRequestBody'
                         example:
+                            attendance: optional
                             attended_occurrence_count: 8354250993135135777
                             committee_uid: Soluta pariatur itaque ut et vel.
                             created_at: Mollitia autem quia.
@@ -2213,6 +2214,7 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/ITXZoomMeetingRegistrant'
                             example:
+                                attendance: optional
                                 attended_occurrence_count: 5753728798267420820
                                 committee_uid: Qui eaque molestiae similique nulla qui.
                                 created_at: Quia non nostrum vero corporis sapiente magnam.
@@ -2449,6 +2451,7 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/ITXZoomMeetingRegistrant'
                             example:
+                                attendance: optional
                                 attended_occurrence_count: 3263242205637181247
                                 committee_uid: Consequatur libero qui excepturi molestiae.
                                 created_at: Temporibus ut quod reiciendis.
@@ -2580,6 +2583,7 @@ paths:
                         schema:
                             $ref: '#/components/schemas/CreateItxRegistrantRequestBody'
                         example:
+                            attendance: optional
                             attended_occurrence_count: 7544426401615408388
                             committee_uid: Similique aliquid nemo velit est repudiandae in.
                             created_at: Sed a nemo.
@@ -3110,6 +3114,7 @@ paths:
                             schema:
                                 $ref: '#/components/schemas/ITXZoomMeetingRegistrant'
                             example:
+                                attendance: optional
                                 attended_occurrence_count: 8747715893097772781
                                 committee_uid: Dolores fugiat.
                                 created_at: Enim culpa modi et temporibus ex ea.
@@ -6247,6 +6252,13 @@ components:
         CreateItxRegistrantRequestBody:
             type: object
             properties:
+                attendance:
+                    type: string
+                    description: Whether attendance is required or optional. Omitted on update keeps the stored value; omitted in responses means required
+                    example: optional
+                    enum:
+                        - required
+                        - optional
                 attended_occurrence_count:
                     type: integer
                     description: Number of meetings attended (read-only)
@@ -6343,6 +6355,7 @@ components:
                     example: testuser
             description: Request body for create-itx-registrant.
             example:
+                attendance: optional
                 attended_occurrence_count: 8354250993135135777
                 committee_uid: Soluta pariatur itaque ut et vel.
                 created_at: Mollitia autem quia.
@@ -7421,6 +7434,13 @@ components:
         ITXZoomMeetingRegistrant:
             type: object
             properties:
+                attendance:
+                    type: string
+                    description: Whether attendance is required or optional. Omitted on update keeps the stored value; omitted in responses means required
+                    example: optional
+                    enum:
+                        - required
+                        - optional
                 attended_occurrence_count:
                     type: integer
                     description: Number of meetings attended (read-only)
@@ -7517,6 +7537,7 @@ components:
                     example: testuser
             description: Meeting registrant in ITX
             example:
+                attendance: optional
                 attended_occurrence_count: 5753728798267420820
                 committee_uid: Qui eaque molestiae similique nulla qui.
                 created_at: Quia non nostrum vero corporis sapiente magnam.

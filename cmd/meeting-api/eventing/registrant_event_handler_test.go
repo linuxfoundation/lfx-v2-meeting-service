@@ -768,3 +768,16 @@ func TestHandleRegistrantUpdate_LegacyMapping(t *testing.T) {
 		})
 	}
 }
+
+func TestConvertMapToRegistrantData_Attendance(t *testing.T) {
+	for _, attendance := range []string{"optional", ""} {
+		data, err := convertMapToRegistrantData(context.Background(), map[string]interface{}{
+			"registrant_id": "00000000-0000-0000-0000-000000000001",
+			"meeting_id":    "1234567890",
+			"email":         "alice@example.com",
+			"attendance":    attendance,
+		}, stubV1UserLookup{}, stubIDMapper{}, slog.Default())
+		require.NoError(t, err)
+		assert.Equal(t, attendance, data.Attendance)
+	}
+}

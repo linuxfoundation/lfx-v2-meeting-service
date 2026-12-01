@@ -308,3 +308,24 @@ func TestConvertITXRegistrantToGoa_UserID(t *testing.T) {
 		assert.Nil(t, ConvertITXRegistrantToGoa(&itx.ZoomMeetingRegistrant{ID: "reg-001"}).UserID)
 	})
 }
+
+func TestConvertITXRegistrantAttendance(t *testing.T) {
+	t.Run("create and update forward attendance to ITX", func(t *testing.T) {
+		create := ConvertCreateITXRegistrantPayloadToITX(&meetingservice.CreateItxRegistrantPayload{Attendance: utils.StringPtrOmitEmpty("optional")})
+		update := ConvertUpdateITXRegistrantPayloadToITX(&meetingservice.UpdateItxRegistrantPayload{Attendance: utils.StringPtrOmitEmpty("required")})
+
+		assert.Equal(t, "optional", create.Attendance)
+		assert.Equal(t, "required", update.Attendance)
+	})
+
+	t.Run("omitted attendance stays omitted so ITX keeps the stored value", func(t *testing.T) {
+		update := ConvertUpdateITXRegistrantPayloadToITX(&meetingservice.UpdateItxRegistrantPayload{})
+
+		assert.Empty(t, update.Attendance)
+	})
+
+	t.Run("response returns optional and omits attendance for a required registrant", func(t *testing.T) {
+		assert.Equal(t, "optional", utils.StringValue(ConvertITXRegistrantToGoa(&itx.ZoomMeetingRegistrant{ID: "reg-001", Attendance: "optional"}).Attendance))
+		assert.Nil(t, ConvertITXRegistrantToGoa(&itx.ZoomMeetingRegistrant{ID: "reg-001"}).Attendance)
+	})
+}

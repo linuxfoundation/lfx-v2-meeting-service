@@ -147,6 +147,9 @@ type CreateItxRegistrantRequestBody struct {
 	ProfilePicture *string `form:"profile_picture,omitempty" json:"profile_picture,omitempty" xml:"profile_picture,omitempty"`
 	// Access to host key for the meeting
 	Host *bool `form:"host,omitempty" json:"host,omitempty" xml:"host,omitempty"`
+	// Whether attendance is required or optional. Omitted on update keeps the
+	// stored value; omitted in responses means required
+	Attendance *string `form:"attendance,omitempty" json:"attendance,omitempty" xml:"attendance,omitempty"`
 	// Specific occurrence ID (blank = all occurrences)
 	Occurrence *string `form:"occurrence,omitempty" json:"occurrence,omitempty" xml:"occurrence,omitempty"`
 	// Number of meetings attended (read-only)
@@ -214,6 +217,9 @@ type UpdateItxRegistrantRequestBody struct {
 	ProfilePicture *string `form:"profile_picture,omitempty" json:"profile_picture,omitempty" xml:"profile_picture,omitempty"`
 	// Access to host key for the meeting
 	Host *bool `form:"host,omitempty" json:"host,omitempty" xml:"host,omitempty"`
+	// Whether attendance is required or optional. Omitted on update keeps the
+	// stored value; omitted in responses means required
+	Attendance *string `form:"attendance,omitempty" json:"attendance,omitempty" xml:"attendance,omitempty"`
 	// Specific occurrence ID (blank = all occurrences)
 	Occurrence *string `form:"occurrence,omitempty" json:"occurrence,omitempty" xml:"occurrence,omitempty"`
 	// Number of meetings attended (read-only)
@@ -784,6 +790,9 @@ type CreateItxRegistrantResponseBody struct {
 	ProfilePicture *string `form:"profile_picture,omitempty" json:"profile_picture,omitempty" xml:"profile_picture,omitempty"`
 	// Access to host key for the meeting
 	Host *bool `form:"host,omitempty" json:"host,omitempty" xml:"host,omitempty"`
+	// Whether attendance is required or optional. Omitted on update keeps the
+	// stored value; omitted in responses means required
+	Attendance *string `form:"attendance,omitempty" json:"attendance,omitempty" xml:"attendance,omitempty"`
 	// Specific occurrence ID (blank = all occurrences)
 	Occurrence *string `form:"occurrence,omitempty" json:"occurrence,omitempty" xml:"occurrence,omitempty"`
 	// Number of meetings attended (read-only)
@@ -836,6 +845,9 @@ type SelfRegisterItxMeetingResponseBody struct {
 	ProfilePicture *string `form:"profile_picture,omitempty" json:"profile_picture,omitempty" xml:"profile_picture,omitempty"`
 	// Access to host key for the meeting
 	Host *bool `form:"host,omitempty" json:"host,omitempty" xml:"host,omitempty"`
+	// Whether attendance is required or optional. Omitted on update keeps the
+	// stored value; omitted in responses means required
+	Attendance *string `form:"attendance,omitempty" json:"attendance,omitempty" xml:"attendance,omitempty"`
 	// Specific occurrence ID (blank = all occurrences)
 	Occurrence *string `form:"occurrence,omitempty" json:"occurrence,omitempty" xml:"occurrence,omitempty"`
 	// Number of meetings attended (read-only)
@@ -888,6 +900,9 @@ type GetItxRegistrantResponseBody struct {
 	ProfilePicture *string `form:"profile_picture,omitempty" json:"profile_picture,omitempty" xml:"profile_picture,omitempty"`
 	// Access to host key for the meeting
 	Host *bool `form:"host,omitempty" json:"host,omitempty" xml:"host,omitempty"`
+	// Whether attendance is required or optional. Omitted on update keeps the
+	// stored value; omitted in responses means required
+	Attendance *string `form:"attendance,omitempty" json:"attendance,omitempty" xml:"attendance,omitempty"`
 	// Specific occurrence ID (blank = all occurrences)
 	Occurrence *string `form:"occurrence,omitempty" json:"occurrence,omitempty" xml:"occurrence,omitempty"`
 	// Number of meetings attended (read-only)
@@ -4572,6 +4587,7 @@ func NewCreateItxRegistrantResponseBody(res *meetingservice.ITXZoomMeetingRegist
 		JobTitle:                      res.JobTitle,
 		ProfilePicture:                res.ProfilePicture,
 		Host:                          res.Host,
+		Attendance:                    res.Attendance,
 		Occurrence:                    res.Occurrence,
 		AttendedOccurrenceCount:       res.AttendedOccurrenceCount,
 		TotalOccurrenceCount:          res.TotalOccurrenceCount,
@@ -4608,6 +4624,7 @@ func NewSelfRegisterItxMeetingResponseBody(res *meetingservice.ITXZoomMeetingReg
 		JobTitle:                      res.JobTitle,
 		ProfilePicture:                res.ProfilePicture,
 		Host:                          res.Host,
+		Attendance:                    res.Attendance,
 		Occurrence:                    res.Occurrence,
 		AttendedOccurrenceCount:       res.AttendedOccurrenceCount,
 		TotalOccurrenceCount:          res.TotalOccurrenceCount,
@@ -4643,6 +4660,7 @@ func NewGetItxRegistrantResponseBody(res *meetingservice.ITXZoomMeetingRegistran
 		JobTitle:                      res.JobTitle,
 		ProfilePicture:                res.ProfilePicture,
 		Host:                          res.Host,
+		Attendance:                    res.Attendance,
 		Occurrence:                    res.Occurrence,
 		AttendedOccurrenceCount:       res.AttendedOccurrenceCount,
 		TotalOccurrenceCount:          res.TotalOccurrenceCount,
@@ -8246,6 +8264,7 @@ func NewCreateItxRegistrantPayload(body *CreateItxRegistrantRequestBody, meeting
 		JobTitle:                      body.JobTitle,
 		ProfilePicture:                body.ProfilePicture,
 		Host:                          body.Host,
+		Attendance:                    body.Attendance,
 		Occurrence:                    body.Occurrence,
 		AttendedOccurrenceCount:       body.AttendedOccurrenceCount,
 		TotalOccurrenceCount:          body.TotalOccurrenceCount,
@@ -8326,6 +8345,7 @@ func NewUpdateItxRegistrantPayload(body *UpdateItxRegistrantRequestBody, meeting
 		JobTitle:                      body.JobTitle,
 		ProfilePicture:                body.ProfilePicture,
 		Host:                          body.Host,
+		Attendance:                    body.Attendance,
 		Occurrence:                    body.Occurrence,
 		AttendedOccurrenceCount:       body.AttendedOccurrenceCount,
 		TotalOccurrenceCount:          body.TotalOccurrenceCount,
@@ -9096,6 +9116,11 @@ func ValidateCreateItxRegistrantRequestBody(body *CreateItxRegistrantRequestBody
 	if body.Email != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.email", *body.Email, goa.FormatEmail))
 	}
+	if body.Attendance != nil {
+		if !(*body.Attendance == "required" || *body.Attendance == "optional") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.attendance", *body.Attendance, []any{"required", "optional"}))
+		}
+	}
 	if body.CreatedBy != nil {
 		if err2 := validateITXUserRequestBody(body.CreatedBy, "body.created_by"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
@@ -9131,6 +9156,11 @@ func ValidateUpdateItxRegistrantRequestBody(body *UpdateItxRegistrantRequestBody
 	}
 	if body.Email != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.email", *body.Email, goa.FormatEmail))
+	}
+	if body.Attendance != nil {
+		if !(*body.Attendance == "required" || *body.Attendance == "optional") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.attendance", *body.Attendance, []any{"required", "optional"}))
+		}
 	}
 	if body.CreatedBy != nil {
 		if err2 := validateITXUserRequestBody(body.CreatedBy, "body.created_by"); err2 != nil {

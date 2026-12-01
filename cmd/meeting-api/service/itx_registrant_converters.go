@@ -22,6 +22,7 @@ func ConvertCreateITXRegistrantPayloadToITX(p *meetingservice.CreateItxRegistran
 		JobTitle:       utils.StringValue(p.JobTitle),
 		ProfilePicture: utils.StringValue(p.ProfilePicture),
 		Host:           utils.BoolValue(p.Host),
+		Attendance:     utils.StringValue(p.Attendance),
 		Occurrence:     utils.StringValue(p.Occurrence),
 	}
 	return req
@@ -62,6 +63,7 @@ func ConvertUpdateITXRegistrantPayloadToITX(p *meetingservice.UpdateItxRegistran
 		JobTitle:       utils.StringValue(p.JobTitle),
 		ProfilePicture: utils.StringValue(p.ProfilePicture),
 		Host:           utils.BoolValue(p.Host),
+		Attendance:     utils.StringValue(p.Attendance),
 		Occurrence:     utils.StringValue(p.Occurrence),
 	}
 	return req
@@ -103,6 +105,7 @@ func ConvertITXRegistrantToGoa(resp *itx.ZoomMeetingRegistrant) *meetingservice.
 
 		// Meeting settings
 		Host:       utils.BoolPtrOmitFalse(resp.Host),
+		Attendance: utils.StringPtrOmitEmpty(resp.Attendance),
 		Occurrence: utils.StringPtrOmitEmpty(resp.Occurrence),
 
 		// Tracking fields
