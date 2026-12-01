@@ -34,6 +34,7 @@ type ZoomMeetingRegistrant struct {
 
 	// Meeting settings
 	Host       bool   `json:"host,omitempty"`       // Access to host key
+	Attendance string `json:"attendance,omitempty"` // required or optional; empty means required, or keep stored on update
 	Occurrence string `json:"occurrence,omitempty"` // Specific occurrence ID (blank = all occurrences)
 
 	// Tracking fields (read-only)

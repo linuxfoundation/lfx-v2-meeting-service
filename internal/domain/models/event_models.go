@@ -519,6 +519,9 @@ type RegistrantEventData struct {
 	// If the registrant is a host, then they will be able to obtain the Zoom host key in the LFX platform.
 	Host bool `json:"host"`
 
+	// Attendance is "optional" for an optional guest; empty means required.
+	Attendance string `json:"attendance,omitempty"`
+
 	// Occurrence is set with an occurrence ID when a registrant is invited to a specific occurrence of a meeting.
 	// We only support a registrant being invited to a single occurrence or all occurrences of a meeting.
 	// If this is unset, then the registrant is invited to all occurrences of the meeting.

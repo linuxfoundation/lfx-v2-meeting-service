@@ -462,6 +462,9 @@ type CreateItxRegistrantPayload struct {
 	ProfilePicture *string
 	// Access to host key for the meeting
 	Host *bool
+	// Whether attendance is required or optional. Omitted on update keeps the
+	// stored value; omitted in responses means required
+	Attendance *string
 	// Specific occurrence ID (blank = all occurrences)
 	Occurrence *string
 	// Number of meetings attended (read-only)
@@ -1144,6 +1147,9 @@ type ITXZoomMeetingRegistrant struct {
 	ProfilePicture *string
 	// Access to host key for the meeting
 	Host *bool
+	// Whether attendance is required or optional. Omitted on update keeps the
+	// stored value; omitted in responses means required
+	Attendance *string
 	// Specific occurrence ID (blank = all occurrences)
 	Occurrence *string
 	// Number of meetings attended (read-only)
@@ -1813,6 +1819,9 @@ type UpdateItxRegistrantPayload struct {
 	ProfilePicture *string
 	// Access to host key for the meeting
 	Host *bool
+	// Whether attendance is required or optional. Omitted on update keeps the
+	// stored value; omitted in responses means required
+	Attendance *string
 	// Specific occurrence ID (blank = all occurrences)
 	Occurrence *string
 	// Number of meetings attended (read-only)
