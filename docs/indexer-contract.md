@@ -283,6 +283,7 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 | `org_is_project_member` | bool (optional) | Whether the organization is a project member |
 | `job_title` | string (optional) | Job title |
 | `host` | bool | Whether the registrant is a host |
+| `attendance` | string (optional) | `optional` for an optional guest; omitted means required |
 | `occurrence` | string (optional) | Occurrence ID if invited to a specific occurrence only |
 | `avatar_url` | string | Profile picture URL |
 | `username` | string (optional) | LFX username |
