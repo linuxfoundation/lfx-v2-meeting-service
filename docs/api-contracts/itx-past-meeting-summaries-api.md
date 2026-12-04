@@ -33,7 +33,7 @@ Retrieves a specific AI-generated summary by ID for a past meeting occurrence.
 - `past_meeting_id` (string, required): The hyphenated meeting and occurrence ID
 - `summary_id` (string, required): UUID of the summary record
 
-**Authorization**: Requires `ai_summary_viewer` on `v1_past_meeting:{past_meeting_id}` (checked by Heimdall). A summary awaiting approval (`requires_approval=true` and `approved!=true`) is returned only to principals holding `organizer` on the same past meeting, and only when the summary's `meeting_and_occurrence_id` matches `past_meeting_id`; the proxy checks this after fetching the summary and returns `403` to everyone else (`503` if the organizer check cannot be completed). This matches the search index, which also restricts summaries awaiting approval to organizers.
+**Authorization**: Requires `ai_summary_viewer` on `v1_past_meeting:{past_meeting_id}` (checked by Heimdall). A summary awaiting approval (`requires_approval=true` and `approved!=true`) is returned only to principals holding `summary_approver` (organizers and hosts) on the same past meeting, and only when the summary's `meeting_and_occurrence_id` matches `past_meeting_id`; the proxy checks this after fetching the summary and returns `403` to everyone else (`503` if the approver check cannot be completed). This matches the search index, which also restricts summaries awaiting approval to `summary_approver`.
 
 ---
 
@@ -49,7 +49,7 @@ Updates an existing AI-generated summary for a past meeting occurrence. This is 
 - `past_meeting_id` (string, required): The hyphenated meeting and occurrence ID
 - `summary_id` (string, required): UUID of the summary record
 
-**Authorization**: Requires `organizer` permission on the meeting
+**Authorization**: Requires `summary_approver` on `v1_past_meeting:{past_meeting_id}` (checked by Heimdall). `summary_approver` is `organizer or host`, so meeting hosts can review, edit and approve a summary without holding organizer rights on the past meeting.
 
 ---
 

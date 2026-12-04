@@ -118,15 +118,15 @@ func TestHandlePastMeetingSummaryUpdate_ApprovalReindexes(t *testing.T) {
 		{
 			name: "approving a pending summary widens it to ai_summary_viewer",
 			steps: []step{
-				{requiresApproval: true, approved: false, wantAction: "created", wantPublic: false, wantRelation: "organizer"},
+				{requiresApproval: true, approved: false, wantAction: "created", wantPublic: false, wantRelation: "summary_approver"},
 				{requiresApproval: true, approved: true, wantAction: "updated", wantPublic: true, wantRelation: "ai_summary_viewer"},
 			},
 		},
 		{
-			name: "revoking an approval narrows the summary back to organizer",
+			name: "revoking an approval narrows the summary back to approvers",
 			steps: []step{
 				{requiresApproval: true, approved: true, wantAction: "created", wantPublic: true, wantRelation: "ai_summary_viewer"},
-				{requiresApproval: true, approved: false, wantAction: "updated", wantPublic: false, wantRelation: "organizer"},
+				{requiresApproval: true, approved: false, wantAction: "updated", wantPublic: false, wantRelation: "summary_approver"},
 			},
 		},
 		{

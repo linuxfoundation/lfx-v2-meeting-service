@@ -828,7 +828,7 @@ spec:
         - authorizer: openfga_check
           config:
             values:
-              relation: organizer
+              relation: summary_approver
               object: "v1_past_meeting:{{ "{{- .Request.URL.Captures.past_meeting_id -}}" }}"
         {{- else }}
         {{/*

@@ -34,18 +34,18 @@ func (f *fakePastMeetingSummaryClient) GetPastMeetingSummary(_ context.Context, 
 }
 
 type fakePastMeetingAuthorizer struct {
-	organizer     bool
+	approver      bool
 	err           error
 	calls         int
 	lastPrincipal string
 	lastPastMtgID string
 }
 
-func (f *fakePastMeetingAuthorizer) IsOrganizer(_ context.Context, principal, pastMeetingID string) (bool, error) {
+func (f *fakePastMeetingAuthorizer) IsSummaryApprover(_ context.Context, principal, pastMeetingID string) (bool, error) {
 	f.calls++
 	f.lastPrincipal = principal
 	f.lastPastMtgID = pastMeetingID
-	return f.organizer, f.err
+	return f.approver, f.err
 }
 
 func (f *fakePastMeetingSummaryClient) UpdatePastMeetingSummary(_ context.Context, _, _ string, req *itx.UpdatePastMeetingSummaryRequest) (*itx.PastMeetingSummaryResponse, error) {
@@ -141,9 +141,9 @@ func TestPastMeetingSummaryService_GetPastMeetingSummary(t *testing.T) {
 		return &itx.PastMeetingSummaryResponse{ID: "sum-1", MeetingAndOccurrenceID: "pm-1", SummaryOverview: "draft", RequiresApproval: true, Approved: false}
 	}
 
-	t.Run("awaiting approval is returned to an organizer", func(t *testing.T) {
+	t.Run("awaiting approval is returned to a summary approver", func(t *testing.T) {
 		client := &fakePastMeetingSummaryClient{getResp: awaiting()}
-		authz := &fakePastMeetingAuthorizer{organizer: true}
+		authz := &fakePastMeetingAuthorizer{approver: true}
 		svc := NewPastMeetingSummaryService(client, nil, authz)
 
 		resp, err := svc.GetPastMeetingSummary(ctxWithPrincipal("alice", ""), "pm-1", "sum-1")
@@ -153,9 +153,9 @@ func TestPastMeetingSummaryService_GetPastMeetingSummary(t *testing.T) {
 		assert.Equal(t, "pm-1", authz.lastPastMtgID)
 	})
 
-	t.Run("awaiting approval is forbidden to a non-organizer", func(t *testing.T) {
+	t.Run("awaiting approval is forbidden to a non-approver", func(t *testing.T) {
 		client := &fakePastMeetingSummaryClient{getResp: awaiting()}
-		svc := NewPastMeetingSummaryService(client, nil, &fakePastMeetingAuthorizer{organizer: false})
+		svc := NewPastMeetingSummaryService(client, nil, &fakePastMeetingAuthorizer{approver: false})
 
 		resp, err := svc.GetPastMeetingSummary(ctxWithPrincipal("bob", ""), "pm-1", "sum-1")
 		require.Error(t, err)
@@ -165,7 +165,7 @@ func TestPastMeetingSummaryService_GetPastMeetingSummary(t *testing.T) {
 
 	t.Run("awaiting approval is forbidden without a principal", func(t *testing.T) {
 		client := &fakePastMeetingSummaryClient{getResp: awaiting()}
-		authz := &fakePastMeetingAuthorizer{organizer: true}
+		authz := &fakePastMeetingAuthorizer{approver: true}
 		svc := NewPastMeetingSummaryService(client, nil, authz)
 
 		resp, err := svc.GetPastMeetingSummary(context.Background(), "pm-1", "sum-1")
@@ -185,9 +185,9 @@ func TestPastMeetingSummaryService_GetPastMeetingSummary(t *testing.T) {
 		assert.Equal(t, domain.ErrorTypeForbidden, domain.GetErrorType(err))
 	})
 
-	t.Run("awaiting approval fails closed when the organizer check errors", func(t *testing.T) {
+	t.Run("awaiting approval fails closed when the approver check errors", func(t *testing.T) {
 		client := &fakePastMeetingSummaryClient{getResp: awaiting()}
-		svc := NewPastMeetingSummaryService(client, nil, &fakePastMeetingAuthorizer{organizer: true, err: errors.New("nats: timeout")})
+		svc := NewPastMeetingSummaryService(client, nil, &fakePastMeetingAuthorizer{approver: true, err: errors.New("nats: timeout")})
 
 		resp, err := svc.GetPastMeetingSummary(ctxWithPrincipal("alice", ""), "pm-1", "sum-1")
 		require.Error(t, err)
@@ -197,9 +197,9 @@ func TestPastMeetingSummaryService_GetPastMeetingSummary(t *testing.T) {
 	})
 
 	t.Run("awaiting approval is forbidden when the summary belongs to another past meeting", func(t *testing.T) {
-		// An organizer of pm-2 must not satisfy the gate for pm-1's pending summary.
+		// An approver of pm-2 must not satisfy the gate for pm-1's pending summary.
 		client := &fakePastMeetingSummaryClient{getResp: awaiting()}
-		authz := &fakePastMeetingAuthorizer{organizer: true}
+		authz := &fakePastMeetingAuthorizer{approver: true}
 		svc := NewPastMeetingSummaryService(client, nil, authz)
 
 		resp, err := svc.GetPastMeetingSummary(ctxWithPrincipal("alice", ""), "pm-2", "sum-1")
@@ -227,7 +227,7 @@ func TestPastMeetingSummaryService_GetPastMeetingSummary(t *testing.T) {
 					RequiresApproval:       tc.requiresApproval,
 					Approved:               tc.approved,
 				}}
-				authz := &fakePastMeetingAuthorizer{organizer: true}
+				authz := &fakePastMeetingAuthorizer{approver: true}
 				svc := NewPastMeetingSummaryService(client, nil, authz)
 
 				resp, err := svc.GetPastMeetingSummary(ctxWithPrincipal("alice", ""), "pm-2", "sum-1")
@@ -240,9 +240,9 @@ func TestPastMeetingSummaryService_GetPastMeetingSummary(t *testing.T) {
 		}
 	})
 
-	t.Run("ITX error is returned without an organizer check", func(t *testing.T) {
+	t.Run("ITX error is returned without an approver check", func(t *testing.T) {
 		client := &fakePastMeetingSummaryClient{getErr: domain.NewNotFoundError("summary not found")}
-		authz := &fakePastMeetingAuthorizer{organizer: true}
+		authz := &fakePastMeetingAuthorizer{approver: true}
 		svc := NewPastMeetingSummaryService(client, nil, authz)
 
 		resp, err := svc.GetPastMeetingSummary(ctxWithPrincipal("alice", ""), "pm-1", "sum-1")
@@ -252,9 +252,9 @@ func TestPastMeetingSummaryService_GetPastMeetingSummary(t *testing.T) {
 		assert.Zero(t, authz.calls)
 	})
 
-	t.Run("approved summary is returned without an organizer check", func(t *testing.T) {
+	t.Run("approved summary is returned without an approver check", func(t *testing.T) {
 		client := &fakePastMeetingSummaryClient{getResp: &itx.PastMeetingSummaryResponse{MeetingAndOccurrenceID: "pm-1", RequiresApproval: true, Approved: true}}
-		authz := &fakePastMeetingAuthorizer{organizer: false}
+		authz := &fakePastMeetingAuthorizer{approver: false}
 		svc := NewPastMeetingSummaryService(client, nil, authz)
 
 		resp, err := svc.GetPastMeetingSummary(ctxWithPrincipal("bob", ""), "pm-1", "sum-1")
@@ -263,9 +263,9 @@ func TestPastMeetingSummaryService_GetPastMeetingSummary(t *testing.T) {
 		assert.Zero(t, authz.calls)
 	})
 
-	t.Run("summary not requiring approval is returned without an organizer check", func(t *testing.T) {
+	t.Run("summary not requiring approval is returned without an approver check", func(t *testing.T) {
 		client := &fakePastMeetingSummaryClient{getResp: &itx.PastMeetingSummaryResponse{MeetingAndOccurrenceID: "pm-1", RequiresApproval: false}}
-		authz := &fakePastMeetingAuthorizer{organizer: false}
+		authz := &fakePastMeetingAuthorizer{approver: false}
 		svc := NewPastMeetingSummaryService(client, nil, authz)
 
 		resp, err := svc.GetPastMeetingSummary(context.Background(), "pm-1", "sum-1")
