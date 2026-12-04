@@ -5,6 +5,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"testing"
 
@@ -70,5 +71,76 @@ func TestUpdateItxRegistrant_IfMatch(t *testing.T) {
 		var precondition *meetingsvc.PreconditionFailedError
 		require.ErrorAs(t, err, &precondition)
 		assert.Equal(t, "412", precondition.Code)
+	})
+}
+
+func TestItxRegistrantETagWireBehavior(t *testing.T) {
+	const path = "/itx/meetings/mtg-1/registrants/reg-1"
+	const body = `{"first_name":"Alice"}`
+
+	t.Run("GET returns the ETag as a header and not in the body", func(t *testing.T) {
+		h := newWireTestHandler(newITXTestAPI(t, &fakeITX{etag: "4"}))
+
+		rec := wireRequest(h, http.MethodGet, path, "", "")
+
+		require.Equal(t, http.StatusOK, rec.Code, "response body: %s", rec.Body.String())
+		assert.Equal(t, "4", rec.Header().Get("ETag"))
+		var got map[string]any
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
+		assert.Equal(t, "alice@example.com", got["email"])
+		assert.NotContains(t, got, "etag", "the ETag travels in the header only")
+	})
+
+	t.Run("GET has no ETag header when ITX sent none", func(t *testing.T) {
+		h := newWireTestHandler(newITXTestAPI(t, &fakeITX{}))
+
+		rec := wireRequest(h, http.MethodGet, path, "", "")
+
+		require.Equal(t, http.StatusOK, rec.Code)
+		assert.Empty(t, rec.Header().Values("ETag"))
+	})
+
+	t.Run("PUT forwards If-Match to ITX and answers 204 with no body or ETag", func(t *testing.T) {
+		itx := &fakeITX{writeStatus: http.StatusNoContent}
+		h := newWireTestHandler(newITXTestAPI(t, itx))
+
+		rec := wireRequest(h, http.MethodPut, path, body, "4")
+
+		require.Equal(t, http.StatusNoContent, rec.Code, "response body: %s", rec.Body.String())
+		ifMatch, sent := itx.lastWrite()
+		assert.True(t, sent)
+		assert.Equal(t, "4", ifMatch)
+		assert.Empty(t, rec.Body.String())
+		assert.Empty(t, rec.Header().Get("ETag"))
+	})
+
+	t.Run("PUT without If-Match is unconditional", func(t *testing.T) {
+		itx := &fakeITX{writeStatus: http.StatusNoContent}
+		h := newWireTestHandler(newITXTestAPI(t, itx))
+
+		rec := wireRequest(h, http.MethodPut, path, body, "")
+
+		require.Equal(t, http.StatusNoContent, rec.Code, "response body: %s", rec.Body.String())
+		_, sent := itx.lastWrite()
+		assert.False(t, sent)
+	})
+
+	t.Run("PUT with a stale If-Match is answered 412", func(t *testing.T) {
+		h := newWireTestHandler(newITXTestAPI(t, &fakeITX{writeStatus: http.StatusPreconditionFailed, writeBody: staleBody}))
+
+		rec := wireRequest(h, http.MethodPut, path, body, "3")
+
+		require.Equal(t, http.StatusPreconditionFailed, rec.Code, "response body: %s", rec.Body.String())
+		var got map[string]any
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &got))
+		assert.Equal(t, "412", got["code"])
+	})
+
+	t.Run("PUT with a malformed If-Match is answered 400 by ITX", func(t *testing.T) {
+		h := newWireTestHandler(newITXTestAPI(t, &fakeITX{writeStatus: http.StatusBadRequest, writeBody: `{"message":"invalid If-Match"}`}))
+
+		rec := wireRequest(h, http.MethodPut, path, body, "*")
+
+		assert.Equal(t, http.StatusBadRequest, rec.Code, "response body: %s", rec.Body.String())
 	})
 }

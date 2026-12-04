@@ -5,15 +5,21 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	goahttp "goa.design/goa/v3/http"
+	goa "goa.design/goa/v3/pkg"
+	"goa.design/goa/v3/security"
 
+	genhttp "github.com/linuxfoundation/lfx-v2-meeting-service/gen/http/meeting_service/server"
 	meetingsvc "github.com/linuxfoundation/lfx-v2-meeting-service/gen/meeting_service"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	itxclient "github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/itx"
@@ -192,4 +198,113 @@ func TestUpdateItxOccurrence_IfMatch(t *testing.T) {
 		require.ErrorAs(t, err, &precondition)
 		assert.Equal(t, "412", precondition.Code)
 	})
+}
+
+// newWireTestHandler mounts the generated HTTP handlers of the ETag / If-Match endpoints the same way server.go
+// does, with the JWT check stubbed out, so a test exercises the header decoding and encoding of the generated code.
+func newWireTestHandler(api *MeetingsAPI) http.Handler {
+	mux := goahttp.NewMuxer()
+	auth := func(ctx context.Context, _ string, _ *security.JWTScheme) (context.Context, error) { return ctx, nil }
+	mount := func(mountFn func(goahttp.Muxer, http.Handler), newHandler func(goa.Endpoint, goahttp.Muxer, func(*http.Request) goahttp.Decoder, func(context.Context, http.ResponseWriter) goahttp.Encoder, func(context.Context, http.ResponseWriter, error), func(context.Context, error) goahttp.Statuser) http.Handler, endpoint goa.Endpoint) {
+		mountFn(mux, newHandler(endpoint, mux, goahttp.RequestDecoder, createResponseEncoder(), nil, nil))
+	}
+	mount(genhttp.MountGetItxMeetingHandler, genhttp.NewGetItxMeetingHandler, meetingsvc.NewGetItxMeetingEndpoint(api, auth))
+	mount(genhttp.MountUpdateItxMeetingHandler, genhttp.NewUpdateItxMeetingHandler, meetingsvc.NewUpdateItxMeetingEndpoint(api, auth))
+	mount(genhttp.MountUpdateItxOccurrenceHandler, genhttp.NewUpdateItxOccurrenceHandler, meetingsvc.NewUpdateItxOccurrenceEndpoint(api, auth))
+	mount(genhttp.MountGetItxRegistrantHandler, genhttp.NewGetItxRegistrantHandler, meetingsvc.NewGetItxRegistrantEndpoint(api, auth))
+	mount(genhttp.MountUpdateItxRegistrantHandler, genhttp.NewUpdateItxRegistrantHandler, meetingsvc.NewUpdateItxRegistrantEndpoint(api, auth))
+	return mux
+}
+
+// wireRequest sends one request through the generated HTTP stack. A non-empty ifMatch is sent as the If-Match header.
+func wireRequest(h http.Handler, method, path, body, ifMatch string) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, path, strings.NewReader(body))
+	req.Header.Set("Authorization", "Bearer test-token")
+	req.Header.Set("Content-Type", "application/json")
+	if ifMatch != "" {
+		req.Header.Set("If-Match", ifMatch)
+	}
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec
+}
+
+const (
+	wireMeetingPath    = "/itx/meetings/mtg-1"
+	wireOccurrencePath = "/itx/meetings/mtg-1/occurrences/1640995200"
+	wireMeetingBody    = `{"project_uid":"proj-1","title":"Weekly","start_time":"2031-01-01T10:00:00Z","duration":30,"timezone":"UTC","visibility":"public"}`
+	wireOccurrenceBody = `{"topic":"Moved"}`
+)
+
+func TestItxMeetingETagWireBehavior(t *testing.T) {
+	t.Run("GET returns the ETag as a header and not in the body", func(t *testing.T) {
+		h := newWireTestHandler(newITXTestAPI(t, &fakeITX{etag: "7"}))
+
+		rec := wireRequest(h, http.MethodGet, wireMeetingPath, "", "")
+
+		require.Equal(t, http.StatusOK, rec.Code, "response body: %s", rec.Body.String())
+		assert.Equal(t, "7", rec.Header().Get("ETag"))
+		var body map[string]any
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		assert.Equal(t, "Weekly", body["title"])
+		assert.NotContains(t, body, "etag", "the ETag travels in the header only")
+	})
+
+	t.Run("GET has no ETag header when ITX sent none", func(t *testing.T) {
+		h := newWireTestHandler(newITXTestAPI(t, &fakeITX{}))
+
+		rec := wireRequest(h, http.MethodGet, wireMeetingPath, "", "")
+
+		require.Equal(t, http.StatusOK, rec.Code)
+		assert.Empty(t, rec.Header().Values("ETag"))
+	})
+
+	for name, c := range map[string]struct{ path, body string }{
+		"meeting":    {wireMeetingPath, wireMeetingBody},
+		"occurrence": {wireOccurrencePath, wireOccurrenceBody},
+	} {
+		t.Run("PUT "+name+" forwards If-Match to ITX and answers 204 with no body or ETag", func(t *testing.T) {
+			itx := &fakeITX{writeStatus: http.StatusNoContent}
+			h := newWireTestHandler(newITXTestAPI(t, itx))
+
+			rec := wireRequest(h, http.MethodPut, c.path, c.body, "7")
+
+			require.Equal(t, http.StatusNoContent, rec.Code, "response body: %s", rec.Body.String())
+			ifMatch, sent := itx.lastWrite()
+			assert.True(t, sent)
+			assert.Equal(t, "7", ifMatch)
+			assert.Empty(t, rec.Body.String())
+			assert.Empty(t, rec.Header().Get("ETag"), "an update does not return an ETag; the client reads the resource again")
+		})
+
+		t.Run("PUT "+name+" without If-Match is unconditional", func(t *testing.T) {
+			itx := &fakeITX{writeStatus: http.StatusNoContent}
+			h := newWireTestHandler(newITXTestAPI(t, itx))
+
+			rec := wireRequest(h, http.MethodPut, c.path, c.body, "")
+
+			require.Equal(t, http.StatusNoContent, rec.Code, "response body: %s", rec.Body.String())
+			_, sent := itx.lastWrite()
+			assert.False(t, sent)
+		})
+
+		t.Run("PUT "+name+" with a stale If-Match is answered 412", func(t *testing.T) {
+			h := newWireTestHandler(newITXTestAPI(t, &fakeITX{writeStatus: http.StatusPreconditionFailed, writeBody: staleBody}))
+
+			rec := wireRequest(h, http.MethodPut, c.path, c.body, "3")
+
+			require.Equal(t, http.StatusPreconditionFailed, rec.Code, "response body: %s", rec.Body.String())
+			var body map[string]any
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			assert.Equal(t, "412", body["code"])
+		})
+
+		t.Run("PUT "+name+" with a malformed If-Match is answered 400 by ITX", func(t *testing.T) {
+			h := newWireTestHandler(newITXTestAPI(t, &fakeITX{writeStatus: http.StatusBadRequest, writeBody: `{"message":"invalid If-Match"}`}))
+
+			rec := wireRequest(h, http.MethodPut, c.path, c.body, "*")
+
+			assert.Equal(t, http.StatusBadRequest, rec.Code, "response body: %s", rec.Body.String())
+		})
+	}
 }

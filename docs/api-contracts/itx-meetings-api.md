@@ -394,7 +394,7 @@ If-Match: 7 (optional)
 Content-Type: application/json
 ```
 
-**`If-Match` (optional)**: the `ETag` from a `GET` of the meeting. When sent, the update is rejected with `412 Precondition Failed` if the meeting changed since that `ETag` was read, and with `400 Bad Request` if the value is not a plain revision (`*`, weak and signed values are rejected; a quoted number is accepted). Without it the update is unconditional. A successful update returns no `ETag`: read the meeting again before updating it a second time.
+**`If-Match` (optional)**: the `ETag` from a `GET` of the meeting. When sent, the update is rejected with `412 Precondition Failed` if the meeting changed since that `ETag` was read, and with `400 Bad Request` if the value is not a plain revision (`*`, weak and signed values are rejected; a quoted number is accepted). Without it, or with an empty value, the update is unconditional. A successful update returns no `ETag`: read the meeting again before updating it a second time.
 
 **Path Parameters**:
 
