@@ -4360,7 +4360,14 @@ func DecodeGetItxPastMeetingResponse(decoder func(*http.Response) goahttp.Decode
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting", err)
 			}
-			res := NewGetItxPastMeetingITXPastZoomMeetingOK(&body)
+			var (
+				etag *string
+			)
+			etagRaw := resp.Header.Get("Etag")
+			if etagRaw != "" {
+				etag = &etagRaw
+			}
+			res := NewGetItxPastMeetingResultOK(&body, etag)
 			return res, nil
 		case http.StatusBadRequest:
 			var (
@@ -4677,6 +4684,10 @@ func EncodeUpdateItxPastMeetingRequest(encoder func(*http.Request) goahttp.Encod
 				req.Header.Set("Authorization", head)
 			}
 		}
+		if p.IfMatch != nil {
+			head := *p.IfMatch
+			req.Header.Set("If-Match", head)
+		}
 		values := req.URL.Query()
 		if p.Version != nil {
 			values.Add("v", *p.Version)
@@ -4698,6 +4709,7 @@ func EncodeUpdateItxPastMeetingRequest(encoder func(*http.Request) goahttp.Encod
 //   - "Forbidden" (type *meetingservice.ForbiddenError): http.StatusForbidden
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
+//   - "PreconditionFailed" (type *meetingservice.PreconditionFailedError): http.StatusPreconditionFailed
 //   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - error: internal error
@@ -4780,6 +4792,20 @@ func DecodeUpdateItxPastMeetingResponse(decoder func(*http.Response) goahttp.Dec
 				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-past-meeting", err)
 			}
 			return nil, NewUpdateItxPastMeetingNotFound(&body)
+		case http.StatusPreconditionFailed:
+			var (
+				body UpdateItxPastMeetingPreconditionFailedResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "update-itx-past-meeting", err)
+			}
+			err = ValidateUpdateItxPastMeetingPreconditionFailedResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-past-meeting", err)
+			}
+			return nil, NewUpdateItxPastMeetingPreconditionFailed(&body)
 		case http.StatusServiceUnavailable:
 			var (
 				body UpdateItxPastMeetingServiceUnavailableResponseBody
@@ -4917,7 +4943,14 @@ func DecodeGetItxPastMeetingSummaryResponse(decoder func(*http.Response) goahttp
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-summary", err)
 			}
-			res := NewGetItxPastMeetingSummaryPastMeetingSummaryOK(&body)
+			var (
+				etag *string
+			)
+			etagRaw := resp.Header.Get("Etag")
+			if etagRaw != "" {
+				etag = &etagRaw
+			}
+			res := NewGetItxPastMeetingSummaryResultOK(&body, etag)
 			return res, nil
 		case http.StatusBadRequest:
 			var (
@@ -5057,6 +5090,10 @@ func EncodeUpdateItxPastMeetingSummaryRequest(encoder func(*http.Request) goahtt
 				req.Header.Set("Authorization", head)
 			}
 		}
+		if p.IfMatch != nil {
+			head := *p.IfMatch
+			req.Header.Set("If-Match", head)
+		}
 		values := req.URL.Query()
 		if p.Version != nil {
 			values.Add("v", *p.Version)
@@ -5079,6 +5116,7 @@ func EncodeUpdateItxPastMeetingSummaryRequest(encoder func(*http.Request) goahtt
 //   - "Forbidden" (type *meetingservice.ForbiddenError): http.StatusForbidden
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
+//   - "PreconditionFailed" (type *meetingservice.PreconditionFailedError): http.StatusPreconditionFailed
 //   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - error: internal error
@@ -5174,6 +5212,20 @@ func DecodeUpdateItxPastMeetingSummaryResponse(decoder func(*http.Response) goah
 				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-past-meeting-summary", err)
 			}
 			return nil, NewUpdateItxPastMeetingSummaryNotFound(&body)
+		case http.StatusPreconditionFailed:
+			var (
+				body UpdateItxPastMeetingSummaryPreconditionFailedResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "update-itx-past-meeting-summary", err)
+			}
+			err = ValidateUpdateItxPastMeetingSummaryPreconditionFailedResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-past-meeting-summary", err)
+			}
+			return nil, NewUpdateItxPastMeetingSummaryPreconditionFailed(&body)
 		case http.StatusServiceUnavailable:
 			var (
 				body UpdateItxPastMeetingSummaryServiceUnavailableResponseBody

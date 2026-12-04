@@ -1537,7 +1537,7 @@ func BuildDeleteItxPastMeetingPayload(meetingServiceDeleteItxPastMeetingPastMeet
 
 // BuildUpdateItxPastMeetingPayload builds the payload for the Meeting Service
 // update-itx-past-meeting endpoint from CLI flags.
-func BuildUpdateItxPastMeetingPayload(meetingServiceUpdateItxPastMeetingBody *string, meetingServiceUpdateItxPastMeetingPastMeetingID *string, meetingServiceUpdateItxPastMeetingVersion *string, meetingServiceUpdateItxPastMeetingBearerToken *string) (*meetingservice.UpdateItxPastMeetingPayload, error) {
+func BuildUpdateItxPastMeetingPayload(meetingServiceUpdateItxPastMeetingBody *string, meetingServiceUpdateItxPastMeetingPastMeetingID *string, meetingServiceUpdateItxPastMeetingVersion *string, meetingServiceUpdateItxPastMeetingBearerToken *string, meetingServiceUpdateItxPastMeetingIfMatch *string) (*meetingservice.UpdateItxPastMeetingPayload, error) {
 	var err error
 	var body UpdateItxPastMeetingRequestBody
 	{
@@ -1607,6 +1607,12 @@ func BuildUpdateItxPastMeetingPayload(meetingServiceUpdateItxPastMeetingBody *st
 			bearerToken = meetingServiceUpdateItxPastMeetingBearerToken
 		}
 	}
+	var ifMatch *string
+	{
+		if meetingServiceUpdateItxPastMeetingIfMatch != nil {
+			ifMatch = meetingServiceUpdateItxPastMeetingIfMatch
+		}
+	}
 	v := &meetingservice.UpdateItxPastMeetingPayload{
 		ProjectUID:         body.ProjectUID,
 		MeetingID:          body.MeetingID,
@@ -1636,6 +1642,7 @@ func BuildUpdateItxPastMeetingPayload(meetingServiceUpdateItxPastMeetingBody *st
 	v.PastMeetingID = pastMeetingID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 
 	return v, nil
 }
@@ -1691,7 +1698,7 @@ func BuildGetItxPastMeetingSummaryPayload(meetingServiceGetItxPastMeetingSummary
 
 // BuildUpdateItxPastMeetingSummaryPayload builds the payload for the Meeting
 // Service update-itx-past-meeting-summary endpoint from CLI flags.
-func BuildUpdateItxPastMeetingSummaryPayload(meetingServiceUpdateItxPastMeetingSummaryBody *string, meetingServiceUpdateItxPastMeetingSummaryPastMeetingID *string, meetingServiceUpdateItxPastMeetingSummarySummaryUID *string, meetingServiceUpdateItxPastMeetingSummaryVersion *string, meetingServiceUpdateItxPastMeetingSummaryBearerToken *string) (*meetingservice.UpdateItxPastMeetingSummaryPayload, error) {
+func BuildUpdateItxPastMeetingSummaryPayload(meetingServiceUpdateItxPastMeetingSummaryBody *string, meetingServiceUpdateItxPastMeetingSummaryPastMeetingID *string, meetingServiceUpdateItxPastMeetingSummarySummaryUID *string, meetingServiceUpdateItxPastMeetingSummaryVersion *string, meetingServiceUpdateItxPastMeetingSummaryBearerToken *string, meetingServiceUpdateItxPastMeetingSummaryIfMatch *string) (*meetingservice.UpdateItxPastMeetingSummaryPayload, error) {
 	var err error
 	var body UpdateItxPastMeetingSummaryRequestBody
 	{
@@ -1739,6 +1746,12 @@ func BuildUpdateItxPastMeetingSummaryPayload(meetingServiceUpdateItxPastMeetingS
 			bearerToken = meetingServiceUpdateItxPastMeetingSummaryBearerToken
 		}
 	}
+	var ifMatch *string
+	{
+		if meetingServiceUpdateItxPastMeetingSummaryIfMatch != nil {
+			ifMatch = meetingServiceUpdateItxPastMeetingSummaryIfMatch
+		}
+	}
 	v := &meetingservice.UpdateItxPastMeetingSummaryPayload{
 		EditedContent: body.EditedContent,
 		Approved:      body.Approved,
@@ -1747,6 +1760,7 @@ func BuildUpdateItxPastMeetingSummaryPayload(meetingServiceUpdateItxPastMeetingS
 	v.SummaryUID = summaryUID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 
 	return v, nil
 }

@@ -1008,7 +1008,7 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("get-itx-past-meeting", func() {
-		Description("Get a past meeting through ITX API proxy")
+		Description("Get a past meeting through ITX API proxy. The ETag response header carries the past meeting's revision for use as If-Match on update")
 
 		Security(JWTAuth)
 
@@ -1021,7 +1021,11 @@ var _ = Service("Meeting Service", func() {
 			Required("past_meeting_id")
 		})
 
-		Result(ITXPastZoomMeeting)
+		Result(func() {
+			Attribute("past_meeting", ITXPastZoomMeeting)
+			EtagAttribute()
+			Required("past_meeting")
+		})
 
 		Error("BadRequest", BadRequestError, "Bad request")
 		Error("Unauthorized", UnauthorizedError, "Unauthorized")
@@ -1034,7 +1038,10 @@ var _ = Service("Meeting Service", func() {
 			GET("/itx/past_meetings/{past_meeting_id}")
 			Param("version:v")
 			Header("bearer_token:Authorization")
-			Response(StatusOK)
+			Response(StatusOK, func() {
+				Body("past_meeting")
+				Header("etag:ETag")
+			})
 			Response("BadRequest", StatusBadRequest)
 			Response("Unauthorized", StatusUnauthorized)
 			Response("Forbidden", StatusForbidden)
@@ -1080,7 +1087,7 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("update-itx-past-meeting", func() {
-		Description("Update a past meeting through ITX API proxy")
+		Description("Update a past meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.")
 
 		Security(JWTAuth)
 
@@ -1125,6 +1132,7 @@ var _ = Service("Meeting Service", func() {
 				Enum("meeting_hosts", "meeting_participants", "public")
 			})
 			Attribute("committees", ArrayOf(Committee), "Committees associated with the meeting")
+			IfMatchAttribute()
 			Required("past_meeting_id")
 		})
 
@@ -1132,6 +1140,7 @@ var _ = Service("Meeting Service", func() {
 		Error("Unauthorized", UnauthorizedError, "Unauthorized")
 		Error("Forbidden", ForbiddenError, "Forbidden")
 		Error("NotFound", NotFoundError, "Past meeting not found")
+		Error("PreconditionFailed", PreconditionFailedError, "If-Match is stale: the resource changed since it was read")
 		Error("InternalServerError", InternalServerError, "Internal server error")
 		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
 
@@ -1139,18 +1148,20 @@ var _ = Service("Meeting Service", func() {
 			PUT("/itx/past_meetings/{past_meeting_id}")
 			Param("version:v")
 			Header("bearer_token:Authorization")
+			Header("if_match:If-Match")
 			Response(StatusNoContent)
 			Response("BadRequest", StatusBadRequest)
 			Response("Unauthorized", StatusUnauthorized)
 			Response("Forbidden", StatusForbidden)
 			Response("NotFound", StatusNotFound)
+			Response("PreconditionFailed", StatusPreconditionFailed)
 			Response("InternalServerError", StatusInternalServerError)
 			Response("ServiceUnavailable", StatusServiceUnavailable)
 		})
 	})
 
 	Method("get-itx-past-meeting-summary", func() {
-		Description("Get a specific past meeting summary through ITX API proxy")
+		Description("Get a specific past meeting summary through ITX API proxy. The ETag response header carries the summary's revision for use as If-Match on update")
 
 		Security(JWTAuth)
 
@@ -1167,7 +1178,11 @@ var _ = Service("Meeting Service", func() {
 			Required("past_meeting_id", "summary_uid")
 		})
 
-		Result(PastMeetingSummary)
+		Result(func() {
+			Attribute("summary", PastMeetingSummary)
+			EtagAttribute()
+			Required("summary")
+		})
 
 		Error("BadRequest", BadRequestError, "Bad request")
 		Error("Unauthorized", UnauthorizedError, "Unauthorized")
@@ -1180,7 +1195,10 @@ var _ = Service("Meeting Service", func() {
 			GET("/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}")
 			Param("version:v")
 			Header("bearer_token:Authorization")
-			Response(StatusOK)
+			Response(StatusOK, func() {
+				Body("summary")
+				Header("etag:ETag")
+			})
 			Response("BadRequest", StatusBadRequest)
 			Response("Unauthorized", StatusUnauthorized)
 			Response("Forbidden", StatusForbidden)
@@ -1191,7 +1209,7 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("update-itx-past-meeting-summary", func() {
-		Description("Update a past meeting summary through ITX API proxy")
+		Description("Update a past meeting summary through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.")
 
 		Security(JWTAuth)
 
@@ -1210,6 +1228,7 @@ var _ = Service("Meeting Service", func() {
 				Example(SummaryMarkdownExample)
 			})
 			Attribute("approved", Boolean, "Approval status")
+			IfMatchAttribute()
 			Required("past_meeting_id", "summary_uid")
 		})
 
@@ -1219,6 +1238,7 @@ var _ = Service("Meeting Service", func() {
 		Error("Unauthorized", UnauthorizedError, "Unauthorized")
 		Error("Forbidden", ForbiddenError, "Forbidden")
 		Error("NotFound", NotFoundError, "Summary not found")
+		Error("PreconditionFailed", PreconditionFailedError, "If-Match is stale: the resource changed since it was read")
 		Error("InternalServerError", InternalServerError, "Internal server error")
 		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
 
@@ -1226,11 +1246,13 @@ var _ = Service("Meeting Service", func() {
 			PUT("/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}")
 			Param("version:v")
 			Header("bearer_token:Authorization")
+			Header("if_match:If-Match")
 			Response(StatusOK)
 			Response("BadRequest", StatusBadRequest)
 			Response("Unauthorized", StatusUnauthorized)
 			Response("Forbidden", StatusForbidden)
 			Response("NotFound", StatusNotFound)
+			Response("PreconditionFailed", StatusPreconditionFailed)
 			Response("InternalServerError", StatusInternalServerError)
 			Response("ServiceUnavailable", StatusServiceUnavailable)
 		})

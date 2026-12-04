@@ -865,74 +865,11 @@ type CreateItxPastMeetingResponseBody struct {
 
 // GetItxPastMeetingResponseBody is the type of the "Meeting Service" service
 // "get-itx-past-meeting" endpoint HTTP response body.
-type GetItxPastMeetingResponseBody struct {
-	// Past meeting ID (meeting_id or meeting_id-occurrence_id)
-	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
-	// Zoom meeting ID
-	MeetingID *string `form:"meeting_id,omitempty" json:"meeting_id,omitempty" xml:"meeting_id,omitempty"`
-	// Zoom occurrence ID (Unix timestamp)
-	OccurrenceID *string `form:"occurrence_id,omitempty" json:"occurrence_id,omitempty" xml:"occurrence_id,omitempty"`
-	// LF project UID
-	ProjectUID *string `form:"project_uid,omitempty" json:"project_uid,omitempty" xml:"project_uid,omitempty"`
-	// Meeting title
-	Title *string `form:"title,omitempty" json:"title,omitempty" xml:"title,omitempty"`
-	// Meeting description/agenda
-	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// Meeting start time (RFC3339)
-	StartTime *string `form:"start_time,omitempty" json:"start_time,omitempty" xml:"start_time,omitempty"`
-	// Meeting duration in minutes
-	Duration *int `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
-	// Meeting timezone
-	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
-	// Meeting visibility
-	Visibility *string `form:"visibility,omitempty" json:"visibility,omitempty" xml:"visibility,omitempty"`
-	// Whether meeting was restricted to invited users only
-	Restricted *bool `form:"restricted,omitempty" json:"restricted,omitempty" xml:"restricted,omitempty"`
-	// Type of meeting
-	MeetingType *string `form:"meeting_type,omitempty" json:"meeting_type,omitempty" xml:"meeting_type,omitempty"`
-	// Committees associated with the past meeting
-	Committees []*CommitteeResponseBody `form:"committees,omitempty" json:"committees,omitempty" xml:"committees,omitempty"`
-	// Whether recording was enabled
-	RecordingEnabled *bool `form:"recording_enabled,omitempty" json:"recording_enabled,omitempty" xml:"recording_enabled,omitempty"`
-	// Who has access to meeting artifacts
-	ArtifactVisibility *string `form:"artifact_visibility,omitempty" json:"artifact_visibility,omitempty" xml:"artifact_visibility,omitempty"`
-	// Whether transcription was enabled
-	TranscriptEnabled *bool `form:"transcript_enabled,omitempty" json:"transcript_enabled,omitempty" xml:"transcript_enabled,omitempty"`
-	// Whether past meeting was manually created
-	IsManuallyCreated *bool `form:"is_manually_created,omitempty" json:"is_manually_created,omitempty" xml:"is_manually_created,omitempty"`
-	// ITX-generated UUID password used to secure the past meeting join page URL
-	MeetingPassword *string `form:"meeting_password,omitempty" json:"meeting_password,omitempty" xml:"meeting_password,omitempty"`
-}
+type GetItxPastMeetingResponseBody ITXPastZoomMeetingResponseBody
 
 // GetItxPastMeetingSummaryResponseBody is the type of the "Meeting Service"
 // service "get-itx-past-meeting-summary" endpoint HTTP response body.
-type GetItxPastMeetingSummaryResponseBody struct {
-	// The unique identifier of the summary
-	UID *string `form:"uid,omitempty" json:"uid,omitempty" xml:"uid,omitempty"`
-	// The past meeting identifier (meeting_id-occurrence_id)
-	PastMeetingID *string `form:"past_meeting_id,omitempty" json:"past_meeting_id,omitempty" xml:"past_meeting_id,omitempty"`
-	// The meeting identifier
-	MeetingID *string `form:"meeting_id,omitempty" json:"meeting_id,omitempty" xml:"meeting_id,omitempty"`
-	// Meeting platform
-	Platform *string `form:"platform,omitempty" json:"platform,omitempty" xml:"platform,omitempty"`
-	// Password for accessing the summary (if required)
-	Password *string `form:"password,omitempty" json:"password,omitempty" xml:"password,omitempty"`
-	// Zoom-specific configuration
-	ZoomConfig *PastMeetingSummaryZoomConfigResponseBody `form:"zoom_config,omitempty" json:"zoom_config,omitempty" xml:"zoom_config,omitempty"`
-	// The actual summary content
-	SummaryData *SummaryDataResponseBody `form:"summary_data,omitempty" json:"summary_data,omitempty" xml:"summary_data,omitempty"`
-	// Whether the summary requires approval
-	RequiresApproval *bool `form:"requires_approval,omitempty" json:"requires_approval,omitempty" xml:"requires_approval,omitempty"`
-	// Whether the summary has been approved
-	Approved *bool `form:"approved,omitempty" json:"approved,omitempty" xml:"approved,omitempty"`
-	// Whether a summary notification e-mail has been sent; present only when the
-	// upstream provides it
-	EmailSent *bool `form:"email_sent,omitempty" json:"email_sent,omitempty" xml:"email_sent,omitempty"`
-	// Creation timestamp (RFC3339)
-	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// Update timestamp (RFC3339)
-	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
-}
+type GetItxPastMeetingSummaryResponseBody PastMeetingSummaryResponseBody
 
 // UpdateItxPastMeetingSummaryResponseBody is the type of the "Meeting Service"
 // service "update-itx-past-meeting-summary" endpoint HTTP response body.
@@ -2907,6 +2844,16 @@ type UpdateItxPastMeetingNotFoundResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 }
 
+// UpdateItxPastMeetingPreconditionFailedResponseBody is the type of the
+// "Meeting Service" service "update-itx-past-meeting" endpoint HTTP response
+// body for the "PreconditionFailed" error.
+type UpdateItxPastMeetingPreconditionFailedResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
 // UpdateItxPastMeetingServiceUnavailableResponseBody is the type of the
 // "Meeting Service" service "update-itx-past-meeting" endpoint HTTP response
 // body for the "ServiceUnavailable" error.
@@ -3021,6 +2968,16 @@ type UpdateItxPastMeetingSummaryInternalServerErrorResponseBody struct {
 // Service" service "update-itx-past-meeting-summary" endpoint HTTP response
 // body for the "NotFound" error.
 type UpdateItxPastMeetingSummaryNotFoundResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// UpdateItxPastMeetingSummaryPreconditionFailedResponseBody is the type of the
+// "Meeting Service" service "update-itx-past-meeting-summary" endpoint HTTP
+// response body for the "PreconditionFailed" error.
+type UpdateItxPastMeetingSummaryPreconditionFailedResponseBody struct {
 	// HTTP status code
 	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
 	// Error message
@@ -4273,6 +4230,77 @@ type ITXZoomMeetingRegistrantResponseBody struct {
 	ModifiedAt *string `form:"modified_at,omitempty" json:"modified_at,omitempty" xml:"modified_at,omitempty"`
 	// Last updater user info (read-only)
 	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
+}
+
+// ITXPastZoomMeetingResponseBody is used to define fields on response body
+// types.
+type ITXPastZoomMeetingResponseBody struct {
+	// Past meeting ID (meeting_id or meeting_id-occurrence_id)
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Zoom meeting ID
+	MeetingID *string `form:"meeting_id,omitempty" json:"meeting_id,omitempty" xml:"meeting_id,omitempty"`
+	// Zoom occurrence ID (Unix timestamp)
+	OccurrenceID *string `form:"occurrence_id,omitempty" json:"occurrence_id,omitempty" xml:"occurrence_id,omitempty"`
+	// LF project UID
+	ProjectUID *string `form:"project_uid,omitempty" json:"project_uid,omitempty" xml:"project_uid,omitempty"`
+	// Meeting title
+	Title *string `form:"title,omitempty" json:"title,omitempty" xml:"title,omitempty"`
+	// Meeting description/agenda
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// Meeting start time (RFC3339)
+	StartTime *string `form:"start_time,omitempty" json:"start_time,omitempty" xml:"start_time,omitempty"`
+	// Meeting duration in minutes
+	Duration *int `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
+	// Meeting timezone
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
+	// Meeting visibility
+	Visibility *string `form:"visibility,omitempty" json:"visibility,omitempty" xml:"visibility,omitempty"`
+	// Whether meeting was restricted to invited users only
+	Restricted *bool `form:"restricted,omitempty" json:"restricted,omitempty" xml:"restricted,omitempty"`
+	// Type of meeting
+	MeetingType *string `form:"meeting_type,omitempty" json:"meeting_type,omitempty" xml:"meeting_type,omitempty"`
+	// Committees associated with the past meeting
+	Committees []*CommitteeResponseBody `form:"committees,omitempty" json:"committees,omitempty" xml:"committees,omitempty"`
+	// Whether recording was enabled
+	RecordingEnabled *bool `form:"recording_enabled,omitempty" json:"recording_enabled,omitempty" xml:"recording_enabled,omitempty"`
+	// Who has access to meeting artifacts
+	ArtifactVisibility *string `form:"artifact_visibility,omitempty" json:"artifact_visibility,omitempty" xml:"artifact_visibility,omitempty"`
+	// Whether transcription was enabled
+	TranscriptEnabled *bool `form:"transcript_enabled,omitempty" json:"transcript_enabled,omitempty" xml:"transcript_enabled,omitempty"`
+	// Whether past meeting was manually created
+	IsManuallyCreated *bool `form:"is_manually_created,omitempty" json:"is_manually_created,omitempty" xml:"is_manually_created,omitempty"`
+	// ITX-generated UUID password used to secure the past meeting join page URL
+	MeetingPassword *string `form:"meeting_password,omitempty" json:"meeting_password,omitempty" xml:"meeting_password,omitempty"`
+}
+
+// PastMeetingSummaryResponseBody is used to define fields on response body
+// types.
+type PastMeetingSummaryResponseBody struct {
+	// The unique identifier of the summary
+	UID *string `form:"uid,omitempty" json:"uid,omitempty" xml:"uid,omitempty"`
+	// The past meeting identifier (meeting_id-occurrence_id)
+	PastMeetingID *string `form:"past_meeting_id,omitempty" json:"past_meeting_id,omitempty" xml:"past_meeting_id,omitempty"`
+	// The meeting identifier
+	MeetingID *string `form:"meeting_id,omitempty" json:"meeting_id,omitempty" xml:"meeting_id,omitempty"`
+	// Meeting platform
+	Platform *string `form:"platform,omitempty" json:"platform,omitempty" xml:"platform,omitempty"`
+	// Password for accessing the summary (if required)
+	Password *string `form:"password,omitempty" json:"password,omitempty" xml:"password,omitempty"`
+	// Zoom-specific configuration
+	ZoomConfig *PastMeetingSummaryZoomConfigResponseBody `form:"zoom_config,omitempty" json:"zoom_config,omitempty" xml:"zoom_config,omitempty"`
+	// The actual summary content
+	SummaryData *SummaryDataResponseBody `form:"summary_data,omitempty" json:"summary_data,omitempty" xml:"summary_data,omitempty"`
+	// Whether the summary requires approval
+	RequiresApproval *bool `form:"requires_approval,omitempty" json:"requires_approval,omitempty" xml:"requires_approval,omitempty"`
+	// Whether the summary has been approved
+	Approved *bool `form:"approved,omitempty" json:"approved,omitempty" xml:"approved,omitempty"`
+	// Whether a summary notification e-mail has been sent; present only when the
+	// upstream provides it
+	EmailSent *bool `form:"email_sent,omitempty" json:"email_sent,omitempty" xml:"email_sent,omitempty"`
+	// Creation timestamp (RFC3339)
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// Update timestamp (RFC3339)
+	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
 }
 
 // PastMeetingSummaryZoomConfigResponseBody is used to define fields on
@@ -6720,9 +6748,9 @@ func NewCreateItxPastMeetingUnauthorized(body *CreateItxPastMeetingUnauthorizedR
 	return v
 }
 
-// NewGetItxPastMeetingITXPastZoomMeetingOK builds a "Meeting Service" service
+// NewGetItxPastMeetingResultOK builds a "Meeting Service" service
 // "get-itx-past-meeting" endpoint result from a HTTP "OK" response.
-func NewGetItxPastMeetingITXPastZoomMeetingOK(body *GetItxPastMeetingResponseBody) *meetingservice.ITXPastZoomMeeting {
+func NewGetItxPastMeetingResultOK(body *GetItxPastMeetingResponseBody, etag *string) *meetingservice.GetItxPastMeetingResult {
 	v := &meetingservice.ITXPastZoomMeeting{
 		ID:                 body.ID,
 		MeetingID:          body.MeetingID,
@@ -6752,8 +6780,12 @@ func NewGetItxPastMeetingITXPastZoomMeetingOK(body *GetItxPastMeetingResponseBod
 			v.Committees[i] = unmarshalCommitteeResponseBodyToMeetingserviceCommittee(val)
 		}
 	}
+	res := &meetingservice.GetItxPastMeetingResult{
+		PastMeeting: v,
+	}
+	res.Etag = etag
 
-	return v
+	return res
 }
 
 // NewGetItxPastMeetingBadRequest builds a Meeting Service service
@@ -6932,6 +6964,17 @@ func NewUpdateItxPastMeetingNotFound(body *UpdateItxPastMeetingNotFoundResponseB
 	return v
 }
 
+// NewUpdateItxPastMeetingPreconditionFailed builds a Meeting Service service
+// update-itx-past-meeting endpoint PreconditionFailed error.
+func NewUpdateItxPastMeetingPreconditionFailed(body *UpdateItxPastMeetingPreconditionFailedResponseBody) *meetingservice.PreconditionFailedError {
+	v := &meetingservice.PreconditionFailedError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
 // NewUpdateItxPastMeetingServiceUnavailable builds a Meeting Service service
 // update-itx-past-meeting endpoint ServiceUnavailable error.
 func NewUpdateItxPastMeetingServiceUnavailable(body *UpdateItxPastMeetingServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
@@ -6954,10 +6997,9 @@ func NewUpdateItxPastMeetingUnauthorized(body *UpdateItxPastMeetingUnauthorizedR
 	return v
 }
 
-// NewGetItxPastMeetingSummaryPastMeetingSummaryOK builds a "Meeting Service"
-// service "get-itx-past-meeting-summary" endpoint result from a HTTP "OK"
-// response.
-func NewGetItxPastMeetingSummaryPastMeetingSummaryOK(body *GetItxPastMeetingSummaryResponseBody) *meetingservice.PastMeetingSummary {
+// NewGetItxPastMeetingSummaryResultOK builds a "Meeting Service" service
+// "get-itx-past-meeting-summary" endpoint result from a HTTP "OK" response.
+func NewGetItxPastMeetingSummaryResultOK(body *GetItxPastMeetingSummaryResponseBody, etag *string) *meetingservice.GetItxPastMeetingSummaryResult {
 	v := &meetingservice.PastMeetingSummary{
 		UID:              *body.UID,
 		PastMeetingID:    *body.PastMeetingID,
@@ -6974,8 +7016,12 @@ func NewGetItxPastMeetingSummaryPastMeetingSummaryOK(body *GetItxPastMeetingSumm
 		v.ZoomConfig = unmarshalPastMeetingSummaryZoomConfigResponseBodyToMeetingservicePastMeetingSummaryZoomConfig(body.ZoomConfig)
 	}
 	v.SummaryData = unmarshalSummaryDataResponseBodyToMeetingserviceSummaryData(body.SummaryData)
+	res := &meetingservice.GetItxPastMeetingSummaryResult{
+		Summary: v,
+	}
+	res.Etag = etag
 
-	return v
+	return res
 }
 
 // NewGetItxPastMeetingSummaryBadRequest builds a Meeting Service service
@@ -7105,6 +7151,17 @@ func NewUpdateItxPastMeetingSummaryInternalServerError(body *UpdateItxPastMeetin
 // update-itx-past-meeting-summary endpoint NotFound error.
 func NewUpdateItxPastMeetingSummaryNotFound(body *UpdateItxPastMeetingSummaryNotFoundResponseBody) *meetingservice.NotFoundError {
 	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewUpdateItxPastMeetingSummaryPreconditionFailed builds a Meeting Service
+// service update-itx-past-meeting-summary endpoint PreconditionFailed error.
+func NewUpdateItxPastMeetingSummaryPreconditionFailed(body *UpdateItxPastMeetingSummaryPreconditionFailedResponseBody) *meetingservice.PreconditionFailedError {
+	v := &meetingservice.PreconditionFailedError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
@@ -11438,6 +11495,18 @@ func ValidateUpdateItxPastMeetingNotFoundResponseBody(body *UpdateItxPastMeeting
 	return
 }
 
+// ValidateUpdateItxPastMeetingPreconditionFailedResponseBody runs the
+// validations defined on UpdateItxPastMeetingPreconditionFailedResponseBody
+func ValidateUpdateItxPastMeetingPreconditionFailedResponseBody(body *UpdateItxPastMeetingPreconditionFailedResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
 // ValidateUpdateItxPastMeetingServiceUnavailableResponseBody runs the
 // validations defined on UpdateItxPastMeetingServiceUnavailableResponseBody
 func ValidateUpdateItxPastMeetingServiceUnavailableResponseBody(body *UpdateItxPastMeetingServiceUnavailableResponseBody) (err error) {
@@ -11575,6 +11644,19 @@ func ValidateUpdateItxPastMeetingSummaryInternalServerErrorResponseBody(body *Up
 // ValidateUpdateItxPastMeetingSummaryNotFoundResponseBody runs the validations
 // defined on UpdateItxPastMeetingSummaryNotFoundResponseBody
 func ValidateUpdateItxPastMeetingSummaryNotFoundResponseBody(body *UpdateItxPastMeetingSummaryNotFoundResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateUpdateItxPastMeetingSummaryPreconditionFailedResponseBody runs the
+// validations defined on
+// UpdateItxPastMeetingSummaryPreconditionFailedResponseBody
+func ValidateUpdateItxPastMeetingSummaryPreconditionFailedResponseBody(body *UpdateItxPastMeetingSummaryPreconditionFailedResponseBody) (err error) {
 	if body.Code == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
 	}
@@ -13219,6 +13301,184 @@ func validateITXZoomMeetingRegistrantResponseBody(body *ITXZoomMeetingRegistrant
 		if err2 := validateITXUser(body.UpdatedBy, path+".updated_by"); err2 != nil {
 			err = goa.MergeErrors(err, err2)
 		}
+	}
+	return
+}
+
+// ValidateITXPastZoomMeetingResponseBody runs the validations defined on
+// ITXPastZoomMeeting
+func ValidateITXPastZoomMeetingResponseBody(body *ITXPastZoomMeetingResponseBody) (err error) {
+	if body.ProjectUID != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.project_uid", *body.ProjectUID, goa.FormatUUID))
+	}
+	if body.StartTime != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.start_time", *body.StartTime, goa.FormatDateTime))
+	}
+	if body.Visibility != nil {
+		if !(*body.Visibility == "public" || *body.Visibility == "private") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.visibility", *body.Visibility, []any{"public", "private"}))
+		}
+	}
+	if body.MeetingType != nil {
+		if !(*body.MeetingType == "Board" || *body.MeetingType == "Maintainers" || *body.MeetingType == "Marketing" || *body.MeetingType == "Technical" || *body.MeetingType == "Legal" || *body.MeetingType == "Other" || *body.MeetingType == "None") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.meeting_type", *body.MeetingType, []any{"Board", "Maintainers", "Marketing", "Technical", "Legal", "Other", "None"}))
+		}
+	}
+	for _, e := range body.Committees {
+		if e != nil {
+			if err2 := validateCommitteeResponseBody(e, "body.committees[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if body.ArtifactVisibility != nil {
+		if !(*body.ArtifactVisibility == "meeting_hosts" || *body.ArtifactVisibility == "meeting_participants" || *body.ArtifactVisibility == "public") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.artifact_visibility", *body.ArtifactVisibility, []any{"meeting_hosts", "meeting_participants", "public"}))
+		}
+	}
+	if body.MeetingPassword != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.meeting_password", *body.MeetingPassword, goa.FormatUUID))
+	}
+	return
+}
+
+// validateITXPastZoomMeetingResponseBody checks ITXPastZoomMeeting and reports
+// errors using the path supplied by its caller
+func validateITXPastZoomMeetingResponseBody(body *ITXPastZoomMeetingResponseBody, path string) (err error) {
+	if body.ProjectUID != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".project_uid", *body.ProjectUID, goa.FormatUUID))
+	}
+	if body.StartTime != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".start_time", *body.StartTime, goa.FormatDateTime))
+	}
+	if body.Visibility != nil {
+		if !(*body.Visibility == "public" || *body.Visibility == "private") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".visibility", *body.Visibility, []any{"public", "private"}))
+		}
+	}
+	if body.MeetingType != nil {
+		if !(*body.MeetingType == "Board" || *body.MeetingType == "Maintainers" || *body.MeetingType == "Marketing" || *body.MeetingType == "Technical" || *body.MeetingType == "Legal" || *body.MeetingType == "Other" || *body.MeetingType == "None") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".meeting_type", *body.MeetingType, []any{"Board", "Maintainers", "Marketing", "Technical", "Legal", "Other", "None"}))
+		}
+	}
+	for _, e := range body.Committees {
+		if e != nil {
+			if err2 := validateCommitteeResponseBody(e, path+".committees[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if body.ArtifactVisibility != nil {
+		if !(*body.ArtifactVisibility == "meeting_hosts" || *body.ArtifactVisibility == "meeting_participants" || *body.ArtifactVisibility == "public") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".artifact_visibility", *body.ArtifactVisibility, []any{"meeting_hosts", "meeting_participants", "public"}))
+		}
+	}
+	if body.MeetingPassword != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".meeting_password", *body.MeetingPassword, goa.FormatUUID))
+	}
+	return
+}
+
+// ValidatePastMeetingSummaryResponseBody runs the validations defined on
+// PastMeetingSummary
+func ValidatePastMeetingSummaryResponseBody(body *PastMeetingSummaryResponseBody) (err error) {
+	if body.UID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("uid", "body"))
+	}
+	if body.PastMeetingID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("past_meeting_id", "body"))
+	}
+	if body.MeetingID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("meeting_id", "body"))
+	}
+	if body.Platform == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("platform", "body"))
+	}
+	if body.SummaryData == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("summary_data", "body"))
+	}
+	if body.RequiresApproval == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("requires_approval", "body"))
+	}
+	if body.Approved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("approved", "body"))
+	}
+	if body.CreatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", "body"))
+	}
+	if body.UpdatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", "body"))
+	}
+	if body.UID != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.uid", *body.UID, goa.FormatUUID))
+	}
+	if body.Platform != nil {
+		if !(*body.Platform == "Zoom" || *body.Platform == "GoogleMeet" || *body.Platform == "MSTeams" || *body.Platform == "None") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.platform", *body.Platform, []any{"Zoom", "GoogleMeet", "MSTeams", "None"}))
+		}
+	}
+	if body.SummaryData != nil {
+		if err2 := validateSummaryDataResponseBody(body.SummaryData, "body.summary_data"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// validatePastMeetingSummaryResponseBody checks PastMeetingSummary and reports
+// errors using the path supplied by its caller
+func validatePastMeetingSummaryResponseBody(body *PastMeetingSummaryResponseBody, path string) (err error) {
+	if body.UID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("uid", path))
+	}
+	if body.PastMeetingID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("past_meeting_id", path))
+	}
+	if body.MeetingID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("meeting_id", path))
+	}
+	if body.Platform == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("platform", path))
+	}
+	if body.SummaryData == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("summary_data", path))
+	}
+	if body.RequiresApproval == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("requires_approval", path))
+	}
+	if body.Approved == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("approved", path))
+	}
+	if body.CreatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("created_at", path))
+	}
+	if body.UpdatedAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("updated_at", path))
+	}
+	if body.UID != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".uid", *body.UID, goa.FormatUUID))
+	}
+	if body.Platform != nil {
+		if !(*body.Platform == "Zoom" || *body.Platform == "GoogleMeet" || *body.Platform == "MSTeams" || *body.Platform == "None") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".platform", *body.Platform, []any{"Zoom", "GoogleMeet", "MSTeams", "None"}))
+		}
+	}
+	if body.SummaryData != nil {
+		if err2 := validateSummaryDataResponseBody(body.SummaryData, path+".summary_data"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".updated_at", *body.UpdatedAt, goa.FormatDateTime))
 	}
 	return
 }

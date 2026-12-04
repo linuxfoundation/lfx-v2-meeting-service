@@ -32,12 +32,7 @@ func (s *MeetingsAPI) GetItxMeeting(ctx context.Context, p *meetingsvc.GetItxMee
 	if err != nil {
 		return nil, handleError(ctx, err)
 	}
-	result := &meetingsvc.GetItxMeetingResult{Meeting: service.ConvertITXMeetingResponseToGoa(resp)}
-	if resp.ETag != "" {
-		etag := resp.ETag
-		result.Etag = &etag
-	}
-	return result, nil
+	return &meetingsvc.GetItxMeetingResult{Meeting: service.ConvertITXMeetingResponseToGoa(resp), Etag: utils.StringPtrOmitEmpty(resp.ETag)}, nil
 }
 
 // UpdateItxMeeting updates a meeting via ITX proxy

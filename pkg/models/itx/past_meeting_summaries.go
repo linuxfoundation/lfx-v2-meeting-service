@@ -5,6 +5,10 @@ package itx
 
 // PastMeetingSummaryResponse represents a past meeting summary from ITX
 type PastMeetingSummaryResponse struct {
+	// ETag is the ETag response header of a GET from ITX: the summary's revision. It is transport metadata, not
+	// part of the resource.
+	ETag string `json:"-"`
+
 	// Identifiers
 	ID                     string `json:"id"`                          // UUID of the summary
 	MeetingAndOccurrenceID string `json:"meeting_and_occurrence_id"`   // Past meeting ID
@@ -58,4 +62,8 @@ type UpdatePastMeetingSummaryRequest struct {
 	EditedNextSteps       *[]string                    `json:"edited_next_steps,omitempty"`       // Edited next steps
 	Approved              *bool                        `json:"approved,omitempty"`                // Approval status
 	ModifiedBy            *User                        `json:"modified_by,omitempty"`             // User making the update
+
+	// IfMatch is sent to ITX as the If-Match request header: the update only applies if the summary is still at
+	// this revision. It is transport metadata, not part of the request body.
+	IfMatch string `json:"-"`
 }

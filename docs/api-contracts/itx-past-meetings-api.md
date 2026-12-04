@@ -42,6 +42,14 @@ Retrieves a single past meeting by its ID.
 
 **Authorization**: Requires `viewer` permission on the meeting's project
 
+**Response Headers**:
+
+```
+ETag: 7
+```
+
+The `ETag` response header carries the past meeting's revision, a plain number such as `7`. Send it back as `If-Match` on an update to apply the update only if the past meeting has not changed since. It identifies the stored record, not this representation: the body also holds values that change without a new revision (the invitees, attendees, counts, summary and recording details embedded in the response have their own records), so the `ETag` is not a cache validator and should not be used for conditional `GET`s.
+
 ---
 
 ### Create Past Meeting
@@ -74,6 +82,14 @@ Updates a past meeting record, including the invitees lists.
 - `past_meeting_id` (string, required): The hyphenated meeting and occurrence ID
 
 **Authorization**: Requires `organizer` permission on the meeting
+
+**Request Headers**:
+
+```
+If-Match: 7 (optional)
+```
+
+**`If-Match` (optional)**: the `ETag` from a `GET` of the past meeting. When sent, the update is rejected with `412 Precondition Failed` if the past meeting changed since that `ETag` was read, and with `400 Bad Request` if the value is not a plain revision (`*`, weak and signed values are rejected; a quoted number is accepted). Without it, or with an empty value, the update is unconditional. A successful update returns no `ETag`: read the past meeting again before updating it a second time.
 
 **Immutable fields**: `meeting_id` and `project_uid` cannot be changed after a past meeting is created. If either field is supplied in the request body, it must match the stored value; a mismatched value returns `403 Forbidden`. Callers that send the full object unchanged (echoing the stored values) are not blocked. `project_uid` is compared in v1 SFID space after the v2→v1 mapping is applied, so a v2 UID that resolves to the same stored SFID is accepted.
 
@@ -284,6 +300,7 @@ All other fields use identical naming between the proxy and ITX APIs.
 - `403 Forbidden` - Insufficient permissions
 - `404 Not Found` - Resource not found
 - `409 Conflict` - Resource conflict
+- `412 Precondition Failed` - `If-Match` is stale: the past meeting changed since it was read (Update Past Meeting only)
 - `413 Request Entity Too Large` - Request body exceeds the 1 MiB middleware limit on `POST /itx/past_meetings`. This is a transport-level guard enforced before the Goa handler runs; it is not declared in the Goa design and generated clients receive it as an untyped transport error.
 - `500 Internal Server Error` - Server error
 - `503 Service Unavailable` - Service temporarily unavailable

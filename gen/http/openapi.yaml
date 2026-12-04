@@ -2855,7 +2855,7 @@ paths:
             tags:
                 - Meeting Service
             summary: get-itx-past-meeting Meeting Service
-            description: Get a past meeting through ITX API proxy
+            description: Get a past meeting through ITX API proxy. The ETag response header carries the past meeting's revision for use as If-Match on update
             operationId: Meeting Service#get-itx-past-meeting
             parameters:
                 - name: v
@@ -2874,7 +2874,11 @@ paths:
                 "200":
                     description: OK response.
                     schema:
-                        $ref: '#/definitions/ITXPastZoomMeeting'
+                        $ref: '#/definitions/MeetingServiceGetItxPastMeetingResponseBody'
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            type: string
                 "400":
                     description: 'BadRequest: Bad request'
                     schema:
@@ -2925,7 +2929,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-past-meeting Meeting Service
-            description: Update a past meeting through ITX API proxy
+            description: Update a past meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.
             operationId: Meeting Service#update-itx-past-meeting
             parameters:
                 - name: v
@@ -2939,6 +2943,11 @@ paths:
                   in: path
                   description: Past meeting ID (meeting_id or meeting_id-occurrence_id)
                   required: true
+                  type: string
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  required: false
                   type: string
                 - name: Update-Itx-Past-MeetingRequestBody
                   in: body
@@ -2973,6 +2982,13 @@ paths:
                     description: 'NotFound: Past meeting not found'
                     schema:
                         $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    schema:
+                        $ref: '#/definitions/PreconditionFailedError'
                         required:
                             - code
                             - message
@@ -3297,7 +3313,7 @@ paths:
             tags:
                 - Meeting Service
             summary: get-itx-past-meeting-summary Meeting Service
-            description: Get a specific past meeting summary through ITX API proxy
+            description: Get a specific past meeting summary through ITX API proxy. The ETag response header carries the summary's revision for use as If-Match on update
             operationId: Meeting Service#get-itx-past-meeting-summary
             parameters:
                 - name: v
@@ -3322,7 +3338,7 @@ paths:
                 "200":
                     description: OK response.
                     schema:
-                        $ref: '#/definitions/PastMeetingSummary'
+                        $ref: '#/definitions/MeetingServiceGetItxPastMeetingSummaryResponseBody'
                         required:
                             - uid
                             - past_meeting_id
@@ -3333,6 +3349,10 @@ paths:
                             - approved
                             - created_at
                             - updated_at
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            type: string
                 "400":
                     description: 'BadRequest: Bad request'
                     schema:
@@ -3383,7 +3403,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-past-meeting-summary Meeting Service
-            description: Update a past meeting summary through ITX API proxy
+            description: Update a past meeting summary through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.
             operationId: Meeting Service#update-itx-past-meeting-summary
             parameters:
                 - name: v
@@ -3404,6 +3424,11 @@ paths:
                   required: true
                   type: string
                   format: uuid
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  required: false
+                  type: string
                 - name: Update-Itx-Past-Meeting-SummaryRequestBody
                   in: body
                   required: true
@@ -3449,6 +3474,13 @@ paths:
                     description: 'NotFound: Summary not found'
                     schema:
                         $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    schema:
+                        $ref: '#/definitions/PreconditionFailedError'
                         required:
                             - code
                             - message
@@ -5842,6 +5874,12 @@ definitions:
     MeetingServiceGetItxMeetingResponseBody:
         title: MeetingServiceGetItxMeetingResponseBody
         $ref: '#/definitions/ITXZoomMeetingResponse'
+    MeetingServiceGetItxPastMeetingResponseBody:
+        title: MeetingServiceGetItxPastMeetingResponseBody
+        $ref: '#/definitions/ITXPastZoomMeeting'
+    MeetingServiceGetItxPastMeetingSummaryResponseBody:
+        title: MeetingServiceGetItxPastMeetingSummaryResponseBody
+        $ref: '#/definitions/PastMeetingSummary'
     MeetingServiceGetItxRegistrantResponseBody:
         title: MeetingServiceGetItxRegistrantResponseBody
         $ref: '#/definitions/ITXZoomMeetingRegistrant'

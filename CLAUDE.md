@@ -676,14 +676,14 @@ All V2 functionality has been removed. The service is now a lightweight stateles
 ### ITX Past Meeting Operations
 
 - `POST /itx/past_meetings` - Create past meeting
-- `GET /itx/past_meetings/{past_meeting_id}` - Get past meeting
-- `PUT /itx/past_meetings/{past_meeting_id}` - Update past meeting
+- `GET /itx/past_meetings/{past_meeting_id}` - Get past meeting (returns an `ETag`)
+- `PUT /itx/past_meetings/{past_meeting_id}` - Update past meeting (optional `If-Match`, `412` if stale)
 - `DELETE /itx/past_meetings/{past_meeting_id}` - Delete past meeting
 
 ### ITX Past Meeting Summary Operations
 
-- `GET /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Get past meeting summary
-- `PUT /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Update past meeting summary
+- `GET /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Get past meeting summary (returns an `ETag`)
+- `PUT /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Update past meeting summary (optional `If-Match`, `412` if stale)
 
 ### Past Meeting Chat Operations
 

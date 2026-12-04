@@ -510,13 +510,13 @@ func (c *Client) CreateItxPastMeeting(ctx context.Context, p *CreateItxPastMeeti
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error
-func (c *Client) GetItxPastMeeting(ctx context.Context, p *GetItxPastMeetingPayload) (res *ITXPastZoomMeeting, err error) {
+func (c *Client) GetItxPastMeeting(ctx context.Context, p *GetItxPastMeetingPayload) (res *GetItxPastMeetingResult, err error) {
 	var ires any
 	ires, err = c.GetItxPastMeetingEndpoint(ctx, p)
 	if err != nil {
 		return
 	}
-	return ires.(*ITXPastZoomMeeting), nil
+	return ires.(*GetItxPastMeetingResult), nil
 }
 
 // DeleteItxPastMeeting calls the "delete-itx-past-meeting" endpoint of the
@@ -541,6 +541,7 @@ func (c *Client) DeleteItxPastMeeting(ctx context.Context, p *DeleteItxPastMeeti
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
 //   - "NotFound" (type *NotFoundError): Past meeting not found
+//   - "PreconditionFailed" (type *PreconditionFailedError): If-Match is stale: the resource changed since it was read
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error
@@ -559,13 +560,13 @@ func (c *Client) UpdateItxPastMeeting(ctx context.Context, p *UpdateItxPastMeeti
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error
-func (c *Client) GetItxPastMeetingSummary(ctx context.Context, p *GetItxPastMeetingSummaryPayload) (res *PastMeetingSummary, err error) {
+func (c *Client) GetItxPastMeetingSummary(ctx context.Context, p *GetItxPastMeetingSummaryPayload) (res *GetItxPastMeetingSummaryResult, err error) {
 	var ires any
 	ires, err = c.GetItxPastMeetingSummaryEndpoint(ctx, p)
 	if err != nil {
 		return
 	}
-	return ires.(*PastMeetingSummary), nil
+	return ires.(*GetItxPastMeetingSummaryResult), nil
 }
 
 // UpdateItxPastMeetingSummary calls the "update-itx-past-meeting-summary"
@@ -575,6 +576,7 @@ func (c *Client) GetItxPastMeetingSummary(ctx context.Context, p *GetItxPastMeet
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
 //   - "NotFound" (type *NotFoundError): Summary not found
+//   - "PreconditionFailed" (type *PreconditionFailedError): If-Match is stale: the resource changed since it was read
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error

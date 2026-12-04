@@ -4619,7 +4619,7 @@ paths:
             tags:
                 - Meeting Service
             summary: get-itx-past-meeting Meeting Service
-            description: Get a past meeting through ITX API proxy
+            description: Get a past meeting through ITX API proxy. The ETag response header carries the past meeting's revision for use as If-Match on update
             operationId: Meeting Service#get-itx-past-meeting
             parameters:
                 - name: v
@@ -4645,12 +4645,20 @@ paths:
             responses:
                 "200":
                     description: OK response.
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            schema:
+                                type: string
+                                description: ETag header value
+                                example: "123"
+                            example: "123"
                     content:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ITXPastZoomMeeting'
                             example:
-                                artifact_visibility: meeting_hosts
+                                artifact_visibility: public
                                 committees:
                                     - allowed_voting_statuses:
                                         - none
@@ -4662,27 +4670,22 @@ paths:
                                         - none
                                         - none
                                       uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-                                    - allowed_voting_statuses:
-                                        - none
-                                        - none
-                                        - none
-                                      uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-                                description: Ut minima suscipit nostrum.
-                                duration: 8807512924631340297
+                                description: Voluptas inventore id distinctio quo.
+                                duration: 6530626569687747507
                                 id: 12343245463-1630560600000
-                                is_manually_created: true
+                                is_manually_created: false
                                 meeting_id: "12343245463"
                                 meeting_password: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-                                meeting_type: Other
+                                meeting_type: None
                                 occurrence_id: "1630560600000"
                                 project_uid: a1234567-89ab-cdef-0123-456789abcdef
-                                recording_enabled: false
+                                recording_enabled: true
                                 restricted: false
                                 start_time: "2021-06-27T05:30:00Z"
                                 timezone: America/Los_Angeles
-                                title: Ex doloribus animi at incidunt asperiores.
+                                title: Eius placeat numquam architecto debitis.
                                 transcript_enabled: false
-                                visibility: private
+                                visibility: public
                 "400":
                     description: 'BadRequest: Bad request'
                     content:
@@ -4743,7 +4746,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-past-meeting Meeting Service
-            description: Update a past meeting through ITX API proxy
+            description: Update a past meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.
             operationId: Meeting Service#update-itx-past-meeting
             parameters:
                 - name: v
@@ -4766,6 +4769,14 @@ paths:
                     description: Past meeting ID (meeting_id or meeting_id-occurrence_id)
                     example: 12343245463-1630560600000
                   example: 12343245463-1630560600000
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  schema:
+                    type: string
+                    description: If-Match header value for conditional requests
+                    example: "123"
+                  example: "123"
             requestBody:
                 description: Request body for update-itx-past-meeting.
                 required: true
@@ -4843,6 +4854,15 @@ paths:
                             example:
                                 code: "404"
                                 message: The resource was not found.
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PreconditionFailedError'
+                            example:
+                                code: "412"
+                                message: The resource has been modified since it was read; fetch it again and retry.
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -5327,7 +5347,7 @@ paths:
             tags:
                 - Meeting Service
             summary: get-itx-past-meeting-summary Meeting Service
-            description: Get a specific past meeting summary through ITX API proxy
+            description: Get a specific past meeting summary through ITX API proxy. The ETag response header carries the summary's revision for use as If-Match on update
             operationId: Meeting Service#get-itx-past-meeting-summary
             parameters:
                 - name: v
@@ -5363,10 +5383,18 @@ paths:
             responses:
                 "200":
                     description: OK response.
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            schema:
+                                type: string
+                                description: ETag header value
+                                example: "123"
+                            example: "123"
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/PastMeetingSummary'
+                                $ref: '#/components/schemas/MeetingServicegetItxPastMeetingSummaryResponseBody'
                             example:
                                 approved: true
                                 created_at: "2024-01-01T00:00:00Z"
@@ -5466,7 +5494,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-past-meeting-summary Meeting Service
-            description: Update a past meeting summary through ITX API proxy
+            description: Update a past meeting summary through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.
             operationId: Meeting Service#update-itx-past-meeting-summary
             parameters:
                 - name: v
@@ -5499,6 +5527,14 @@ paths:
                     example: 456e7890-e89b-12d3-a456-426614174000
                     format: uuid
                   example: 456e7890-e89b-12d3-a456-426614174000
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  schema:
+                    type: string
+                    description: If-Match header value for conditional requests
+                    example: "123"
+                  example: "123"
             requestBody:
                 description: Request body for update-itx-past-meeting-summary.
                 required: true
@@ -5600,6 +5636,15 @@ paths:
                             example:
                                 code: "404"
                                 message: The resource was not found.
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PreconditionFailedError'
+                            example:
+                                code: "412"
+                                message: The resource has been modified since it was read; fetch it again and retry.
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -7974,6 +8019,8 @@ components:
             required:
                 - code
                 - message
+        MeetingServicegetItxPastMeetingSummaryResponseBody:
+            $ref: '#/components/schemas/PastMeetingSummary'
         NotFoundError:
             type: object
             properties:
