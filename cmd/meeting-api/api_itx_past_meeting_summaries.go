@@ -18,12 +18,7 @@ func (s *MeetingsAPI) GetItxPastMeetingSummary(ctx context.Context, p *meetingsv
 	if err != nil {
 		return nil, handleError(ctx, err)
 	}
-	result := &meetingsvc.GetItxPastMeetingSummaryResult{Summary: service.ConvertPastMeetingSummaryToGoa(resp)}
-	if resp.ETag != "" {
-		etag := resp.ETag
-		result.Etag = &etag
-	}
-	return result, nil
+	return &meetingsvc.GetItxPastMeetingSummaryResult{Summary: service.ConvertPastMeetingSummaryToGoa(resp), Etag: utils.StringPtrOmitEmpty(resp.ETag)}, nil
 }
 
 // UpdateItxPastMeetingSummary updates a past meeting summary via ITX proxy

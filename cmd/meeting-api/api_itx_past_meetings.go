@@ -29,12 +29,7 @@ func (s *MeetingsAPI) GetItxPastMeeting(ctx context.Context, p *meetingsvc.GetIt
 	if err != nil {
 		return nil, handleError(ctx, err)
 	}
-	result := &meetingsvc.GetItxPastMeetingResult{PastMeeting: service.ConvertPastMeetingToGoa(resp)}
-	if resp.ETag != "" {
-		etag := resp.ETag
-		result.Etag = &etag
-	}
-	return result, nil
+	return &meetingsvc.GetItxPastMeetingResult{PastMeeting: service.ConvertPastMeetingToGoa(resp), Etag: utils.StringPtrOmitEmpty(resp.ETag)}, nil
 }
 
 // UpdateItxPastMeeting updates a past meeting via ITX proxy
