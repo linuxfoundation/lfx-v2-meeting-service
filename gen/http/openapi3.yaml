@@ -416,7 +416,7 @@ paths:
             tags:
                 - Meeting Service
             summary: get-itx-meeting Meeting Service
-            description: Get a Zoom meeting through ITX API proxy
+            description: Get a Zoom meeting through ITX API proxy. The ETag response header carries the meeting's revision for use as If-Match on update
             operationId: Meeting Service#get-itx-meeting
             parameters:
                 - name: v
@@ -442,15 +442,23 @@ paths:
             responses:
                 "200":
                     description: OK response.
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            schema:
+                                type: string
+                                description: ETag header value
+                                example: "123"
+                            example: "123"
                     content:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ITXZoomMeetingResponse'
                             example:
                                 ai_summary_enabled: false
-                                artifact_visibility: meeting_hosts
-                                auto_email_reminder_enabled: true
-                                auto_email_reminder_time: 1101
+                                artifact_visibility: public
+                                auto_email_reminder_enabled: false
+                                auto_email_reminder_time: 1301
                                 committees:
                                     - allowed_voting_statuses:
                                         - none
@@ -467,22 +475,34 @@ paths:
                                         - none
                                         - none
                                       uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+                                    - allowed_voting_statuses:
+                                        - none
+                                        - none
+                                        - none
+                                      uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
                                 created_at: "2021-01-01T00:00:00Z"
-                                description: udj
-                                duration: 129
-                                early_join_time_minutes: 24
-                                email_delivery_error_count: 2273575976476121799
+                                description: 5dz
+                                duration: 16
+                                early_join_time_minutes: 49
+                                email_delivery_error_count: 6390961206309543682
                                 id: "1234567890"
-                                is_invite_responses_enabled: true
-                                last_bulk_registrant_job_status: Doloremque recusandae facilis.
-                                last_bulk_registrants_job_warning_count: 6847873648946674432
-                                last_mailing_list_members_sync_job_failed_count: 8170435293080051293
-                                last_mailing_list_members_sync_job_status: Asperiores maiores.
-                                last_mailing_list_members_sync_job_warning_count: 2491950192508802970
-                                meeting_type: None
+                                is_invite_responses_enabled: false
+                                last_bulk_registrant_job_status: Odit a aut.
+                                last_bulk_registrants_job_warning_count: 7999487325415135347
+                                last_mailing_list_members_sync_job_failed_count: 8130464529202255788
+                                last_mailing_list_members_sync_job_status: Labore tempore ipsa doloribus saepe.
+                                last_mailing_list_members_sync_job_warning_count: 1495116015558373862
+                                meeting_type: Other
                                 modified_at: "2021-01-01T00:00:00Z"
                                 next_occurrence_start_time: "2026-06-01T10:00:00Z"
                                 occurrences:
+                                    - description: Eos voluptatem cupiditate dignissimos quia consequatur.
+                                      duration: 2607262732633339212
+                                      occurrence_id: "1640995200"
+                                      registrant_count: 6482720618991026082
+                                      start_time: "2021-01-01T10:00:00Z"
+                                      status: available
+                                      title: Eos sit reiciendis quo.
                                     - description: Eos voluptatem cupiditate dignissimos quia consequatur.
                                       duration: 2607262732633339212
                                       occurrence_id: "1640995200"
@@ -506,7 +526,7 @@ paths:
                                 password: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
                                 project_uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
                                 public_link: https://zoom-lfx.platform.linuxfoundation.org/meeting/1234567890
-                                recording_enabled: true
+                                recording_enabled: false
                                 recurrence:
                                     end_date_time: "2003-04-18T10:16:31Z"
                                     end_times: 822770662980892917
@@ -516,16 +536,16 @@ paths:
                                     repeat_interval: 2824683752061790690
                                     type: 2
                                     weekly_days: Molestiae laborum voluptatem in.
-                                registrant_count: 4378009097976744185
+                                registrant_count: 6582608961402866615
                                 require_ai_summary_approval: false
-                                response_count_maybe: 6208550723600920041
-                                response_count_no: 1066600033380166510
-                                response_count_yes: 4161433697283724916
-                                restricted: true
-                                show_meeting_attendees: false
+                                response_count_maybe: 8411794960834699280
+                                response_count_no: 7398665860966842489
+                                response_count_yes: 5042009133904624454
+                                restricted: false
+                                show_meeting_attendees: true
                                 start_time: "2021-01-01T00:00:00Z"
-                                timezone: Totam odit illo quia.
-                                title: Voluptatem placeat quas nihil.
+                                timezone: Aut voluptatem possimus ratione necessitatibus esse.
+                                title: Culpa qui non placeat non nulla.
                                 transcript_enabled: false
                                 visibility: public
                                 youtube_upload_enabled: false
@@ -589,7 +609,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-meeting Meeting Service
-            description: Update a Zoom meeting through ITX API proxy
+            description: Update a Zoom meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.
             operationId: Meeting Service#update-itx-meeting
             parameters:
                 - name: v
@@ -612,6 +632,14 @@ paths:
                     description: The Zoom meeting ID
                     example: "1234567890"
                   example: "1234567890"
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  schema:
+                    type: string
+                    description: If-Match header value for conditional requests
+                    example: "123"
+                  example: "123"
                 - name: X-Sync
                   in: header
                   description: Determines if the operation should be synchronous (true) or asynchronous (false, default)
@@ -731,6 +759,15 @@ paths:
                             example:
                                 code: "409"
                                 message: The resource already exists.
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PreconditionFailedError'
+                            example:
+                                code: "412"
+                                message: The resource has been modified since it was read; fetch it again and retry.
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -1938,7 +1975,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-occurrence Meeting Service
-            description: Update a specific occurrence of a recurring meeting through ITX API proxy
+            description: Update a specific occurrence of a recurring meeting through ITX API proxy. An optional If-Match header (the ETag of a GET of the meeting) makes the update fail with 412 if the meeting changed since it was read.
             operationId: Meeting Service#update-itx-occurrence
             parameters:
                 - name: v
@@ -1970,6 +2007,14 @@ paths:
                     description: The ID of the occurrence (Unix timestamp)
                     example: "1640995200"
                   example: "1640995200"
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  schema:
+                    type: string
+                    description: If-Match header value for conditional requests
+                    example: "123"
+                  example: "123"
             requestBody:
                 description: Request body for update-itx-occurrence.
                 required: true
@@ -2030,6 +2075,15 @@ paths:
                             example:
                                 code: "404"
                                 message: The resource was not found.
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PreconditionFailedError'
+                            example:
+                                code: "412"
+                                message: The resource has been modified since it was read; fetch it again and retry.
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -2410,7 +2464,7 @@ paths:
             tags:
                 - Meeting Service
             summary: get-itx-registrant Meeting Service
-            description: Get a meeting registrant through ITX API proxy
+            description: Get a meeting registrant through ITX API proxy. The ETag response header carries the registrant's revision for use as If-Match on update
             operationId: Meeting Service#get-itx-registrant
             parameters:
                 - name: v
@@ -2445,15 +2499,23 @@ paths:
             responses:
                 "200":
                     description: OK response.
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            schema:
+                                type: string
+                                description: ETag header value
+                                example: "123"
+                            example: "123"
                     content:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ITXZoomMeetingRegistrant'
                             example:
                                 attendance: optional
-                                attended_occurrence_count: 3263242205637181247
-                                committee_uid: Consequatur libero qui excepturi molestiae.
-                                created_at: Temporibus ut quod reiciendis.
+                                attended_occurrence_count: 7136469276798647279
+                                committee_uid: Reiciendis quos voluptate esse quidem consequatur.
+                                created_at: Voluptates sed magni aut sint.
                                 created_by:
                                     email: john.doe@example.com
                                     name: John Doe
@@ -2463,18 +2525,18 @@ paths:
                                 first_name: Bob
                                 host: true
                                 job_title: developer
-                                last_invite_delivery_description: Officia sed impedit.
-                                last_invite_delivery_status: Fugit voluptate minima sunt vel non.
-                                last_invite_received_message_id: Saepe non et dolores.
-                                last_invite_received_time: Laborum quasi qui.
+                                last_invite_delivery_description: Et quam quam nemo officia velit praesentium.
+                                last_invite_delivery_status: Natus voluptates.
+                                last_invite_received_message_id: Iusto veniam quia non mollitia eos.
+                                last_invite_received_time: Ut dolor recusandae magni quia.
                                 last_name: Smith
-                                modified_at: Molestiae sapiente tempora ad sed sequi inventore.
+                                modified_at: Ullam fugiat incidunt accusantium quos ea.
                                 occurrence: "1666848600"
                                 org: google
-                                profile_picture: A voluptatem aut dolores.
-                                total_occurrence_count: 6256245868549792270
+                                profile_picture: Sed dolor tenetur ut.
+                                total_occurrence_count: 7644447842167877673
                                 type: direct
-                                uid: Corporis unde.
+                                uid: Et necessitatibus magnam molestias.
                                 updated_by:
                                     email: john.doe@example.com
                                     name: John Doe
@@ -2542,7 +2604,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-registrant Meeting Service
-            description: Update a meeting registrant through ITX API proxy
+            description: Update a meeting registrant through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.
             operationId: Meeting Service#update-itx-registrant
             parameters:
                 - name: v
@@ -2574,6 +2636,14 @@ paths:
                     description: The ID of the registrant
                     example: zjkfsdfjdfhg
                   example: zjkfsdfjdfhg
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  schema:
+                    type: string
+                    description: If-Match header value for conditional requests
+                    example: "123"
+                  example: "123"
             requestBody:
                 description: Request body for update-itx-registrant.
                 required: true
@@ -2653,6 +2723,15 @@ paths:
                             example:
                                 code: "404"
                                 message: The resource was not found.
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PreconditionFailedError'
+                            example:
+                                code: "412"
+                                message: The resource has been modified since it was read; fetch it again and retry.
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -8238,6 +8317,23 @@ components:
             example:
                 meeting_id: "12343245463"
                 meeting_uuid: aDYlohsHRtCd4ii1uC2+hA==
+        PreconditionFailedError:
+            type: object
+            properties:
+                code:
+                    type: string
+                    description: HTTP status code
+                    example: "412"
+                message:
+                    type: string
+                    description: Error message
+                    example: The resource has been modified since it was read; fetch it again and retry.
+            example:
+                code: "412"
+                message: The resource has been modified since it was read; fetch it again and retry.
+            required:
+                - code
+                - message
         Recurrence:
             type: object
             properties:

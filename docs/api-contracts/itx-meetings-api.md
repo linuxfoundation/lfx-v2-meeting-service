@@ -340,6 +340,14 @@ Authorization: Bearer <jwt_token>
 
 Response body is identical to Create Meeting response.
 
+**Response Headers**:
+
+```
+ETag: 7
+```
+
+The `ETag` response header carries the meeting's revision, a plain number such as `7`. Send it back as `If-Match` on an update to apply the update only if the meeting has not changed since. It identifies the stored record, not this representation: the body also holds values that change without a new revision, so the `ETag` is not a cache validator and should not be used for conditional `GET`s.
+
 ### ITX API Endpoint
 
 **Method**: `GET /v2/zoom/meetings/{meeting_id}`
@@ -382,8 +390,11 @@ Same as Create Meeting field mapping.
 ```
 Authorization: Bearer <jwt_token>
 X-Sync: true|false (optional)
+If-Match: 7 (optional)
 Content-Type: application/json
 ```
+
+**`If-Match` (optional)**: the `ETag` from a `GET` of the meeting. When sent, the update is rejected with `412 Precondition Failed` if the meeting changed since that `ETag` was read, and with `400 Bad Request` if the value is not a plain revision (`*`, weak and signed values are rejected; a quoted number is accepted). Without it the update is unconditional. A successful update returns no `ETag`: read the meeting again before updating it a second time.
 
 **Path Parameters**:
 
@@ -392,6 +403,8 @@ Content-Type: application/json
 **Request Body**: Same as Create Meeting request body
 
 **Response**: `204 No Content`
+
+**Error Responses** (in addition to the usual ones): `412 Precondition Failed` when `If-Match` is stale.
 
 ### ITX API Endpoint
 
@@ -402,6 +415,7 @@ Content-Type: application/json
 ```
 Authorization: Bearer <oauth2_m2m_token>
 x-scope: manage:zoom
+If-Match: 7 (only when the proxy request sent one)
 Content-Type: application/json
 ```
 

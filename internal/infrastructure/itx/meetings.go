@@ -26,7 +26,7 @@ func (c *Client) CreateZoomMeeting(ctx context.Context, req *itx.CreateZoomMeeti
 
 // GetZoomMeeting retrieves a Zoom meeting from ITX.
 func (c *Client) GetZoomMeeting(ctx context.Context, meetingID string) (*itx.ZoomMeetingResponse, error) {
-	return doJSONTyped[itx.ZoomMeetingResponse](c, ctx, apiRequest{
+	meeting, header, err := doJSONTypedWithHeaders[itx.ZoomMeetingResponse](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/meetings/%s",
 		pathArgs:        []any{meetingID},
@@ -35,6 +35,11 @@ func (c *Client) GetZoomMeeting(ctx context.Context, meetingID string) (*itx.Zoo
 		debugFields:     []any{"meetingID", meetingID},
 		skipResponseLog: true,
 	})
+	if err != nil {
+		return nil, err
+	}
+	meeting.ETag = header.Get("ETag")
+	return meeting, nil
 }
 
 // DeleteZoomMeeting deletes a Zoom meeting from ITX. A nil req sends no body.
@@ -55,13 +60,23 @@ func (c *Client) DeleteZoomMeeting(ctx context.Context, meetingID string, req *i
 	return c.doNoContent(ctx, apiReq)
 }
 
-// UpdateZoomMeeting updates a Zoom meeting in ITX.
+// ifMatchHeaders returns the request headers of an update: the If-Match precondition when the caller sent one.
+func ifMatchHeaders(ifMatch string) map[string]string {
+	if ifMatch == "" {
+		return nil
+	}
+	return map[string]string{"If-Match": ifMatch}
+}
+
+// UpdateZoomMeeting updates a Zoom meeting in ITX. A non-empty req.IfMatch makes the update conditional on the
+// meeting's revision.
 func (c *Client) UpdateZoomMeeting(ctx context.Context, meetingID string, req *itx.CreateZoomMeetingRequest) error {
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodPut,
 		path:        "/v2/zoom/meetings/%s",
 		pathArgs:    []any{meetingID},
 		body:        req,
+		headers:     ifMatchHeaders(req.IfMatch),
 		debugOp:     "UpdateZoomMeeting",
 		debugFields: []any{"meetingID", meetingID},
 		skipBodyLog: true,
@@ -147,6 +162,7 @@ func (c *Client) UpdateOccurrence(ctx context.Context, meetingID, occurrenceID s
 		path:        "/v2/zoom/meetings/%s/occurrences/%s",
 		pathArgs:    []any{meetingID, occurrenceID},
 		body:        req,
+		headers:     ifMatchHeaders(req.IfMatch),
 		debugOp:     "UpdateOccurrence",
 		debugFields: []any{"meetingID", meetingID, "occurrenceID", occurrenceID},
 		skipBodyLog: true,

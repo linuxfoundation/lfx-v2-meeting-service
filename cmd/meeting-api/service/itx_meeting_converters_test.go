@@ -575,6 +575,13 @@ func TestConvertUpdateOccurrencePayloadToITX(t *testing.T) {
 		assert.Empty(t, req.Topic)
 		assert.Empty(t, req.Agenda)
 		assert.Nil(t, req.Recurrence)
+		assert.Empty(t, req.IfMatch, "no If-Match means an unconditional update")
+	})
+
+	t.Run("carries the If-Match precondition to the ITX request", func(t *testing.T) {
+		req := ConvertUpdateOccurrencePayloadToITX(&meetingservice.UpdateItxOccurrencePayload{IfMatch: utils.StringPtrOmitEmpty("7")})
+
+		assert.Equal(t, "7", req.IfMatch)
 	})
 
 	t.Run("maps all optional scalar fields", func(t *testing.T) {

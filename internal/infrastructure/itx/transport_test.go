@@ -37,6 +37,12 @@ func TestMapHTTPError(t *testing.T) {
 			wantType:   domain.ErrorTypeConflict,
 		},
 		{
+			name:       "precondition failed",
+			statusCode: 412,
+			body:       []byte(`{"message":"this meeting was changed by someone else since you read it"}`),
+			wantType:   domain.ErrorTypePreconditionFailed,
+		},
+		{
 			name:       "service unavailable",
 			statusCode: 503,
 			body:       []byte(`{"message":"downstream unavailable"}`),

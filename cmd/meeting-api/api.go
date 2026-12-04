@@ -75,6 +75,11 @@ func createResponse(code int, err error) error {
 			Code:    strconv.Itoa(code),
 			Message: err.Error(),
 		}
+	case http.StatusPreconditionFailed:
+		return &meetingsvc.PreconditionFailedError{
+			Code:    strconv.Itoa(code),
+			Message: err.Error(),
+		}
 	case http.StatusInternalServerError:
 		return &meetingsvc.InternalServerError{
 			Code:    strconv.Itoa(code),
@@ -113,6 +118,9 @@ func handleError(ctx context.Context, err error) error {
 	case domain.ErrorTypeConflict:
 		slog.WarnContext(ctx, "conflict")
 		return createResponse(http.StatusConflict, err)
+	case domain.ErrorTypePreconditionFailed:
+		slog.WarnContext(ctx, "precondition failed")
+		return createResponse(http.StatusPreconditionFailed, err)
 	case domain.ErrorTypeUnavailable:
 		slog.ErrorContext(ctx, "service unavailable error")
 		return createResponse(http.StatusServiceUnavailable, err)

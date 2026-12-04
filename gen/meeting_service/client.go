@@ -166,13 +166,13 @@ func (c *Client) CreateItxMeeting(ctx context.Context, p *CreateItxMeetingPayloa
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error
-func (c *Client) GetItxMeeting(ctx context.Context, p *GetItxMeetingPayload) (res *ITXZoomMeetingResponse, err error) {
+func (c *Client) GetItxMeeting(ctx context.Context, p *GetItxMeetingPayload) (res *GetItxMeetingResult, err error) {
 	var ires any
 	ires, err = c.GetItxMeetingEndpoint(ctx, p)
 	if err != nil {
 		return
 	}
-	return ires.(*ITXZoomMeetingResponse), nil
+	return ires.(*GetItxMeetingResult), nil
 }
 
 // DeleteItxMeeting calls the "delete-itx-meeting" endpoint of the "Meeting
@@ -198,6 +198,7 @@ func (c *Client) DeleteItxMeeting(ctx context.Context, p *DeleteItxMeetingPayloa
 //   - "Forbidden" (type *ForbiddenError): Forbidden
 //   - "NotFound" (type *NotFoundError): Meeting not found
 //   - "Conflict" (type *ConflictError): Conflict with existing meeting
+//   - "PreconditionFailed" (type *PreconditionFailedError): If-Match is stale: the resource changed since it was read
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error
@@ -290,13 +291,13 @@ func (c *Client) SelfUnregisterItxMeeting(ctx context.Context, p *SelfUnregister
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error
-func (c *Client) GetItxRegistrant(ctx context.Context, p *GetItxRegistrantPayload) (res *ITXZoomMeetingRegistrant, err error) {
+func (c *Client) GetItxRegistrant(ctx context.Context, p *GetItxRegistrantPayload) (res *GetItxRegistrantResult, err error) {
 	var ires any
 	ires, err = c.GetItxRegistrantEndpoint(ctx, p)
 	if err != nil {
 		return
 	}
-	return ires.(*ITXZoomMeetingRegistrant), nil
+	return ires.(*GetItxRegistrantResult), nil
 }
 
 // UpdateItxRegistrant calls the "update-itx-registrant" endpoint of the
@@ -306,6 +307,7 @@ func (c *Client) GetItxRegistrant(ctx context.Context, p *GetItxRegistrantPayloa
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
 //   - "NotFound" (type *NotFoundError): Registrant not found
+//   - "PreconditionFailed" (type *PreconditionFailedError): If-Match is stale: the resource changed since it was read
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error
@@ -435,6 +437,7 @@ func (c *Client) RegisterItxCommitteeMembers(ctx context.Context, p *RegisterItx
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
 //   - "NotFound" (type *NotFoundError): Meeting or occurrence not found
+//   - "PreconditionFailed" (type *PreconditionFailedError): If-Match is stale: the resource changed since it was read
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error

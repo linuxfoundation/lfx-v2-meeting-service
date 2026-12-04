@@ -397,12 +397,12 @@ Access the live docs when the service is running:
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/itx/meetings` | POST | Create meeting |
-| `/itx/meetings/{meeting_id}` | GET | Get meeting details |
-| `/itx/meetings/{meeting_id}` | PUT | Update meeting |
+| `/itx/meetings/{meeting_id}` | GET | Get meeting details; returns an `ETag` |
+| `/itx/meetings/{meeting_id}` | PUT | Update meeting; optional `If-Match` (`412` if stale) |
 | `/itx/meetings/{meeting_id}` | DELETE | Delete meeting |
 | `/itx/meetings/{meeting_id}/join_link` | GET | Get join link for user |
 | `/itx/meetings/{meeting_id}/responses` | POST | Submit RSVP (accepted/declined/maybe) |
-| `/itx/meetings/{meeting_id}/occurrences/{occurrence_id}` | PUT | Update occurrence |
+| `/itx/meetings/{meeting_id}/occurrences/{occurrence_id}` | PUT | Update occurrence; optional `If-Match` with the meeting's ETag (`412` if stale) |
 | `/itx/meetings/{meeting_id}/occurrences/{occurrence_id}` | DELETE | Delete occurrence |
 | `/itx/meeting_count` | GET | Get meeting count |
 | `/itx/meetings/{meeting_id}/register_committee_members` | POST | Register all committee members |
@@ -415,8 +415,8 @@ Access the live docs when the service is running:
 | `/itx/meetings/{meeting_id}/registrants` | POST | Add registrant |
 | `/itx/meetings/{meeting_id}/registrants/self` | POST | Self-register (caller registers themselves) |
 | `/itx/meetings/{meeting_id}/registrants/self` | DELETE | Self-unregister (caller removes their own registration) |
-| `/itx/meetings/{meeting_id}/registrants/{registrant_id}` | GET | Get registrant |
-| `/itx/meetings/{meeting_id}/registrants/{registrant_id}` | PUT | Update registrant |
+| `/itx/meetings/{meeting_id}/registrants/{registrant_id}` | GET | Get registrant; returns an `ETag` |
+| `/itx/meetings/{meeting_id}/registrants/{registrant_id}` | PUT | Update registrant; optional `If-Match` (`412` if stale) |
 | `/itx/meetings/{meeting_id}/registrants/{registrant_id}` | DELETE | Delete registrant |
 | `/itx/meetings/{meeting_id}/registrants/{registrant_id}/ics` | GET | Download ICS calendar file |
 | `/itx/meetings/{meeting_id}/registrants/{registrant_id}/resend` | POST | Resend invite to one registrant |

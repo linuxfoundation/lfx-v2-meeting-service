@@ -15,6 +15,13 @@ const (
 
 // ZoomMeetingRegistrant represents a meeting registrant in ITX
 type ZoomMeetingRegistrant struct {
+	// ETag is the ETag response header of a GET from ITX: the registrant's revision. It is transport metadata,
+	// not part of the resource.
+	ETag string `json:"-"`
+	// IfMatch is sent to ITX as the If-Match request header on an update: the update only applies if the
+	// registrant is still at this revision. It is transport metadata, not part of the request body.
+	IfMatch string `json:"-"`
+
 	// Read-only fields
 	ID   string         `json:"id,omitempty"`   // Registrant ID (read-only)
 	Type RegistrantType `json:"type,omitempty"` // read-only

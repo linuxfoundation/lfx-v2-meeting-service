@@ -55,8 +55,11 @@ Updates a specific occurrence of a recurring meeting.
 
 ```
 Authorization: Bearer <jwt_token>
+If-Match: 7 (optional)
 Content-Type: application/json
 ```
+
+**`If-Match` (optional)**: the `ETag` from a `GET` of the meeting. When sent, the update is rejected with `412 Precondition Failed` if the meeting changed since that `ETag` was read, and with `400 Bad Request` if the value is not a plain revision (`*`, weak and signed values are rejected; a quoted number is accepted). Without it the update is unconditional. A successful update returns no `ETag`: read the meeting again before updating it a second time. Occurrences have no `GET` of their own: the `ETag` is the one returned by `GET /itx/meetings/{meeting_id}`.
 
 **Path Parameters**:
 
@@ -117,6 +120,7 @@ No response body on success.
 - `401 Unauthorized` - Missing or invalid authentication
 - `403 Forbidden` - Insufficient permissions
 - `404 Not Found` - Meeting or occurrence not found
+- `412 Precondition Failed` - `If-Match` is stale: the meeting changed since it was read
 - `500 Internal Server Error` - Server error
 - `503 Service Unavailable` - Service temporarily unavailable
 
@@ -129,6 +133,7 @@ No response body on success.
 ```
 Authorization: Bearer <oauth2_m2m_token>
 x-scope: manage:zoom
+If-Match: 7 (only when the proxy request sent one)
 Content-Type: application/json
 ```
 

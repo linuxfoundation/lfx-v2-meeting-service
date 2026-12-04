@@ -12,12 +12,13 @@ import (
 type ErrorType int
 
 const (
-	ErrorTypeValidation  ErrorType = iota // Input validation errors (400 Bad Request)
-	ErrorTypeForbidden                    // Business-logic forbidden errors (403 Forbidden)
-	ErrorTypeNotFound                     // Resource not found errors (404 Not Found)
-	ErrorTypeConflict                     // Resource conflict errors (409 Conflict)
-	ErrorTypeInternal                     // Internal server errors (500 Internal Server Error)
-	ErrorTypeUnavailable                  // Service unavailable errors (503 Service Unavailable)
+	ErrorTypeValidation         ErrorType = iota // Input validation errors (400 Bad Request)
+	ErrorTypeForbidden                           // Business-logic forbidden errors (403 Forbidden)
+	ErrorTypeNotFound                            // Resource not found errors (404 Not Found)
+	ErrorTypeConflict                            // Resource conflict errors (409 Conflict)
+	ErrorTypeInternal                            // Internal server errors (500 Internal Server Error)
+	ErrorTypeUnavailable                         // Service unavailable errors (503 Service Unavailable)
+	ErrorTypePreconditionFailed                  // If-Match precondition failed: the resource changed since it was read (412 Precondition Failed)
 )
 
 // DomainError represents an error with semantic type information
@@ -77,6 +78,8 @@ func (t ErrorType) String() string {
 		return "not_found"
 	case ErrorTypeConflict:
 		return "conflict"
+	case ErrorTypePreconditionFailed:
+		return "precondition_failed"
 	case ErrorTypeUnavailable:
 		return "unavailable"
 	case ErrorTypeInternal:
@@ -97,6 +100,12 @@ func NewNotFoundError(message string, err ...error) *DomainError {
 
 func NewConflictError(message string, err ...error) *DomainError {
 	return &DomainError{Type: ErrorTypeConflict, Message: message, Err: errors.Join(err...)}
+}
+
+// NewPreconditionFailedError creates an error for an If-Match precondition that failed: the resource changed
+// since the revision the caller read (412 Precondition Failed).
+func NewPreconditionFailedError(message string, err ...error) *DomainError {
+	return &DomainError{Type: ErrorTypePreconditionFailed, Message: message, Err: errors.Join(err...)}
 }
 
 func NewInternalError(message string, err ...error) *DomainError {

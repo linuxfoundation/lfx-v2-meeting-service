@@ -667,93 +667,7 @@ type CreateItxMeetingResponseBody struct {
 
 // GetItxMeetingResponseBody is the type of the "Meeting Service" service
 // "get-itx-meeting" endpoint HTTP response body.
-type GetItxMeetingResponseBody struct {
-	// The UID of the LF project
-	ProjectUID *string `form:"project_uid,omitempty" json:"project_uid,omitempty" xml:"project_uid,omitempty"`
-	// The title of the meeting
-	Title *string `form:"title,omitempty" json:"title,omitempty" xml:"title,omitempty"`
-	// The start time of the meeting in RFC3339 format
-	StartTime *string `form:"start_time,omitempty" json:"start_time,omitempty" xml:"start_time,omitempty"`
-	// The duration of the meeting in minutes
-	Duration *int `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
-	// The timezone of the meeting (e.g. 'America/New_York')
-	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
-	// The visibility of the meeting's existence to other users
-	Visibility *string `form:"visibility,omitempty" json:"visibility,omitempty" xml:"visibility,omitempty"`
-	// The description of the meeting
-	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// The restrictedness of joining the meeting (i.e. is the meeting restricted to
-	// only invited users or anyone?)
-	Restricted *bool `form:"restricted,omitempty" json:"restricted,omitempty" xml:"restricted,omitempty"`
-	// The committees associated with the meeting
-	Committees []*CommitteeResponseBody `form:"committees,omitempty" json:"committees,omitempty" xml:"committees,omitempty"`
-	// The type of meeting
-	MeetingType *string `form:"meeting_type,omitempty" json:"meeting_type,omitempty" xml:"meeting_type,omitempty"`
-	// The number of minutes that users are allowed to join the meeting early
-	EarlyJoinTimeMinutes *int `form:"early_join_time_minutes,omitempty" json:"early_join_time_minutes,omitempty" xml:"early_join_time_minutes,omitempty"`
-	// Whether recording is enabled for the meeting
-	RecordingEnabled *bool `form:"recording_enabled,omitempty" json:"recording_enabled,omitempty" xml:"recording_enabled,omitempty"`
-	// Whether transcription is enabled for the meeting
-	TranscriptEnabled *bool `form:"transcript_enabled,omitempty" json:"transcript_enabled,omitempty" xml:"transcript_enabled,omitempty"`
-	// Whether automatic youtube uploading is enabled for the meeting
-	YoutubeUploadEnabled *bool `form:"youtube_upload_enabled,omitempty" json:"youtube_upload_enabled,omitempty" xml:"youtube_upload_enabled,omitempty"`
-	// Whether Zoom AI Companion summary is enabled for the meeting
-	AiSummaryEnabled *bool `form:"ai_summary_enabled,omitempty" json:"ai_summary_enabled,omitempty" xml:"ai_summary_enabled,omitempty"`
-	// Whether AI summary requires approval before being shared
-	RequireAiSummaryApproval *bool `form:"require_ai_summary_approval,omitempty" json:"require_ai_summary_approval,omitempty" xml:"require_ai_summary_approval,omitempty"`
-	// The visibility of artifacts to users
-	ArtifactVisibility *string `form:"artifact_visibility,omitempty" json:"artifact_visibility,omitempty" xml:"artifact_visibility,omitempty"`
-	// The recurrence of the meeting
-	Recurrence *RecurrenceResponseBody `form:"recurrence,omitempty" json:"recurrence,omitempty" xml:"recurrence,omitempty"`
-	// Whether automatic email reminders are enabled for the meeting
-	AutoEmailReminderEnabled *bool `form:"auto_email_reminder_enabled,omitempty" json:"auto_email_reminder_enabled,omitempty" xml:"auto_email_reminder_enabled,omitempty"`
-	// Time in minutes before the meeting to send the automatic email reminder
-	AutoEmailReminderTime *int `form:"auto_email_reminder_time,omitempty" json:"auto_email_reminder_time,omitempty" xml:"auto_email_reminder_time,omitempty"`
-	// Whether other guests are visible on the meeting page and in calendar invites
-	ShowMeetingAttendees *bool `form:"show_meeting_attendees,omitempty" json:"show_meeting_attendees,omitempty" xml:"show_meeting_attendees,omitempty"`
-	// Status of the last bulk registrant import job
-	LastBulkRegistrantJobStatus *string `form:"last_bulk_registrant_job_status,omitempty" json:"last_bulk_registrant_job_status,omitempty" xml:"last_bulk_registrant_job_status,omitempty"`
-	// Number of records with warnings in the last bulk registrant import job
-	LastBulkRegistrantsJobWarningCount *int `form:"last_bulk_registrants_job_warning_count,omitempty" json:"last_bulk_registrants_job_warning_count,omitempty" xml:"last_bulk_registrants_job_warning_count,omitempty"`
-	// Number of email delivery errors for the meeting
-	EmailDeliveryErrorCount *int `form:"email_delivery_error_count,omitempty" json:"email_delivery_error_count,omitempty" xml:"email_delivery_error_count,omitempty"`
-	// Whether invite responses (RSVP) are enabled for the meeting
-	IsInviteResponsesEnabled *bool `form:"is_invite_responses_enabled,omitempty" json:"is_invite_responses_enabled,omitempty" xml:"is_invite_responses_enabled,omitempty"`
-	// Number of 'yes' RSVP responses for the meeting
-	ResponseCountYes *int `form:"response_count_yes,omitempty" json:"response_count_yes,omitempty" xml:"response_count_yes,omitempty"`
-	// Number of 'maybe' RSVP responses for the meeting
-	ResponseCountMaybe *int `form:"response_count_maybe,omitempty" json:"response_count_maybe,omitempty" xml:"response_count_maybe,omitempty"`
-	// Number of 'no' RSVP responses for the meeting
-	ResponseCountNo *int `form:"response_count_no,omitempty" json:"response_count_no,omitempty" xml:"response_count_no,omitempty"`
-	// Status of the last mailing list members sync job
-	LastMailingListMembersSyncJobStatus *string `form:"last_mailing_list_members_sync_job_status,omitempty" json:"last_mailing_list_members_sync_job_status,omitempty" xml:"last_mailing_list_members_sync_job_status,omitempty"`
-	// Number of failed records in the last mailing list members sync job
-	LastMailingListMembersSyncJobFailedCount *int `form:"last_mailing_list_members_sync_job_failed_count,omitempty" json:"last_mailing_list_members_sync_job_failed_count,omitempty" xml:"last_mailing_list_members_sync_job_failed_count,omitempty"`
-	// Number of records with warnings in the last mailing list members sync job
-	LastMailingListMembersSyncJobWarningCount *int `form:"last_mailing_list_members_sync_job_warning_count,omitempty" json:"last_mailing_list_members_sync_job_warning_count,omitempty" xml:"last_mailing_list_members_sync_job_warning_count,omitempty"`
-	// The single user responsible for this meeting. Defaults to the creator on
-	// creation; omitting the field on update preserves the stored owner.
-	Owner *ITXUser `form:"owner,omitempty" json:"owner,omitempty" xml:"owner,omitempty"`
-	// RFC3339 start time of the next upcoming occurrence. Empty when no future
-	// occurrence exists.
-	NextOccurrenceStartTime *string `form:"next_occurrence_start_time,omitempty" json:"next_occurrence_start_time,omitempty" xml:"next_occurrence_start_time,omitempty"`
-	// Zoom meeting ID from ITX
-	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
-	// Zoom meeting passcode
-	Passcode *string `form:"passcode,omitempty" json:"passcode,omitempty" xml:"passcode,omitempty"`
-	// UUID password for join page
-	Password *string `form:"password,omitempty" json:"password,omitempty" xml:"password,omitempty"`
-	// Public meeting join URL
-	PublicLink *string `form:"public_link,omitempty" json:"public_link,omitempty" xml:"public_link,omitempty"`
-	// Creation timestamp (RFC3339)
-	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// Last modification timestamp (RFC3339)
-	ModifiedAt *string `form:"modified_at,omitempty" json:"modified_at,omitempty" xml:"modified_at,omitempty"`
-	// Meeting occurrences (for recurring)
-	Occurrences []*ITXOccurrenceResponseBody `form:"occurrences,omitempty" json:"occurrences,omitempty" xml:"occurrences,omitempty"`
-	// Number of registrants
-	RegistrantCount *int `form:"registrant_count,omitempty" json:"registrant_count,omitempty" xml:"registrant_count,omitempty"`
-}
+type GetItxMeetingResponseBody ITXZoomMeetingResponseResponseBody
 
 // GetItxMeetingCountResponseBody is the type of the "Meeting Service" service
 // "get-itx-meeting-count" endpoint HTTP response body.
@@ -874,58 +788,7 @@ type SelfRegisterItxMeetingResponseBody struct {
 
 // GetItxRegistrantResponseBody is the type of the "Meeting Service" service
 // "get-itx-registrant" endpoint HTTP response body.
-type GetItxRegistrantResponseBody struct {
-	// Registrant UID (read-only)
-	UID *string `form:"uid,omitempty" json:"uid,omitempty" xml:"uid,omitempty"`
-	// Registrant type: direct or committee (read-only)
-	Type *string `form:"type,omitempty" json:"type,omitempty" xml:"type,omitempty"`
-	// Committee UID (for committee registrants)
-	CommitteeUID *string `form:"committee_uid,omitempty" json:"committee_uid,omitempty" xml:"committee_uid,omitempty"`
-	// Registrant email
-	Email *string `form:"email,omitempty" json:"email,omitempty" xml:"email,omitempty"`
-	// LF username
-	Username *string `form:"username,omitempty" json:"username,omitempty" xml:"username,omitempty"`
-	// LF user ID. Sent back on update so that ITX sees the user the registrant is
-	// already linked to; only honored on update
-	UserID *string `form:"user_id,omitempty" json:"user_id,omitempty" xml:"user_id,omitempty"`
-	// First name (required with email)
-	FirstName *string `form:"first_name,omitempty" json:"first_name,omitempty" xml:"first_name,omitempty"`
-	// Last name (required with email)
-	LastName *string `form:"last_name,omitempty" json:"last_name,omitempty" xml:"last_name,omitempty"`
-	// Organization
-	Org *string `form:"org,omitempty" json:"org,omitempty" xml:"org,omitempty"`
-	// Job title
-	JobTitle *string `form:"job_title,omitempty" json:"job_title,omitempty" xml:"job_title,omitempty"`
-	// Profile picture URL
-	ProfilePicture *string `form:"profile_picture,omitempty" json:"profile_picture,omitempty" xml:"profile_picture,omitempty"`
-	// Access to host key for the meeting
-	Host *bool `form:"host,omitempty" json:"host,omitempty" xml:"host,omitempty"`
-	// Whether attendance is required or optional. Omitted on update keeps the
-	// stored value; omitted in responses means required
-	Attendance *string `form:"attendance,omitempty" json:"attendance,omitempty" xml:"attendance,omitempty"`
-	// Specific occurrence ID (blank = all occurrences)
-	Occurrence *string `form:"occurrence,omitempty" json:"occurrence,omitempty" xml:"occurrence,omitempty"`
-	// Number of meetings attended (read-only)
-	AttendedOccurrenceCount *int `form:"attended_occurrence_count,omitempty" json:"attended_occurrence_count,omitempty" xml:"attended_occurrence_count,omitempty"`
-	// Total meetings registered (read-only)
-	TotalOccurrenceCount *int `form:"total_occurrence_count,omitempty" json:"total_occurrence_count,omitempty" xml:"total_occurrence_count,omitempty"`
-	// Last invite timestamp RFC3339 (read-only)
-	LastInviteReceivedTime *string `form:"last_invite_received_time,omitempty" json:"last_invite_received_time,omitempty" xml:"last_invite_received_time,omitempty"`
-	// Last email message ID (read-only)
-	LastInviteReceivedMessageID *string `form:"last_invite_received_message_id,omitempty" json:"last_invite_received_message_id,omitempty" xml:"last_invite_received_message_id,omitempty"`
-	// delivered or failed (read-only)
-	LastInviteDeliveryStatus *string `form:"last_invite_delivery_status,omitempty" json:"last_invite_delivery_status,omitempty" xml:"last_invite_delivery_status,omitempty"`
-	// Delivery status details (read-only)
-	LastInviteDeliveryDescription *string `form:"last_invite_delivery_description,omitempty" json:"last_invite_delivery_description,omitempty" xml:"last_invite_delivery_description,omitempty"`
-	// Creation timestamp RFC3339 (read-only)
-	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// Creator user info (read-only)
-	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
-	// Last modified timestamp RFC3339 (read-only)
-	ModifiedAt *string `form:"modified_at,omitempty" json:"modified_at,omitempty" xml:"modified_at,omitempty"`
-	// Last updater user info (read-only)
-	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
-}
+type GetItxRegistrantResponseBody ITXZoomMeetingRegistrantResponseBody
 
 // GetItxJoinLinkResponseBody is the type of the "Meeting Service" service
 // "get-itx-join-link" endpoint HTTP response body.
@@ -1788,6 +1651,16 @@ type UpdateItxMeetingNotFoundResponseBody struct {
 	Message string `form:"message" json:"message" xml:"message"`
 }
 
+// UpdateItxMeetingPreconditionFailedResponseBody is the type of the "Meeting
+// Service" service "update-itx-meeting" endpoint HTTP response body for the
+// "PreconditionFailed" error.
+type UpdateItxMeetingPreconditionFailedResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
 // UpdateItxMeetingServiceUnavailableResponseBody is the type of the "Meeting
 // Service" service "update-itx-meeting" endpoint HTTP response body for the
 // "ServiceUnavailable" error.
@@ -2162,6 +2035,16 @@ type UpdateItxRegistrantInternalServerErrorResponseBody struct {
 // service "update-itx-registrant" endpoint HTTP response body for the
 // "NotFound" error.
 type UpdateItxRegistrantNotFoundResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// UpdateItxRegistrantPreconditionFailedResponseBody is the type of the
+// "Meeting Service" service "update-itx-registrant" endpoint HTTP response
+// body for the "PreconditionFailed" error.
+type UpdateItxRegistrantPreconditionFailedResponseBody struct {
 	// HTTP status code
 	Code string `form:"code" json:"code" xml:"code"`
 	// Error message
@@ -2642,6 +2525,16 @@ type UpdateItxOccurrenceInternalServerErrorResponseBody struct {
 // service "update-itx-occurrence" endpoint HTTP response body for the
 // "NotFound" error.
 type UpdateItxOccurrenceNotFoundResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// UpdateItxOccurrencePreconditionFailedResponseBody is the type of the
+// "Meeting Service" service "update-itx-occurrence" endpoint HTTP response
+// body for the "PreconditionFailed" error.
+type UpdateItxOccurrencePreconditionFailedResponseBody struct {
 	// HTTP status code
 	Code string `form:"code" json:"code" xml:"code"`
 	// Error message
@@ -4241,6 +4134,151 @@ type ITXOccurrenceResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 }
 
+// ITXZoomMeetingResponseResponseBody is used to define fields on response body
+// types.
+type ITXZoomMeetingResponseResponseBody struct {
+	// The UID of the LF project
+	ProjectUID *string `form:"project_uid,omitempty" json:"project_uid,omitempty" xml:"project_uid,omitempty"`
+	// The title of the meeting
+	Title *string `form:"title,omitempty" json:"title,omitempty" xml:"title,omitempty"`
+	// The start time of the meeting in RFC3339 format
+	StartTime *string `form:"start_time,omitempty" json:"start_time,omitempty" xml:"start_time,omitempty"`
+	// The duration of the meeting in minutes
+	Duration *int `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
+	// The timezone of the meeting (e.g. 'America/New_York')
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
+	// The visibility of the meeting's existence to other users
+	Visibility *string `form:"visibility,omitempty" json:"visibility,omitempty" xml:"visibility,omitempty"`
+	// The description of the meeting
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// The restrictedness of joining the meeting (i.e. is the meeting restricted to
+	// only invited users or anyone?)
+	Restricted *bool `form:"restricted,omitempty" json:"restricted,omitempty" xml:"restricted,omitempty"`
+	// The committees associated with the meeting
+	Committees []*CommitteeResponseBody `form:"committees,omitempty" json:"committees,omitempty" xml:"committees,omitempty"`
+	// The type of meeting
+	MeetingType *string `form:"meeting_type,omitempty" json:"meeting_type,omitempty" xml:"meeting_type,omitempty"`
+	// The number of minutes that users are allowed to join the meeting early
+	EarlyJoinTimeMinutes *int `form:"early_join_time_minutes,omitempty" json:"early_join_time_minutes,omitempty" xml:"early_join_time_minutes,omitempty"`
+	// Whether recording is enabled for the meeting
+	RecordingEnabled *bool `form:"recording_enabled,omitempty" json:"recording_enabled,omitempty" xml:"recording_enabled,omitempty"`
+	// Whether transcription is enabled for the meeting
+	TranscriptEnabled *bool `form:"transcript_enabled,omitempty" json:"transcript_enabled,omitempty" xml:"transcript_enabled,omitempty"`
+	// Whether automatic youtube uploading is enabled for the meeting
+	YoutubeUploadEnabled *bool `form:"youtube_upload_enabled,omitempty" json:"youtube_upload_enabled,omitempty" xml:"youtube_upload_enabled,omitempty"`
+	// Whether Zoom AI Companion summary is enabled for the meeting
+	AiSummaryEnabled *bool `form:"ai_summary_enabled,omitempty" json:"ai_summary_enabled,omitempty" xml:"ai_summary_enabled,omitempty"`
+	// Whether AI summary requires approval before being shared
+	RequireAiSummaryApproval *bool `form:"require_ai_summary_approval,omitempty" json:"require_ai_summary_approval,omitempty" xml:"require_ai_summary_approval,omitempty"`
+	// The visibility of artifacts to users
+	ArtifactVisibility *string `form:"artifact_visibility,omitempty" json:"artifact_visibility,omitempty" xml:"artifact_visibility,omitempty"`
+	// The recurrence of the meeting
+	Recurrence *RecurrenceResponseBody `form:"recurrence,omitempty" json:"recurrence,omitempty" xml:"recurrence,omitempty"`
+	// Whether automatic email reminders are enabled for the meeting
+	AutoEmailReminderEnabled *bool `form:"auto_email_reminder_enabled,omitempty" json:"auto_email_reminder_enabled,omitempty" xml:"auto_email_reminder_enabled,omitempty"`
+	// Time in minutes before the meeting to send the automatic email reminder
+	AutoEmailReminderTime *int `form:"auto_email_reminder_time,omitempty" json:"auto_email_reminder_time,omitempty" xml:"auto_email_reminder_time,omitempty"`
+	// Whether other guests are visible on the meeting page and in calendar invites
+	ShowMeetingAttendees *bool `form:"show_meeting_attendees,omitempty" json:"show_meeting_attendees,omitempty" xml:"show_meeting_attendees,omitempty"`
+	// Status of the last bulk registrant import job
+	LastBulkRegistrantJobStatus *string `form:"last_bulk_registrant_job_status,omitempty" json:"last_bulk_registrant_job_status,omitempty" xml:"last_bulk_registrant_job_status,omitempty"`
+	// Number of records with warnings in the last bulk registrant import job
+	LastBulkRegistrantsJobWarningCount *int `form:"last_bulk_registrants_job_warning_count,omitempty" json:"last_bulk_registrants_job_warning_count,omitempty" xml:"last_bulk_registrants_job_warning_count,omitempty"`
+	// Number of email delivery errors for the meeting
+	EmailDeliveryErrorCount *int `form:"email_delivery_error_count,omitempty" json:"email_delivery_error_count,omitempty" xml:"email_delivery_error_count,omitempty"`
+	// Whether invite responses (RSVP) are enabled for the meeting
+	IsInviteResponsesEnabled *bool `form:"is_invite_responses_enabled,omitempty" json:"is_invite_responses_enabled,omitempty" xml:"is_invite_responses_enabled,omitempty"`
+	// Number of 'yes' RSVP responses for the meeting
+	ResponseCountYes *int `form:"response_count_yes,omitempty" json:"response_count_yes,omitempty" xml:"response_count_yes,omitempty"`
+	// Number of 'maybe' RSVP responses for the meeting
+	ResponseCountMaybe *int `form:"response_count_maybe,omitempty" json:"response_count_maybe,omitempty" xml:"response_count_maybe,omitempty"`
+	// Number of 'no' RSVP responses for the meeting
+	ResponseCountNo *int `form:"response_count_no,omitempty" json:"response_count_no,omitempty" xml:"response_count_no,omitempty"`
+	// Status of the last mailing list members sync job
+	LastMailingListMembersSyncJobStatus *string `form:"last_mailing_list_members_sync_job_status,omitempty" json:"last_mailing_list_members_sync_job_status,omitempty" xml:"last_mailing_list_members_sync_job_status,omitempty"`
+	// Number of failed records in the last mailing list members sync job
+	LastMailingListMembersSyncJobFailedCount *int `form:"last_mailing_list_members_sync_job_failed_count,omitempty" json:"last_mailing_list_members_sync_job_failed_count,omitempty" xml:"last_mailing_list_members_sync_job_failed_count,omitempty"`
+	// Number of records with warnings in the last mailing list members sync job
+	LastMailingListMembersSyncJobWarningCount *int `form:"last_mailing_list_members_sync_job_warning_count,omitempty" json:"last_mailing_list_members_sync_job_warning_count,omitempty" xml:"last_mailing_list_members_sync_job_warning_count,omitempty"`
+	// The single user responsible for this meeting. Defaults to the creator on
+	// creation; omitting the field on update preserves the stored owner.
+	Owner *ITXUser `form:"owner,omitempty" json:"owner,omitempty" xml:"owner,omitempty"`
+	// RFC3339 start time of the next upcoming occurrence. Empty when no future
+	// occurrence exists.
+	NextOccurrenceStartTime *string `form:"next_occurrence_start_time,omitempty" json:"next_occurrence_start_time,omitempty" xml:"next_occurrence_start_time,omitempty"`
+	// Zoom meeting ID from ITX
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Zoom meeting passcode
+	Passcode *string `form:"passcode,omitempty" json:"passcode,omitempty" xml:"passcode,omitempty"`
+	// UUID password for join page
+	Password *string `form:"password,omitempty" json:"password,omitempty" xml:"password,omitempty"`
+	// Public meeting join URL
+	PublicLink *string `form:"public_link,omitempty" json:"public_link,omitempty" xml:"public_link,omitempty"`
+	// Creation timestamp (RFC3339)
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// Last modification timestamp (RFC3339)
+	ModifiedAt *string `form:"modified_at,omitempty" json:"modified_at,omitempty" xml:"modified_at,omitempty"`
+	// Meeting occurrences (for recurring)
+	Occurrences []*ITXOccurrenceResponseBody `form:"occurrences,omitempty" json:"occurrences,omitempty" xml:"occurrences,omitempty"`
+	// Number of registrants
+	RegistrantCount *int `form:"registrant_count,omitempty" json:"registrant_count,omitempty" xml:"registrant_count,omitempty"`
+}
+
+// ITXZoomMeetingRegistrantResponseBody is used to define fields on response
+// body types.
+type ITXZoomMeetingRegistrantResponseBody struct {
+	// Registrant UID (read-only)
+	UID *string `form:"uid,omitempty" json:"uid,omitempty" xml:"uid,omitempty"`
+	// Registrant type: direct or committee (read-only)
+	Type *string `form:"type,omitempty" json:"type,omitempty" xml:"type,omitempty"`
+	// Committee UID (for committee registrants)
+	CommitteeUID *string `form:"committee_uid,omitempty" json:"committee_uid,omitempty" xml:"committee_uid,omitempty"`
+	// Registrant email
+	Email *string `form:"email,omitempty" json:"email,omitempty" xml:"email,omitempty"`
+	// LF username
+	Username *string `form:"username,omitempty" json:"username,omitempty" xml:"username,omitempty"`
+	// LF user ID. Sent back on update so that ITX sees the user the registrant is
+	// already linked to; only honored on update
+	UserID *string `form:"user_id,omitempty" json:"user_id,omitempty" xml:"user_id,omitempty"`
+	// First name (required with email)
+	FirstName *string `form:"first_name,omitempty" json:"first_name,omitempty" xml:"first_name,omitempty"`
+	// Last name (required with email)
+	LastName *string `form:"last_name,omitempty" json:"last_name,omitempty" xml:"last_name,omitempty"`
+	// Organization
+	Org *string `form:"org,omitempty" json:"org,omitempty" xml:"org,omitempty"`
+	// Job title
+	JobTitle *string `form:"job_title,omitempty" json:"job_title,omitempty" xml:"job_title,omitempty"`
+	// Profile picture URL
+	ProfilePicture *string `form:"profile_picture,omitempty" json:"profile_picture,omitempty" xml:"profile_picture,omitempty"`
+	// Access to host key for the meeting
+	Host *bool `form:"host,omitempty" json:"host,omitempty" xml:"host,omitempty"`
+	// Whether attendance is required or optional. Omitted on update keeps the
+	// stored value; omitted in responses means required
+	Attendance *string `form:"attendance,omitempty" json:"attendance,omitempty" xml:"attendance,omitempty"`
+	// Specific occurrence ID (blank = all occurrences)
+	Occurrence *string `form:"occurrence,omitempty" json:"occurrence,omitempty" xml:"occurrence,omitempty"`
+	// Number of meetings attended (read-only)
+	AttendedOccurrenceCount *int `form:"attended_occurrence_count,omitempty" json:"attended_occurrence_count,omitempty" xml:"attended_occurrence_count,omitempty"`
+	// Total meetings registered (read-only)
+	TotalOccurrenceCount *int `form:"total_occurrence_count,omitempty" json:"total_occurrence_count,omitempty" xml:"total_occurrence_count,omitempty"`
+	// Last invite timestamp RFC3339 (read-only)
+	LastInviteReceivedTime *string `form:"last_invite_received_time,omitempty" json:"last_invite_received_time,omitempty" xml:"last_invite_received_time,omitempty"`
+	// Last email message ID (read-only)
+	LastInviteReceivedMessageID *string `form:"last_invite_received_message_id,omitempty" json:"last_invite_received_message_id,omitempty" xml:"last_invite_received_message_id,omitempty"`
+	// delivered or failed (read-only)
+	LastInviteDeliveryStatus *string `form:"last_invite_delivery_status,omitempty" json:"last_invite_delivery_status,omitempty" xml:"last_invite_delivery_status,omitempty"`
+	// Delivery status details (read-only)
+	LastInviteDeliveryDescription *string `form:"last_invite_delivery_description,omitempty" json:"last_invite_delivery_description,omitempty" xml:"last_invite_delivery_description,omitempty"`
+	// Creation timestamp RFC3339 (read-only)
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// Creator user info (read-only)
+	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
+	// Last modified timestamp RFC3339 (read-only)
+	ModifiedAt *string `form:"modified_at,omitempty" json:"modified_at,omitempty" xml:"modified_at,omitempty"`
+	// Last updater user info (read-only)
+	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
+}
+
 // PastMeetingSummaryZoomConfigResponseBody is used to define fields on
 // response body types.
 type PastMeetingSummaryZoomConfigResponseBody struct {
@@ -4491,49 +4529,49 @@ func NewCreateItxMeetingResponseBody(res *meetingservice.ITXZoomMeetingResponse)
 
 // NewGetItxMeetingResponseBody builds the HTTP response body from the result
 // of the "get-itx-meeting" endpoint of the "Meeting Service" service.
-func NewGetItxMeetingResponseBody(res *meetingservice.ITXZoomMeetingResponse) *GetItxMeetingResponseBody {
+func NewGetItxMeetingResponseBody(res *meetingservice.GetItxMeetingResult) *GetItxMeetingResponseBody {
 	body := &GetItxMeetingResponseBody{
-		ProjectUID:                               res.ProjectUID,
-		Title:                                    res.Title,
-		StartTime:                                res.StartTime,
-		Duration:                                 res.Duration,
-		Timezone:                                 res.Timezone,
-		Visibility:                               res.Visibility,
-		Description:                              res.Description,
-		Restricted:                               res.Restricted,
-		MeetingType:                              res.MeetingType,
-		EarlyJoinTimeMinutes:                     res.EarlyJoinTimeMinutes,
-		RecordingEnabled:                         res.RecordingEnabled,
-		TranscriptEnabled:                        res.TranscriptEnabled,
-		YoutubeUploadEnabled:                     res.YoutubeUploadEnabled,
-		AiSummaryEnabled:                         res.AiSummaryEnabled,
-		RequireAiSummaryApproval:                 res.RequireAiSummaryApproval,
-		ArtifactVisibility:                       res.ArtifactVisibility,
-		AutoEmailReminderEnabled:                 res.AutoEmailReminderEnabled,
-		AutoEmailReminderTime:                    res.AutoEmailReminderTime,
-		ShowMeetingAttendees:                     res.ShowMeetingAttendees,
-		LastBulkRegistrantJobStatus:              res.LastBulkRegistrantJobStatus,
-		LastBulkRegistrantsJobWarningCount:       res.LastBulkRegistrantsJobWarningCount,
-		EmailDeliveryErrorCount:                  res.EmailDeliveryErrorCount,
-		IsInviteResponsesEnabled:                 res.IsInviteResponsesEnabled,
-		ResponseCountYes:                         res.ResponseCountYes,
-		ResponseCountMaybe:                       res.ResponseCountMaybe,
-		ResponseCountNo:                          res.ResponseCountNo,
-		LastMailingListMembersSyncJobStatus:      res.LastMailingListMembersSyncJobStatus,
-		LastMailingListMembersSyncJobFailedCount: res.LastMailingListMembersSyncJobFailedCount,
-		LastMailingListMembersSyncJobWarningCount: res.LastMailingListMembersSyncJobWarningCount,
-		NextOccurrenceStartTime:                   res.NextOccurrenceStartTime,
-		ID:                                        res.ID,
-		Passcode:                                  res.Passcode,
-		Password:                                  res.Password,
-		PublicLink:                                res.PublicLink,
-		CreatedAt:                                 res.CreatedAt,
-		ModifiedAt:                                res.ModifiedAt,
-		RegistrantCount:                           res.RegistrantCount,
+		ProjectUID:                               res.Meeting.ProjectUID,
+		Title:                                    res.Meeting.Title,
+		StartTime:                                res.Meeting.StartTime,
+		Duration:                                 res.Meeting.Duration,
+		Timezone:                                 res.Meeting.Timezone,
+		Visibility:                               res.Meeting.Visibility,
+		Description:                              res.Meeting.Description,
+		Restricted:                               res.Meeting.Restricted,
+		MeetingType:                              res.Meeting.MeetingType,
+		EarlyJoinTimeMinutes:                     res.Meeting.EarlyJoinTimeMinutes,
+		RecordingEnabled:                         res.Meeting.RecordingEnabled,
+		TranscriptEnabled:                        res.Meeting.TranscriptEnabled,
+		YoutubeUploadEnabled:                     res.Meeting.YoutubeUploadEnabled,
+		AiSummaryEnabled:                         res.Meeting.AiSummaryEnabled,
+		RequireAiSummaryApproval:                 res.Meeting.RequireAiSummaryApproval,
+		ArtifactVisibility:                       res.Meeting.ArtifactVisibility,
+		AutoEmailReminderEnabled:                 res.Meeting.AutoEmailReminderEnabled,
+		AutoEmailReminderTime:                    res.Meeting.AutoEmailReminderTime,
+		ShowMeetingAttendees:                     res.Meeting.ShowMeetingAttendees,
+		LastBulkRegistrantJobStatus:              res.Meeting.LastBulkRegistrantJobStatus,
+		LastBulkRegistrantsJobWarningCount:       res.Meeting.LastBulkRegistrantsJobWarningCount,
+		EmailDeliveryErrorCount:                  res.Meeting.EmailDeliveryErrorCount,
+		IsInviteResponsesEnabled:                 res.Meeting.IsInviteResponsesEnabled,
+		ResponseCountYes:                         res.Meeting.ResponseCountYes,
+		ResponseCountMaybe:                       res.Meeting.ResponseCountMaybe,
+		ResponseCountNo:                          res.Meeting.ResponseCountNo,
+		LastMailingListMembersSyncJobStatus:      res.Meeting.LastMailingListMembersSyncJobStatus,
+		LastMailingListMembersSyncJobFailedCount: res.Meeting.LastMailingListMembersSyncJobFailedCount,
+		LastMailingListMembersSyncJobWarningCount: res.Meeting.LastMailingListMembersSyncJobWarningCount,
+		NextOccurrenceStartTime:                   res.Meeting.NextOccurrenceStartTime,
+		ID:                                        res.Meeting.ID,
+		Passcode:                                  res.Meeting.Passcode,
+		Password:                                  res.Meeting.Password,
+		PublicLink:                                res.Meeting.PublicLink,
+		CreatedAt:                                 res.Meeting.CreatedAt,
+		ModifiedAt:                                res.Meeting.ModifiedAt,
+		RegistrantCount:                           res.Meeting.RegistrantCount,
 	}
-	if res.Committees != nil {
-		body.Committees = make([]*CommitteeResponseBody, len(res.Committees))
-		for i, val := range res.Committees {
+	if res.Meeting.Committees != nil {
+		body.Committees = make([]*CommitteeResponseBody, len(res.Meeting.Committees))
+		for i, val := range res.Meeting.Committees {
 			if val == nil {
 				body.Committees[i] = nil
 				continue
@@ -4541,15 +4579,15 @@ func NewGetItxMeetingResponseBody(res *meetingservice.ITXZoomMeetingResponse) *G
 			body.Committees[i] = marshalMeetingserviceCommitteeToCommitteeResponseBody(val)
 		}
 	}
-	if res.Recurrence != nil {
-		body.Recurrence = marshalMeetingserviceRecurrenceToRecurrenceResponseBody(res.Recurrence)
+	if res.Meeting.Recurrence != nil {
+		body.Recurrence = marshalMeetingserviceRecurrenceToRecurrenceResponseBody(res.Meeting.Recurrence)
 	}
-	if res.Owner != nil {
-		body.Owner = marshalMeetingserviceITXUserToITXUser(res.Owner)
+	if res.Meeting.Owner != nil {
+		body.Owner = marshalMeetingserviceITXUserToITXUser(res.Meeting.Owner)
 	}
-	if res.Occurrences != nil {
-		body.Occurrences = make([]*ITXOccurrenceResponseBody, len(res.Occurrences))
-		for i, val := range res.Occurrences {
+	if res.Meeting.Occurrences != nil {
+		body.Occurrences = make([]*ITXOccurrenceResponseBody, len(res.Meeting.Occurrences))
+		for i, val := range res.Meeting.Occurrences {
 			if val == nil {
 				body.Occurrences[i] = nil
 				continue
@@ -4646,36 +4684,36 @@ func NewSelfRegisterItxMeetingResponseBody(res *meetingservice.ITXZoomMeetingReg
 
 // NewGetItxRegistrantResponseBody builds the HTTP response body from the
 // result of the "get-itx-registrant" endpoint of the "Meeting Service" service.
-func NewGetItxRegistrantResponseBody(res *meetingservice.ITXZoomMeetingRegistrant) *GetItxRegistrantResponseBody {
+func NewGetItxRegistrantResponseBody(res *meetingservice.GetItxRegistrantResult) *GetItxRegistrantResponseBody {
 	body := &GetItxRegistrantResponseBody{
-		UID:                           res.UID,
-		Type:                          res.Type,
-		CommitteeUID:                  res.CommitteeUID,
-		Email:                         res.Email,
-		Username:                      res.Username,
-		UserID:                        res.UserID,
-		FirstName:                     res.FirstName,
-		LastName:                      res.LastName,
-		Org:                           res.Org,
-		JobTitle:                      res.JobTitle,
-		ProfilePicture:                res.ProfilePicture,
-		Host:                          res.Host,
-		Attendance:                    res.Attendance,
-		Occurrence:                    res.Occurrence,
-		AttendedOccurrenceCount:       res.AttendedOccurrenceCount,
-		TotalOccurrenceCount:          res.TotalOccurrenceCount,
-		LastInviteReceivedTime:        res.LastInviteReceivedTime,
-		LastInviteReceivedMessageID:   res.LastInviteReceivedMessageID,
-		LastInviteDeliveryStatus:      res.LastInviteDeliveryStatus,
-		LastInviteDeliveryDescription: res.LastInviteDeliveryDescription,
-		CreatedAt:                     res.CreatedAt,
-		ModifiedAt:                    res.ModifiedAt,
+		UID:                           res.Registrant.UID,
+		Type:                          res.Registrant.Type,
+		CommitteeUID:                  res.Registrant.CommitteeUID,
+		Email:                         res.Registrant.Email,
+		Username:                      res.Registrant.Username,
+		UserID:                        res.Registrant.UserID,
+		FirstName:                     res.Registrant.FirstName,
+		LastName:                      res.Registrant.LastName,
+		Org:                           res.Registrant.Org,
+		JobTitle:                      res.Registrant.JobTitle,
+		ProfilePicture:                res.Registrant.ProfilePicture,
+		Host:                          res.Registrant.Host,
+		Attendance:                    res.Registrant.Attendance,
+		Occurrence:                    res.Registrant.Occurrence,
+		AttendedOccurrenceCount:       res.Registrant.AttendedOccurrenceCount,
+		TotalOccurrenceCount:          res.Registrant.TotalOccurrenceCount,
+		LastInviteReceivedTime:        res.Registrant.LastInviteReceivedTime,
+		LastInviteReceivedMessageID:   res.Registrant.LastInviteReceivedMessageID,
+		LastInviteDeliveryStatus:      res.Registrant.LastInviteDeliveryStatus,
+		LastInviteDeliveryDescription: res.Registrant.LastInviteDeliveryDescription,
+		CreatedAt:                     res.Registrant.CreatedAt,
+		ModifiedAt:                    res.Registrant.ModifiedAt,
 	}
-	if res.CreatedBy != nil {
-		body.CreatedBy = marshalMeetingserviceITXUserToITXUser(res.CreatedBy)
+	if res.Registrant.CreatedBy != nil {
+		body.CreatedBy = marshalMeetingserviceITXUserToITXUser(res.Registrant.CreatedBy)
 	}
-	if res.UpdatedBy != nil {
-		body.UpdatedBy = marshalMeetingserviceITXUserToITXUser(res.UpdatedBy)
+	if res.Registrant.UpdatedBy != nil {
+		body.UpdatedBy = marshalMeetingserviceITXUserToITXUser(res.Registrant.UpdatedBy)
 	}
 	return body
 }
@@ -5461,6 +5499,17 @@ func NewUpdateItxMeetingNotFoundResponseBody(res *meetingservice.NotFoundError) 
 	return body
 }
 
+// NewUpdateItxMeetingPreconditionFailedResponseBody builds the HTTP response
+// body from the result of the "update-itx-meeting" endpoint of the "Meeting
+// Service" service.
+func NewUpdateItxMeetingPreconditionFailedResponseBody(res *meetingservice.PreconditionFailedError) *UpdateItxMeetingPreconditionFailedResponseBody {
+	body := &UpdateItxMeetingPreconditionFailedResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
 // NewUpdateItxMeetingServiceUnavailableResponseBody builds the HTTP response
 // body from the result of the "update-itx-meeting" endpoint of the "Meeting
 // Service" service.
@@ -5873,6 +5922,17 @@ func NewUpdateItxRegistrantInternalServerErrorResponseBody(res *meetingservice.I
 // Service" service.
 func NewUpdateItxRegistrantNotFoundResponseBody(res *meetingservice.NotFoundError) *UpdateItxRegistrantNotFoundResponseBody {
 	body := &UpdateItxRegistrantNotFoundResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewUpdateItxRegistrantPreconditionFailedResponseBody builds the HTTP
+// response body from the result of the "update-itx-registrant" endpoint of the
+// "Meeting Service" service.
+func NewUpdateItxRegistrantPreconditionFailedResponseBody(res *meetingservice.PreconditionFailedError) *UpdateItxRegistrantPreconditionFailedResponseBody {
+	body := &UpdateItxRegistrantPreconditionFailedResponseBody{
 		Code:    res.Code,
 		Message: res.Message,
 	}
@@ -6402,6 +6462,17 @@ func NewUpdateItxOccurrenceInternalServerErrorResponseBody(res *meetingservice.I
 // Service" service.
 func NewUpdateItxOccurrenceNotFoundResponseBody(res *meetingservice.NotFoundError) *UpdateItxOccurrenceNotFoundResponseBody {
 	body := &UpdateItxOccurrenceNotFoundResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewUpdateItxOccurrencePreconditionFailedResponseBody builds the HTTP
+// response body from the result of the "update-itx-occurrence" endpoint of the
+// "Meeting Service" service.
+func NewUpdateItxOccurrencePreconditionFailedResponseBody(res *meetingservice.PreconditionFailedError) *UpdateItxOccurrencePreconditionFailedResponseBody {
+	body := &UpdateItxOccurrencePreconditionFailedResponseBody{
 		Code:    res.Code,
 		Message: res.Message,
 	}
@@ -8190,7 +8261,7 @@ func NewDeleteItxMeetingPayload(meetingID string, version *string, bearerToken *
 
 // NewUpdateItxMeetingPayload builds a Meeting Service service
 // update-itx-meeting endpoint payload.
-func NewUpdateItxMeetingPayload(body *UpdateItxMeetingRequestBody, meetingID string, version *string, bearerToken *string, xSync *bool) *meetingservice.UpdateItxMeetingPayload {
+func NewUpdateItxMeetingPayload(body *UpdateItxMeetingRequestBody, meetingID string, version *string, bearerToken *string, ifMatch *string, xSync *bool) *meetingservice.UpdateItxMeetingPayload {
 	v := &meetingservice.UpdateItxMeetingPayload{
 		ProjectUID:               *body.ProjectUID,
 		Title:                    *body.Title,
@@ -8232,6 +8303,7 @@ func NewUpdateItxMeetingPayload(body *UpdateItxMeetingRequestBody, meetingID str
 	v.MeetingID = meetingID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 	v.XSync = xSync
 
 	return v
@@ -8331,7 +8403,7 @@ func NewGetItxRegistrantPayload(meetingID string, registrantID string, version *
 
 // NewUpdateItxRegistrantPayload builds a Meeting Service service
 // update-itx-registrant endpoint payload.
-func NewUpdateItxRegistrantPayload(body *UpdateItxRegistrantRequestBody, meetingID string, registrantID string, version *string, bearerToken *string) *meetingservice.UpdateItxRegistrantPayload {
+func NewUpdateItxRegistrantPayload(body *UpdateItxRegistrantRequestBody, meetingID string, registrantID string, version *string, bearerToken *string, ifMatch *string) *meetingservice.UpdateItxRegistrantPayload {
 	v := &meetingservice.UpdateItxRegistrantPayload{
 		UID:                           body.UID,
 		Type:                          body.Type,
@@ -8366,6 +8438,7 @@ func NewUpdateItxRegistrantPayload(body *UpdateItxRegistrantRequestBody, meeting
 	v.RegistrantID = registrantID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 
 	return v
 }
@@ -8464,7 +8537,7 @@ func NewRegisterItxCommitteeMembersPayload(meetingID string, version *string, be
 
 // NewUpdateItxOccurrencePayload builds a Meeting Service service
 // update-itx-occurrence endpoint payload.
-func NewUpdateItxOccurrencePayload(body *UpdateItxOccurrenceRequestBody, meetingID string, occurrenceID string, version *string, bearerToken *string) *meetingservice.UpdateItxOccurrencePayload {
+func NewUpdateItxOccurrencePayload(body *UpdateItxOccurrenceRequestBody, meetingID string, occurrenceID string, version *string, bearerToken *string, ifMatch *string) *meetingservice.UpdateItxOccurrencePayload {
 	v := &meetingservice.UpdateItxOccurrencePayload{
 		StartTime: body.StartTime,
 		Duration:  body.Duration,
@@ -8478,6 +8551,7 @@ func NewUpdateItxOccurrencePayload(body *UpdateItxOccurrenceRequestBody, meeting
 	v.OccurrenceID = occurrenceID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 
 	return v
 }

@@ -23,6 +23,7 @@ func TestErrorType_String(t *testing.T) {
 		{"conflict", ErrorTypeConflict, "conflict"},
 		{"internal", ErrorTypeInternal, "internal"},
 		{"unavailable", ErrorTypeUnavailable, "unavailable"},
+		{"precondition failed", ErrorTypePreconditionFailed, "precondition_failed"},
 		{"unmapped value falls back to internal", ErrorType(99), "internal"},
 	}
 

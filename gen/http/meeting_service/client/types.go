@@ -667,93 +667,7 @@ type CreateItxMeetingResponseBody struct {
 
 // GetItxMeetingResponseBody is the type of the "Meeting Service" service
 // "get-itx-meeting" endpoint HTTP response body.
-type GetItxMeetingResponseBody struct {
-	// The UID of the LF project
-	ProjectUID *string `form:"project_uid,omitempty" json:"project_uid,omitempty" xml:"project_uid,omitempty"`
-	// The title of the meeting
-	Title *string `form:"title,omitempty" json:"title,omitempty" xml:"title,omitempty"`
-	// The start time of the meeting in RFC3339 format
-	StartTime *string `form:"start_time,omitempty" json:"start_time,omitempty" xml:"start_time,omitempty"`
-	// The duration of the meeting in minutes
-	Duration *int `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
-	// The timezone of the meeting (e.g. 'America/New_York')
-	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
-	// The visibility of the meeting's existence to other users
-	Visibility *string `form:"visibility,omitempty" json:"visibility,omitempty" xml:"visibility,omitempty"`
-	// The description of the meeting
-	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// The restrictedness of joining the meeting (i.e. is the meeting restricted to
-	// only invited users or anyone?)
-	Restricted *bool `form:"restricted,omitempty" json:"restricted,omitempty" xml:"restricted,omitempty"`
-	// The committees associated with the meeting
-	Committees []*CommitteeResponseBody `form:"committees,omitempty" json:"committees,omitempty" xml:"committees,omitempty"`
-	// The type of meeting
-	MeetingType *string `form:"meeting_type,omitempty" json:"meeting_type,omitempty" xml:"meeting_type,omitempty"`
-	// The number of minutes that users are allowed to join the meeting early
-	EarlyJoinTimeMinutes *int `form:"early_join_time_minutes,omitempty" json:"early_join_time_minutes,omitempty" xml:"early_join_time_minutes,omitempty"`
-	// Whether recording is enabled for the meeting
-	RecordingEnabled *bool `form:"recording_enabled,omitempty" json:"recording_enabled,omitempty" xml:"recording_enabled,omitempty"`
-	// Whether transcription is enabled for the meeting
-	TranscriptEnabled *bool `form:"transcript_enabled,omitempty" json:"transcript_enabled,omitempty" xml:"transcript_enabled,omitempty"`
-	// Whether automatic youtube uploading is enabled for the meeting
-	YoutubeUploadEnabled *bool `form:"youtube_upload_enabled,omitempty" json:"youtube_upload_enabled,omitempty" xml:"youtube_upload_enabled,omitempty"`
-	// Whether Zoom AI Companion summary is enabled for the meeting
-	AiSummaryEnabled *bool `form:"ai_summary_enabled,omitempty" json:"ai_summary_enabled,omitempty" xml:"ai_summary_enabled,omitempty"`
-	// Whether AI summary requires approval before being shared
-	RequireAiSummaryApproval *bool `form:"require_ai_summary_approval,omitempty" json:"require_ai_summary_approval,omitempty" xml:"require_ai_summary_approval,omitempty"`
-	// The visibility of artifacts to users
-	ArtifactVisibility *string `form:"artifact_visibility,omitempty" json:"artifact_visibility,omitempty" xml:"artifact_visibility,omitempty"`
-	// The recurrence of the meeting
-	Recurrence *RecurrenceResponseBody `form:"recurrence,omitempty" json:"recurrence,omitempty" xml:"recurrence,omitempty"`
-	// Whether automatic email reminders are enabled for the meeting
-	AutoEmailReminderEnabled *bool `form:"auto_email_reminder_enabled,omitempty" json:"auto_email_reminder_enabled,omitempty" xml:"auto_email_reminder_enabled,omitempty"`
-	// Time in minutes before the meeting to send the automatic email reminder
-	AutoEmailReminderTime *int `form:"auto_email_reminder_time,omitempty" json:"auto_email_reminder_time,omitempty" xml:"auto_email_reminder_time,omitempty"`
-	// Whether other guests are visible on the meeting page and in calendar invites
-	ShowMeetingAttendees *bool `form:"show_meeting_attendees,omitempty" json:"show_meeting_attendees,omitempty" xml:"show_meeting_attendees,omitempty"`
-	// Status of the last bulk registrant import job
-	LastBulkRegistrantJobStatus *string `form:"last_bulk_registrant_job_status,omitempty" json:"last_bulk_registrant_job_status,omitempty" xml:"last_bulk_registrant_job_status,omitempty"`
-	// Number of records with warnings in the last bulk registrant import job
-	LastBulkRegistrantsJobWarningCount *int `form:"last_bulk_registrants_job_warning_count,omitempty" json:"last_bulk_registrants_job_warning_count,omitempty" xml:"last_bulk_registrants_job_warning_count,omitempty"`
-	// Number of email delivery errors for the meeting
-	EmailDeliveryErrorCount *int `form:"email_delivery_error_count,omitempty" json:"email_delivery_error_count,omitempty" xml:"email_delivery_error_count,omitempty"`
-	// Whether invite responses (RSVP) are enabled for the meeting
-	IsInviteResponsesEnabled *bool `form:"is_invite_responses_enabled,omitempty" json:"is_invite_responses_enabled,omitempty" xml:"is_invite_responses_enabled,omitempty"`
-	// Number of 'yes' RSVP responses for the meeting
-	ResponseCountYes *int `form:"response_count_yes,omitempty" json:"response_count_yes,omitempty" xml:"response_count_yes,omitempty"`
-	// Number of 'maybe' RSVP responses for the meeting
-	ResponseCountMaybe *int `form:"response_count_maybe,omitempty" json:"response_count_maybe,omitempty" xml:"response_count_maybe,omitempty"`
-	// Number of 'no' RSVP responses for the meeting
-	ResponseCountNo *int `form:"response_count_no,omitempty" json:"response_count_no,omitempty" xml:"response_count_no,omitempty"`
-	// Status of the last mailing list members sync job
-	LastMailingListMembersSyncJobStatus *string `form:"last_mailing_list_members_sync_job_status,omitempty" json:"last_mailing_list_members_sync_job_status,omitempty" xml:"last_mailing_list_members_sync_job_status,omitempty"`
-	// Number of failed records in the last mailing list members sync job
-	LastMailingListMembersSyncJobFailedCount *int `form:"last_mailing_list_members_sync_job_failed_count,omitempty" json:"last_mailing_list_members_sync_job_failed_count,omitempty" xml:"last_mailing_list_members_sync_job_failed_count,omitempty"`
-	// Number of records with warnings in the last mailing list members sync job
-	LastMailingListMembersSyncJobWarningCount *int `form:"last_mailing_list_members_sync_job_warning_count,omitempty" json:"last_mailing_list_members_sync_job_warning_count,omitempty" xml:"last_mailing_list_members_sync_job_warning_count,omitempty"`
-	// The single user responsible for this meeting. Defaults to the creator on
-	// creation; omitting the field on update preserves the stored owner.
-	Owner *ITXUser `form:"owner,omitempty" json:"owner,omitempty" xml:"owner,omitempty"`
-	// RFC3339 start time of the next upcoming occurrence. Empty when no future
-	// occurrence exists.
-	NextOccurrenceStartTime *string `form:"next_occurrence_start_time,omitempty" json:"next_occurrence_start_time,omitempty" xml:"next_occurrence_start_time,omitempty"`
-	// Zoom meeting ID from ITX
-	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
-	// Zoom meeting passcode
-	Passcode *string `form:"passcode,omitempty" json:"passcode,omitempty" xml:"passcode,omitempty"`
-	// UUID password for join page
-	Password *string `form:"password,omitempty" json:"password,omitempty" xml:"password,omitempty"`
-	// Public meeting join URL
-	PublicLink *string `form:"public_link,omitempty" json:"public_link,omitempty" xml:"public_link,omitempty"`
-	// Creation timestamp (RFC3339)
-	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// Last modification timestamp (RFC3339)
-	ModifiedAt *string `form:"modified_at,omitempty" json:"modified_at,omitempty" xml:"modified_at,omitempty"`
-	// Meeting occurrences (for recurring)
-	Occurrences []*ITXOccurrenceResponseBody `form:"occurrences,omitempty" json:"occurrences,omitempty" xml:"occurrences,omitempty"`
-	// Number of registrants
-	RegistrantCount *int `form:"registrant_count,omitempty" json:"registrant_count,omitempty" xml:"registrant_count,omitempty"`
-}
+type GetItxMeetingResponseBody ITXZoomMeetingResponseResponseBody
 
 // GetItxMeetingCountResponseBody is the type of the "Meeting Service" service
 // "get-itx-meeting-count" endpoint HTTP response body.
@@ -874,58 +788,7 @@ type SelfRegisterItxMeetingResponseBody struct {
 
 // GetItxRegistrantResponseBody is the type of the "Meeting Service" service
 // "get-itx-registrant" endpoint HTTP response body.
-type GetItxRegistrantResponseBody struct {
-	// Registrant UID (read-only)
-	UID *string `form:"uid,omitempty" json:"uid,omitempty" xml:"uid,omitempty"`
-	// Registrant type: direct or committee (read-only)
-	Type *string `form:"type,omitempty" json:"type,omitempty" xml:"type,omitempty"`
-	// Committee UID (for committee registrants)
-	CommitteeUID *string `form:"committee_uid,omitempty" json:"committee_uid,omitempty" xml:"committee_uid,omitempty"`
-	// Registrant email
-	Email *string `form:"email,omitempty" json:"email,omitempty" xml:"email,omitempty"`
-	// LF username
-	Username *string `form:"username,omitempty" json:"username,omitempty" xml:"username,omitempty"`
-	// LF user ID. Sent back on update so that ITX sees the user the registrant is
-	// already linked to; only honored on update
-	UserID *string `form:"user_id,omitempty" json:"user_id,omitempty" xml:"user_id,omitempty"`
-	// First name (required with email)
-	FirstName *string `form:"first_name,omitempty" json:"first_name,omitempty" xml:"first_name,omitempty"`
-	// Last name (required with email)
-	LastName *string `form:"last_name,omitempty" json:"last_name,omitempty" xml:"last_name,omitempty"`
-	// Organization
-	Org *string `form:"org,omitempty" json:"org,omitempty" xml:"org,omitempty"`
-	// Job title
-	JobTitle *string `form:"job_title,omitempty" json:"job_title,omitempty" xml:"job_title,omitempty"`
-	// Profile picture URL
-	ProfilePicture *string `form:"profile_picture,omitempty" json:"profile_picture,omitempty" xml:"profile_picture,omitempty"`
-	// Access to host key for the meeting
-	Host *bool `form:"host,omitempty" json:"host,omitempty" xml:"host,omitempty"`
-	// Whether attendance is required or optional. Omitted on update keeps the
-	// stored value; omitted in responses means required
-	Attendance *string `form:"attendance,omitempty" json:"attendance,omitempty" xml:"attendance,omitempty"`
-	// Specific occurrence ID (blank = all occurrences)
-	Occurrence *string `form:"occurrence,omitempty" json:"occurrence,omitempty" xml:"occurrence,omitempty"`
-	// Number of meetings attended (read-only)
-	AttendedOccurrenceCount *int `form:"attended_occurrence_count,omitempty" json:"attended_occurrence_count,omitempty" xml:"attended_occurrence_count,omitempty"`
-	// Total meetings registered (read-only)
-	TotalOccurrenceCount *int `form:"total_occurrence_count,omitempty" json:"total_occurrence_count,omitempty" xml:"total_occurrence_count,omitempty"`
-	// Last invite timestamp RFC3339 (read-only)
-	LastInviteReceivedTime *string `form:"last_invite_received_time,omitempty" json:"last_invite_received_time,omitempty" xml:"last_invite_received_time,omitempty"`
-	// Last email message ID (read-only)
-	LastInviteReceivedMessageID *string `form:"last_invite_received_message_id,omitempty" json:"last_invite_received_message_id,omitempty" xml:"last_invite_received_message_id,omitempty"`
-	// delivered or failed (read-only)
-	LastInviteDeliveryStatus *string `form:"last_invite_delivery_status,omitempty" json:"last_invite_delivery_status,omitempty" xml:"last_invite_delivery_status,omitempty"`
-	// Delivery status details (read-only)
-	LastInviteDeliveryDescription *string `form:"last_invite_delivery_description,omitempty" json:"last_invite_delivery_description,omitempty" xml:"last_invite_delivery_description,omitempty"`
-	// Creation timestamp RFC3339 (read-only)
-	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// Creator user info (read-only)
-	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
-	// Last modified timestamp RFC3339 (read-only)
-	ModifiedAt *string `form:"modified_at,omitempty" json:"modified_at,omitempty" xml:"modified_at,omitempty"`
-	// Last updater user info (read-only)
-	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
-}
+type GetItxRegistrantResponseBody ITXZoomMeetingRegistrantResponseBody
 
 // GetItxJoinLinkResponseBody is the type of the "Meeting Service" service
 // "get-itx-join-link" endpoint HTTP response body.
@@ -1784,6 +1647,16 @@ type UpdateItxMeetingNotFoundResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 }
 
+// UpdateItxMeetingPreconditionFailedResponseBody is the type of the "Meeting
+// Service" service "update-itx-meeting" endpoint HTTP response body for the
+// "PreconditionFailed" error.
+type UpdateItxMeetingPreconditionFailedResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
 // UpdateItxMeetingServiceUnavailableResponseBody is the type of the "Meeting
 // Service" service "update-itx-meeting" endpoint HTTP response body for the
 // "ServiceUnavailable" error.
@@ -2158,6 +2031,16 @@ type UpdateItxRegistrantInternalServerErrorResponseBody struct {
 // service "update-itx-registrant" endpoint HTTP response body for the
 // "NotFound" error.
 type UpdateItxRegistrantNotFoundResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// UpdateItxRegistrantPreconditionFailedResponseBody is the type of the
+// "Meeting Service" service "update-itx-registrant" endpoint HTTP response
+// body for the "PreconditionFailed" error.
+type UpdateItxRegistrantPreconditionFailedResponseBody struct {
 	// HTTP status code
 	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
 	// Error message
@@ -2638,6 +2521,16 @@ type UpdateItxOccurrenceInternalServerErrorResponseBody struct {
 // service "update-itx-occurrence" endpoint HTTP response body for the
 // "NotFound" error.
 type UpdateItxOccurrenceNotFoundResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// UpdateItxOccurrencePreconditionFailedResponseBody is the type of the
+// "Meeting Service" service "update-itx-occurrence" endpoint HTTP response
+// body for the "PreconditionFailed" error.
+type UpdateItxOccurrencePreconditionFailedResponseBody struct {
 	// HTTP status code
 	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
 	// Error message
@@ -4237,6 +4130,151 @@ type ITXOccurrenceResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 }
 
+// ITXZoomMeetingResponseResponseBody is used to define fields on response body
+// types.
+type ITXZoomMeetingResponseResponseBody struct {
+	// The UID of the LF project
+	ProjectUID *string `form:"project_uid,omitempty" json:"project_uid,omitempty" xml:"project_uid,omitempty"`
+	// The title of the meeting
+	Title *string `form:"title,omitempty" json:"title,omitempty" xml:"title,omitempty"`
+	// The start time of the meeting in RFC3339 format
+	StartTime *string `form:"start_time,omitempty" json:"start_time,omitempty" xml:"start_time,omitempty"`
+	// The duration of the meeting in minutes
+	Duration *int `form:"duration,omitempty" json:"duration,omitempty" xml:"duration,omitempty"`
+	// The timezone of the meeting (e.g. 'America/New_York')
+	Timezone *string `form:"timezone,omitempty" json:"timezone,omitempty" xml:"timezone,omitempty"`
+	// The visibility of the meeting's existence to other users
+	Visibility *string `form:"visibility,omitempty" json:"visibility,omitempty" xml:"visibility,omitempty"`
+	// The description of the meeting
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// The restrictedness of joining the meeting (i.e. is the meeting restricted to
+	// only invited users or anyone?)
+	Restricted *bool `form:"restricted,omitempty" json:"restricted,omitempty" xml:"restricted,omitempty"`
+	// The committees associated with the meeting
+	Committees []*CommitteeResponseBody `form:"committees,omitempty" json:"committees,omitempty" xml:"committees,omitempty"`
+	// The type of meeting
+	MeetingType *string `form:"meeting_type,omitempty" json:"meeting_type,omitempty" xml:"meeting_type,omitempty"`
+	// The number of minutes that users are allowed to join the meeting early
+	EarlyJoinTimeMinutes *int `form:"early_join_time_minutes,omitempty" json:"early_join_time_minutes,omitempty" xml:"early_join_time_minutes,omitempty"`
+	// Whether recording is enabled for the meeting
+	RecordingEnabled *bool `form:"recording_enabled,omitempty" json:"recording_enabled,omitempty" xml:"recording_enabled,omitempty"`
+	// Whether transcription is enabled for the meeting
+	TranscriptEnabled *bool `form:"transcript_enabled,omitempty" json:"transcript_enabled,omitempty" xml:"transcript_enabled,omitempty"`
+	// Whether automatic youtube uploading is enabled for the meeting
+	YoutubeUploadEnabled *bool `form:"youtube_upload_enabled,omitempty" json:"youtube_upload_enabled,omitempty" xml:"youtube_upload_enabled,omitempty"`
+	// Whether Zoom AI Companion summary is enabled for the meeting
+	AiSummaryEnabled *bool `form:"ai_summary_enabled,omitempty" json:"ai_summary_enabled,omitempty" xml:"ai_summary_enabled,omitempty"`
+	// Whether AI summary requires approval before being shared
+	RequireAiSummaryApproval *bool `form:"require_ai_summary_approval,omitempty" json:"require_ai_summary_approval,omitempty" xml:"require_ai_summary_approval,omitempty"`
+	// The visibility of artifacts to users
+	ArtifactVisibility *string `form:"artifact_visibility,omitempty" json:"artifact_visibility,omitempty" xml:"artifact_visibility,omitempty"`
+	// The recurrence of the meeting
+	Recurrence *RecurrenceResponseBody `form:"recurrence,omitempty" json:"recurrence,omitempty" xml:"recurrence,omitempty"`
+	// Whether automatic email reminders are enabled for the meeting
+	AutoEmailReminderEnabled *bool `form:"auto_email_reminder_enabled,omitempty" json:"auto_email_reminder_enabled,omitempty" xml:"auto_email_reminder_enabled,omitempty"`
+	// Time in minutes before the meeting to send the automatic email reminder
+	AutoEmailReminderTime *int `form:"auto_email_reminder_time,omitempty" json:"auto_email_reminder_time,omitempty" xml:"auto_email_reminder_time,omitempty"`
+	// Whether other guests are visible on the meeting page and in calendar invites
+	ShowMeetingAttendees *bool `form:"show_meeting_attendees,omitempty" json:"show_meeting_attendees,omitempty" xml:"show_meeting_attendees,omitempty"`
+	// Status of the last bulk registrant import job
+	LastBulkRegistrantJobStatus *string `form:"last_bulk_registrant_job_status,omitempty" json:"last_bulk_registrant_job_status,omitempty" xml:"last_bulk_registrant_job_status,omitempty"`
+	// Number of records with warnings in the last bulk registrant import job
+	LastBulkRegistrantsJobWarningCount *int `form:"last_bulk_registrants_job_warning_count,omitempty" json:"last_bulk_registrants_job_warning_count,omitempty" xml:"last_bulk_registrants_job_warning_count,omitempty"`
+	// Number of email delivery errors for the meeting
+	EmailDeliveryErrorCount *int `form:"email_delivery_error_count,omitempty" json:"email_delivery_error_count,omitempty" xml:"email_delivery_error_count,omitempty"`
+	// Whether invite responses (RSVP) are enabled for the meeting
+	IsInviteResponsesEnabled *bool `form:"is_invite_responses_enabled,omitempty" json:"is_invite_responses_enabled,omitempty" xml:"is_invite_responses_enabled,omitempty"`
+	// Number of 'yes' RSVP responses for the meeting
+	ResponseCountYes *int `form:"response_count_yes,omitempty" json:"response_count_yes,omitempty" xml:"response_count_yes,omitempty"`
+	// Number of 'maybe' RSVP responses for the meeting
+	ResponseCountMaybe *int `form:"response_count_maybe,omitempty" json:"response_count_maybe,omitempty" xml:"response_count_maybe,omitempty"`
+	// Number of 'no' RSVP responses for the meeting
+	ResponseCountNo *int `form:"response_count_no,omitempty" json:"response_count_no,omitempty" xml:"response_count_no,omitempty"`
+	// Status of the last mailing list members sync job
+	LastMailingListMembersSyncJobStatus *string `form:"last_mailing_list_members_sync_job_status,omitempty" json:"last_mailing_list_members_sync_job_status,omitempty" xml:"last_mailing_list_members_sync_job_status,omitempty"`
+	// Number of failed records in the last mailing list members sync job
+	LastMailingListMembersSyncJobFailedCount *int `form:"last_mailing_list_members_sync_job_failed_count,omitempty" json:"last_mailing_list_members_sync_job_failed_count,omitempty" xml:"last_mailing_list_members_sync_job_failed_count,omitempty"`
+	// Number of records with warnings in the last mailing list members sync job
+	LastMailingListMembersSyncJobWarningCount *int `form:"last_mailing_list_members_sync_job_warning_count,omitempty" json:"last_mailing_list_members_sync_job_warning_count,omitempty" xml:"last_mailing_list_members_sync_job_warning_count,omitempty"`
+	// The single user responsible for this meeting. Defaults to the creator on
+	// creation; omitting the field on update preserves the stored owner.
+	Owner *ITXUser `form:"owner,omitempty" json:"owner,omitempty" xml:"owner,omitempty"`
+	// RFC3339 start time of the next upcoming occurrence. Empty when no future
+	// occurrence exists.
+	NextOccurrenceStartTime *string `form:"next_occurrence_start_time,omitempty" json:"next_occurrence_start_time,omitempty" xml:"next_occurrence_start_time,omitempty"`
+	// Zoom meeting ID from ITX
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Zoom meeting passcode
+	Passcode *string `form:"passcode,omitempty" json:"passcode,omitempty" xml:"passcode,omitempty"`
+	// UUID password for join page
+	Password *string `form:"password,omitempty" json:"password,omitempty" xml:"password,omitempty"`
+	// Public meeting join URL
+	PublicLink *string `form:"public_link,omitempty" json:"public_link,omitempty" xml:"public_link,omitempty"`
+	// Creation timestamp (RFC3339)
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// Last modification timestamp (RFC3339)
+	ModifiedAt *string `form:"modified_at,omitempty" json:"modified_at,omitempty" xml:"modified_at,omitempty"`
+	// Meeting occurrences (for recurring)
+	Occurrences []*ITXOccurrenceResponseBody `form:"occurrences,omitempty" json:"occurrences,omitempty" xml:"occurrences,omitempty"`
+	// Number of registrants
+	RegistrantCount *int `form:"registrant_count,omitempty" json:"registrant_count,omitempty" xml:"registrant_count,omitempty"`
+}
+
+// ITXZoomMeetingRegistrantResponseBody is used to define fields on response
+// body types.
+type ITXZoomMeetingRegistrantResponseBody struct {
+	// Registrant UID (read-only)
+	UID *string `form:"uid,omitempty" json:"uid,omitempty" xml:"uid,omitempty"`
+	// Registrant type: direct or committee (read-only)
+	Type *string `form:"type,omitempty" json:"type,omitempty" xml:"type,omitempty"`
+	// Committee UID (for committee registrants)
+	CommitteeUID *string `form:"committee_uid,omitempty" json:"committee_uid,omitempty" xml:"committee_uid,omitempty"`
+	// Registrant email
+	Email *string `form:"email,omitempty" json:"email,omitempty" xml:"email,omitempty"`
+	// LF username
+	Username *string `form:"username,omitempty" json:"username,omitempty" xml:"username,omitempty"`
+	// LF user ID. Sent back on update so that ITX sees the user the registrant is
+	// already linked to; only honored on update
+	UserID *string `form:"user_id,omitempty" json:"user_id,omitempty" xml:"user_id,omitempty"`
+	// First name (required with email)
+	FirstName *string `form:"first_name,omitempty" json:"first_name,omitempty" xml:"first_name,omitempty"`
+	// Last name (required with email)
+	LastName *string `form:"last_name,omitempty" json:"last_name,omitempty" xml:"last_name,omitempty"`
+	// Organization
+	Org *string `form:"org,omitempty" json:"org,omitempty" xml:"org,omitempty"`
+	// Job title
+	JobTitle *string `form:"job_title,omitempty" json:"job_title,omitempty" xml:"job_title,omitempty"`
+	// Profile picture URL
+	ProfilePicture *string `form:"profile_picture,omitempty" json:"profile_picture,omitempty" xml:"profile_picture,omitempty"`
+	// Access to host key for the meeting
+	Host *bool `form:"host,omitempty" json:"host,omitempty" xml:"host,omitempty"`
+	// Whether attendance is required or optional. Omitted on update keeps the
+	// stored value; omitted in responses means required
+	Attendance *string `form:"attendance,omitempty" json:"attendance,omitempty" xml:"attendance,omitempty"`
+	// Specific occurrence ID (blank = all occurrences)
+	Occurrence *string `form:"occurrence,omitempty" json:"occurrence,omitempty" xml:"occurrence,omitempty"`
+	// Number of meetings attended (read-only)
+	AttendedOccurrenceCount *int `form:"attended_occurrence_count,omitempty" json:"attended_occurrence_count,omitempty" xml:"attended_occurrence_count,omitempty"`
+	// Total meetings registered (read-only)
+	TotalOccurrenceCount *int `form:"total_occurrence_count,omitempty" json:"total_occurrence_count,omitempty" xml:"total_occurrence_count,omitempty"`
+	// Last invite timestamp RFC3339 (read-only)
+	LastInviteReceivedTime *string `form:"last_invite_received_time,omitempty" json:"last_invite_received_time,omitempty" xml:"last_invite_received_time,omitempty"`
+	// Last email message ID (read-only)
+	LastInviteReceivedMessageID *string `form:"last_invite_received_message_id,omitempty" json:"last_invite_received_message_id,omitempty" xml:"last_invite_received_message_id,omitempty"`
+	// delivered or failed (read-only)
+	LastInviteDeliveryStatus *string `form:"last_invite_delivery_status,omitempty" json:"last_invite_delivery_status,omitempty" xml:"last_invite_delivery_status,omitempty"`
+	// Delivery status details (read-only)
+	LastInviteDeliveryDescription *string `form:"last_invite_delivery_description,omitempty" json:"last_invite_delivery_description,omitempty" xml:"last_invite_delivery_description,omitempty"`
+	// Creation timestamp RFC3339 (read-only)
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// Creator user info (read-only)
+	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
+	// Last modified timestamp RFC3339 (read-only)
+	ModifiedAt *string `form:"modified_at,omitempty" json:"modified_at,omitempty" xml:"modified_at,omitempty"`
+	// Last updater user info (read-only)
+	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
+}
+
 // PastMeetingSummaryZoomConfigResponseBody is used to define fields on
 // response body types.
 type PastMeetingSummaryZoomConfigResponseBody struct {
@@ -5013,9 +5051,9 @@ func NewCreateItxMeetingUnauthorized(body *CreateItxMeetingUnauthorizedResponseB
 	return v
 }
 
-// NewGetItxMeetingITXZoomMeetingResponseOK builds a "Meeting Service" service
+// NewGetItxMeetingResultOK builds a "Meeting Service" service
 // "get-itx-meeting" endpoint result from a HTTP "OK" response.
-func NewGetItxMeetingITXZoomMeetingResponseOK(body *GetItxMeetingResponseBody) *meetingservice.ITXZoomMeetingResponse {
+func NewGetItxMeetingResultOK(body *GetItxMeetingResponseBody, etag *string) *meetingservice.GetItxMeetingResult {
 	v := &meetingservice.ITXZoomMeetingResponse{
 		ProjectUID:                               body.ProjectUID,
 		Title:                                    body.Title,
@@ -5081,8 +5119,12 @@ func NewGetItxMeetingITXZoomMeetingResponseOK(body *GetItxMeetingResponseBody) *
 			v.Occurrences[i] = unmarshalITXOccurrenceResponseBodyToMeetingserviceITXOccurrence(val)
 		}
 	}
+	res := &meetingservice.GetItxMeetingResult{
+		Meeting: v,
+	}
+	res.Etag = etag
 
-	return v
+	return res
 }
 
 // NewGetItxMeetingBadRequest builds a Meeting Service service get-itx-meeting
@@ -5265,6 +5307,17 @@ func NewUpdateItxMeetingInternalServerError(body *UpdateItxMeetingInternalServer
 // update-itx-meeting endpoint NotFound error.
 func NewUpdateItxMeetingNotFound(body *UpdateItxMeetingNotFoundResponseBody) *meetingservice.NotFoundError {
 	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewUpdateItxMeetingPreconditionFailed builds a Meeting Service service
+// update-itx-meeting endpoint PreconditionFailed error.
+func NewUpdateItxMeetingPreconditionFailed(body *UpdateItxMeetingPreconditionFailedResponseBody) *meetingservice.PreconditionFailedError {
+	v := &meetingservice.PreconditionFailedError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
@@ -5666,9 +5719,9 @@ func NewSelfUnregisterItxMeetingUnauthorized(body *SelfUnregisterItxMeetingUnaut
 	return v
 }
 
-// NewGetItxRegistrantITXZoomMeetingRegistrantOK builds a "Meeting Service"
-// service "get-itx-registrant" endpoint result from a HTTP "OK" response.
-func NewGetItxRegistrantITXZoomMeetingRegistrantOK(body *GetItxRegistrantResponseBody) *meetingservice.ITXZoomMeetingRegistrant {
+// NewGetItxRegistrantResultOK builds a "Meeting Service" service
+// "get-itx-registrant" endpoint result from a HTTP "OK" response.
+func NewGetItxRegistrantResultOK(body *GetItxRegistrantResponseBody, etag *string) *meetingservice.GetItxRegistrantResult {
 	v := &meetingservice.ITXZoomMeetingRegistrant{
 		UID:                           body.UID,
 		Type:                          body.Type,
@@ -5699,8 +5752,12 @@ func NewGetItxRegistrantITXZoomMeetingRegistrantOK(body *GetItxRegistrantRespons
 	if body.UpdatedBy != nil {
 		v.UpdatedBy = unmarshalITXUserToMeetingserviceITXUser(body.UpdatedBy)
 	}
+	res := &meetingservice.GetItxRegistrantResult{
+		Registrant: v,
+	}
+	res.Etag = etag
 
-	return v
+	return res
 }
 
 // NewGetItxRegistrantBadRequest builds a Meeting Service service
@@ -5806,6 +5863,17 @@ func NewUpdateItxRegistrantInternalServerError(body *UpdateItxRegistrantInternal
 // update-itx-registrant endpoint NotFound error.
 func NewUpdateItxRegistrantNotFound(body *UpdateItxRegistrantNotFoundResponseBody) *meetingservice.NotFoundError {
 	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewUpdateItxRegistrantPreconditionFailed builds a Meeting Service service
+// update-itx-registrant endpoint PreconditionFailed error.
+func NewUpdateItxRegistrantPreconditionFailed(body *UpdateItxRegistrantPreconditionFailedResponseBody) *meetingservice.PreconditionFailedError {
+	v := &meetingservice.PreconditionFailedError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
@@ -6346,6 +6414,17 @@ func NewUpdateItxOccurrenceInternalServerError(body *UpdateItxOccurrenceInternal
 // update-itx-occurrence endpoint NotFound error.
 func NewUpdateItxOccurrenceNotFound(body *UpdateItxOccurrenceNotFoundResponseBody) *meetingservice.NotFoundError {
 	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewUpdateItxOccurrencePreconditionFailed builds a Meeting Service service
+// update-itx-occurrence endpoint PreconditionFailed error.
+func NewUpdateItxOccurrencePreconditionFailed(body *UpdateItxOccurrencePreconditionFailedResponseBody) *meetingservice.PreconditionFailedError {
+	v := &meetingservice.PreconditionFailedError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
@@ -9835,6 +9914,18 @@ func ValidateUpdateItxMeetingNotFoundResponseBody(body *UpdateItxMeetingNotFound
 	return
 }
 
+// ValidateUpdateItxMeetingPreconditionFailedResponseBody runs the validations
+// defined on UpdateItxMeetingPreconditionFailedResponseBody
+func ValidateUpdateItxMeetingPreconditionFailedResponseBody(body *UpdateItxMeetingPreconditionFailedResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
 // ValidateUpdateItxMeetingServiceUnavailableResponseBody runs the validations
 // defined on UpdateItxMeetingServiceUnavailableResponseBody
 func ValidateUpdateItxMeetingServiceUnavailableResponseBody(body *UpdateItxMeetingServiceUnavailableResponseBody) (err error) {
@@ -10283,6 +10374,18 @@ func ValidateUpdateItxRegistrantInternalServerErrorResponseBody(body *UpdateItxR
 // ValidateUpdateItxRegistrantNotFoundResponseBody runs the validations defined
 // on UpdateItxRegistrantNotFoundResponseBody
 func ValidateUpdateItxRegistrantNotFoundResponseBody(body *UpdateItxRegistrantNotFoundResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateUpdateItxRegistrantPreconditionFailedResponseBody runs the
+// validations defined on UpdateItxRegistrantPreconditionFailedResponseBody
+func ValidateUpdateItxRegistrantPreconditionFailedResponseBody(body *UpdateItxRegistrantPreconditionFailedResponseBody) (err error) {
 	if body.Code == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
 	}
@@ -10869,6 +10972,18 @@ func ValidateUpdateItxOccurrenceInternalServerErrorResponseBody(body *UpdateItxO
 // ValidateUpdateItxOccurrenceNotFoundResponseBody runs the validations defined
 // on UpdateItxOccurrenceNotFoundResponseBody
 func ValidateUpdateItxOccurrenceNotFoundResponseBody(body *UpdateItxOccurrenceNotFoundResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateUpdateItxOccurrencePreconditionFailedResponseBody runs the
+// validations defined on UpdateItxOccurrencePreconditionFailedResponseBody
+func ValidateUpdateItxOccurrencePreconditionFailedResponseBody(body *UpdateItxOccurrencePreconditionFailedResponseBody) (err error) {
 	if body.Code == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
 	}
@@ -12861,6 +12976,248 @@ func validateITXOccurrenceResponseBody(body *ITXOccurrenceResponseBody, path str
 	if body.Status != nil {
 		if !(*body.Status == "available" || *body.Status == "cancel") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".status", *body.Status, []any{"available", "cancel"}))
+		}
+	}
+	return
+}
+
+// ValidateITXZoomMeetingResponseResponseBody runs the validations defined on
+// ITXZoomMeetingResponse
+func ValidateITXZoomMeetingResponseResponseBody(body *ITXZoomMeetingResponseResponseBody) (err error) {
+	if body.StartTime != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.start_time", *body.StartTime, goa.FormatDateTime))
+	}
+	if body.Duration != nil {
+		if *body.Duration < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.duration", *body.Duration, 0, true))
+		}
+		if *body.Duration > 600 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.duration", *body.Duration, 600, false))
+		}
+	}
+	if body.Visibility != nil {
+		if !(*body.Visibility == "public" || *body.Visibility == "private") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.visibility", *body.Visibility, []any{"public", "private"}))
+		}
+	}
+	if body.Description != nil {
+		if utf8.RuneCountInString(*body.Description) > 2000 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError("body.description", *body.Description, utf8.RuneCountInString(*body.Description), 2000, false))
+		}
+	}
+	for _, e := range body.Committees {
+		if e != nil {
+			if err2 := validateCommitteeResponseBody(e, "body.committees[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if body.MeetingType != nil {
+		if !(*body.MeetingType == "Board" || *body.MeetingType == "Maintainers" || *body.MeetingType == "Marketing" || *body.MeetingType == "Technical" || *body.MeetingType == "Legal" || *body.MeetingType == "Other" || *body.MeetingType == "None") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.meeting_type", *body.MeetingType, []any{"Board", "Maintainers", "Marketing", "Technical", "Legal", "Other", "None"}))
+		}
+	}
+	if body.EarlyJoinTimeMinutes != nil {
+		if *body.EarlyJoinTimeMinutes < 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.early_join_time_minutes", *body.EarlyJoinTimeMinutes, 10, true))
+		}
+		if *body.EarlyJoinTimeMinutes > 60 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.early_join_time_minutes", *body.EarlyJoinTimeMinutes, 60, false))
+		}
+	}
+	if body.ArtifactVisibility != nil {
+		if !(*body.ArtifactVisibility == "meeting_hosts" || *body.ArtifactVisibility == "meeting_participants" || *body.ArtifactVisibility == "public") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.artifact_visibility", *body.ArtifactVisibility, []any{"meeting_hosts", "meeting_participants", "public"}))
+		}
+	}
+	if body.Recurrence != nil {
+		if err2 := validateRecurrenceResponseBody(body.Recurrence, "body.recurrence"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.AutoEmailReminderTime != nil {
+		if *body.AutoEmailReminderTime < 120 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.auto_email_reminder_time", *body.AutoEmailReminderTime, 120, true))
+		}
+		if *body.AutoEmailReminderTime > 1440 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("body.auto_email_reminder_time", *body.AutoEmailReminderTime, 1440, false))
+		}
+	}
+	if body.Owner != nil {
+		if err2 := validateITXUser(body.Owner, "body.owner"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.NextOccurrenceStartTime != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.next_occurrence_start_time", *body.NextOccurrenceStartTime, goa.FormatDateTime))
+	}
+	if body.Password != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.password", *body.Password, goa.FormatUUID))
+	}
+	if body.PublicLink != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.public_link", *body.PublicLink, goa.FormatURI))
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.ModifiedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.modified_at", *body.ModifiedAt, goa.FormatDateTime))
+	}
+	for _, e := range body.Occurrences {
+		if e != nil {
+			if err2 := validateITXOccurrenceResponseBody(e, "body.occurrences[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
+// validateITXZoomMeetingResponseResponseBody checks ITXZoomMeetingResponse and
+// reports errors using the path supplied by its caller
+func validateITXZoomMeetingResponseResponseBody(body *ITXZoomMeetingResponseResponseBody, path string) (err error) {
+	if body.StartTime != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".start_time", *body.StartTime, goa.FormatDateTime))
+	}
+	if body.Duration != nil {
+		if *body.Duration < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError(path+".duration", *body.Duration, 0, true))
+		}
+		if *body.Duration > 600 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError(path+".duration", *body.Duration, 600, false))
+		}
+	}
+	if body.Visibility != nil {
+		if !(*body.Visibility == "public" || *body.Visibility == "private") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".visibility", *body.Visibility, []any{"public", "private"}))
+		}
+	}
+	if body.Description != nil {
+		if utf8.RuneCountInString(*body.Description) > 2000 {
+			err = goa.MergeErrors(err, goa.InvalidLengthError(path+".description", *body.Description, utf8.RuneCountInString(*body.Description), 2000, false))
+		}
+	}
+	for _, e := range body.Committees {
+		if e != nil {
+			if err2 := validateCommitteeResponseBody(e, path+".committees[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if body.MeetingType != nil {
+		if !(*body.MeetingType == "Board" || *body.MeetingType == "Maintainers" || *body.MeetingType == "Marketing" || *body.MeetingType == "Technical" || *body.MeetingType == "Legal" || *body.MeetingType == "Other" || *body.MeetingType == "None") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".meeting_type", *body.MeetingType, []any{"Board", "Maintainers", "Marketing", "Technical", "Legal", "Other", "None"}))
+		}
+	}
+	if body.EarlyJoinTimeMinutes != nil {
+		if *body.EarlyJoinTimeMinutes < 10 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError(path+".early_join_time_minutes", *body.EarlyJoinTimeMinutes, 10, true))
+		}
+		if *body.EarlyJoinTimeMinutes > 60 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError(path+".early_join_time_minutes", *body.EarlyJoinTimeMinutes, 60, false))
+		}
+	}
+	if body.ArtifactVisibility != nil {
+		if !(*body.ArtifactVisibility == "meeting_hosts" || *body.ArtifactVisibility == "meeting_participants" || *body.ArtifactVisibility == "public") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".artifact_visibility", *body.ArtifactVisibility, []any{"meeting_hosts", "meeting_participants", "public"}))
+		}
+	}
+	if body.Recurrence != nil {
+		if err2 := validateRecurrenceResponseBody(body.Recurrence, path+".recurrence"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.AutoEmailReminderTime != nil {
+		if *body.AutoEmailReminderTime < 120 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError(path+".auto_email_reminder_time", *body.AutoEmailReminderTime, 120, true))
+		}
+		if *body.AutoEmailReminderTime > 1440 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError(path+".auto_email_reminder_time", *body.AutoEmailReminderTime, 1440, false))
+		}
+	}
+	if body.Owner != nil {
+		if err2 := validateITXUser(body.Owner, path+".owner"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.NextOccurrenceStartTime != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".next_occurrence_start_time", *body.NextOccurrenceStartTime, goa.FormatDateTime))
+	}
+	if body.Password != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".password", *body.Password, goa.FormatUUID))
+	}
+	if body.PublicLink != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".public_link", *body.PublicLink, goa.FormatURI))
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.ModifiedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".modified_at", *body.ModifiedAt, goa.FormatDateTime))
+	}
+	for _, e := range body.Occurrences {
+		if e != nil {
+			if err2 := validateITXOccurrenceResponseBody(e, path+".occurrences[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	return
+}
+
+// ValidateITXZoomMeetingRegistrantResponseBody runs the validations defined on
+// ITXZoomMeetingRegistrant
+func ValidateITXZoomMeetingRegistrantResponseBody(body *ITXZoomMeetingRegistrantResponseBody) (err error) {
+	if body.Type != nil {
+		if !(*body.Type == "direct" || *body.Type == "committee") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *body.Type, []any{"direct", "committee"}))
+		}
+	}
+	if body.Email != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.email", *body.Email, goa.FormatEmail))
+	}
+	if body.Attendance != nil {
+		if !(*body.Attendance == "required" || *body.Attendance == "optional") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.attendance", *body.Attendance, []any{"required", "optional"}))
+		}
+	}
+	if body.CreatedBy != nil {
+		if err2 := validateITXUser(body.CreatedBy, "body.created_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.UpdatedBy != nil {
+		if err2 := validateITXUser(body.UpdatedBy, "body.updated_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
+// validateITXZoomMeetingRegistrantResponseBody checks ITXZoomMeetingRegistrant
+// and reports errors using the path supplied by its caller
+func validateITXZoomMeetingRegistrantResponseBody(body *ITXZoomMeetingRegistrantResponseBody, path string) (err error) {
+	if body.Type != nil {
+		if !(*body.Type == "direct" || *body.Type == "committee") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".type", *body.Type, []any{"direct", "committee"}))
+		}
+	}
+	if body.Email != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".email", *body.Email, goa.FormatEmail))
+	}
+	if body.Attendance != nil {
+		if !(*body.Attendance == "required" || *body.Attendance == "optional") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".attendance", *body.Attendance, []any{"required", "optional"}))
+		}
+	}
+	if body.CreatedBy != nil {
+		if err2 := validateITXUser(body.CreatedBy, path+".created_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.UpdatedBy != nil {
+		if err2 := validateITXUser(body.UpdatedBy, path+".updated_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
 		}
 	}
 	return

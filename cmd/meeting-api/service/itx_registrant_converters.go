@@ -52,6 +52,7 @@ func normalizeITXUserID(userID string) string {
 // relation, so user_id adds no new capability. Create does not map user_id; it links through email or username.
 func ConvertUpdateITXRegistrantPayloadToITX(p *meetingservice.UpdateItxRegistrantPayload) *itx.ZoomMeetingRegistrant {
 	req := &itx.ZoomMeetingRegistrant{
+		IfMatch: utils.StringValue(p.IfMatch),
 		// Map committee_uid (proxy) to committee_id (ITX)
 		CommitteeID:    utils.StringValue(p.CommitteeUID),
 		UserID:         normalizeITXUserID(utils.StringValue(p.UserID)),

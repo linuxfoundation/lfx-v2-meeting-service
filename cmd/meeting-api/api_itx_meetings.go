@@ -27,12 +27,17 @@ func (s *MeetingsAPI) CreateItxMeeting(ctx context.Context, p *meetingsvc.Create
 }
 
 // GetItxMeeting retrieves a meeting via ITX proxy
-func (s *MeetingsAPI) GetItxMeeting(ctx context.Context, p *meetingsvc.GetItxMeetingPayload) (*meetingsvc.ITXZoomMeetingResponse, error) {
+func (s *MeetingsAPI) GetItxMeeting(ctx context.Context, p *meetingsvc.GetItxMeetingPayload) (*meetingsvc.GetItxMeetingResult, error) {
 	resp, err := s.itxMeetingService.GetMeeting(ctx, p.MeetingID)
 	if err != nil {
 		return nil, handleError(ctx, err)
 	}
-	return service.ConvertITXMeetingResponseToGoa(resp), nil
+	result := &meetingsvc.GetItxMeetingResult{Meeting: service.ConvertITXMeetingResponseToGoa(resp)}
+	if resp.ETag != "" {
+		etag := resp.ETag
+		result.Etag = &etag
+	}
+	return result, nil
 }
 
 // UpdateItxMeeting updates a meeting via ITX proxy
@@ -67,6 +72,7 @@ func (s *MeetingsAPI) UpdateItxMeeting(ctx context.Context, p *meetingsvc.Update
 
 	req.ID = p.MeetingID
 	req.UpdateNote = utils.StringValue(p.UpdateNote)
+	req.IfMatch = utils.StringValue(p.IfMatch)
 	err := s.itxMeetingService.UpdateMeeting(ctx, p.MeetingID, req)
 	if err != nil {
 		return handleError(ctx, err)

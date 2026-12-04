@@ -104,6 +104,13 @@ func TestConvertUpdateITXRegistrantPayloadToITX(t *testing.T) {
 		assert.Empty(t, req.CommitteeID)
 		assert.Empty(t, req.Email)
 		assert.False(t, req.Host)
+		assert.Empty(t, req.IfMatch, "no If-Match means an unconditional update")
+	})
+
+	t.Run("carries the If-Match precondition to the ITX request", func(t *testing.T) {
+		req := ConvertUpdateITXRegistrantPayloadToITX(&meetingservice.UpdateItxRegistrantPayload{IfMatch: utils.StringPtrOmitEmpty("4")})
+
+		assert.Equal(t, "4", req.IfMatch)
 	})
 }
 

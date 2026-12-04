@@ -23,13 +23,16 @@ type Service interface {
 	Livez(context.Context) (res []byte, err error)
 	// Create a Zoom meeting through ITX API proxy
 	CreateItxMeeting(context.Context, *CreateItxMeetingPayload) (res *ITXZoomMeetingResponse, err error)
-	// Get a Zoom meeting through ITX API proxy
-	GetItxMeeting(context.Context, *GetItxMeetingPayload) (res *ITXZoomMeetingResponse, err error)
+	// Get a Zoom meeting through ITX API proxy. The ETag response header carries
+	// the meeting's revision for use as If-Match on update
+	GetItxMeeting(context.Context, *GetItxMeetingPayload) (res *GetItxMeetingResult, err error)
 	// Delete a Zoom meeting through ITX API proxy. Accepts an optional JSON body
 	// {"note": "..."} (at most 4000 characters) that is forwarded to ITX with the
 	// cancellation. The body is read by hand so a request without one stays valid.
 	DeleteItxMeeting(context.Context, *DeleteItxMeetingPayload, io.ReadCloser) (err error)
-	// Update a Zoom meeting through ITX API proxy
+	// Update a Zoom meeting through ITX API proxy. An optional If-Match header
+	// (the ETag from a GET) makes the update fail with 412 if it changed since it
+	// was read.
 	UpdateItxMeeting(context.Context, *UpdateItxMeetingPayload) (err error)
 	// Get the count of Zoom meetings for a project through ITX API proxy
 	GetItxMeetingCount(context.Context, *GetItxMeetingCountPayload) (res *ITXMeetingCountResponse, err error)
@@ -43,9 +46,12 @@ type Service interface {
 	// caller must be the registrant themselves; you cannot unregister another
 	// user. Requires viewer access on the meeting.
 	SelfUnregisterItxMeeting(context.Context, *SelfUnregisterItxMeetingPayload) (err error)
-	// Get a meeting registrant through ITX API proxy
-	GetItxRegistrant(context.Context, *GetItxRegistrantPayload) (res *ITXZoomMeetingRegistrant, err error)
-	// Update a meeting registrant through ITX API proxy
+	// Get a meeting registrant through ITX API proxy. The ETag response header
+	// carries the registrant's revision for use as If-Match on update
+	GetItxRegistrant(context.Context, *GetItxRegistrantPayload) (res *GetItxRegistrantResult, err error)
+	// Update a meeting registrant through ITX API proxy. An optional If-Match
+	// header (the ETag from a GET) makes the update fail with 412 if it changed
+	// since it was read.
 	UpdateItxRegistrant(context.Context, *UpdateItxRegistrantPayload) (err error)
 	// Delete a meeting registrant through ITX API proxy
 	DeleteItxRegistrant(context.Context, *DeleteItxRegistrantPayload) (err error)
@@ -64,7 +70,9 @@ type Service interface {
 	ResendItxMeetingInvitations(context.Context, *ResendItxMeetingInvitationsPayload) (err error)
 	// Register committee members to a meeting asynchronously through ITX API proxy
 	RegisterItxCommitteeMembers(context.Context, *RegisterItxCommitteeMembersPayload) (err error)
-	// Update a specific occurrence of a recurring meeting through ITX API proxy
+	// Update a specific occurrence of a recurring meeting through ITX API proxy.
+	// An optional If-Match header (the ETag of a GET of the meeting) makes the
+	// update fail with 412 if the meeting changed since it was read.
 	UpdateItxOccurrence(context.Context, *UpdateItxOccurrencePayload) (err error)
 	// Delete a specific occurrence of a recurring meeting through ITX API proxy.
 	// Accepts an optional JSON body {"note": "..."} (at most 4000 characters) that
@@ -666,6 +674,14 @@ type GetItxMeetingPayload struct {
 	MeetingID string
 }
 
+// GetItxMeetingResult is the result type of the Meeting Service service
+// get-itx-meeting method.
+type GetItxMeetingResult struct {
+	Meeting *ITXZoomMeetingResponse
+	// ETag header value
+	Etag *string
+}
+
 // GetItxPastMeetingAttachmentDownloadPayload is the payload type of the
 // Meeting Service service get-itx-past-meeting-attachment-download method.
 type GetItxPastMeetingAttachmentDownloadPayload struct {
@@ -755,6 +771,14 @@ type GetItxRegistrantPayload struct {
 	MeetingID string
 	// The ID of the registrant
 	RegistrantID string
+}
+
+// GetItxRegistrantResult is the result type of the Meeting Service service
+// get-itx-registrant method.
+type GetItxRegistrantResult struct {
+	Registrant *ITXZoomMeetingRegistrant
+	// ETag header value
+	Etag *string
 }
 
 // ITXAttachmentDownloadResponse is the result type of the Meeting Service
@@ -1370,6 +1394,13 @@ type PastMeetingSummaryZoomConfig struct {
 	MeetingUUID *string
 }
 
+type PreconditionFailedError struct {
+	// HTTP status code
+	Code string
+	// Error message
+	Message string
+}
+
 // Meeting recurrence settings
 type Recurrence struct {
 	// Recurrence type: 1=Daily, 2=Weekly, 3=Monthly
@@ -1618,6 +1649,8 @@ type UpdateItxMeetingPayload struct {
 	// The single user responsible for this meeting. Defaults to the creator on
 	// creation; omitting the field on update preserves the stored owner.
 	Owner *ITXUser
+	// If-Match header value for conditional requests
+	IfMatch *string
 }
 
 // UpdateItxOccurrencePayload is the payload type of the Meeting Service
@@ -1641,6 +1674,8 @@ type UpdateItxOccurrencePayload struct {
 	Agenda *string
 	// Recurrence settings
 	Recurrence *Recurrence
+	// If-Match header value for conditional requests
+	IfMatch *string
 }
 
 // UpdateItxPastMeetingAttachmentPayload is the payload type of the Meeting
@@ -1794,6 +1829,8 @@ type UpdateItxRegistrantPayload struct {
 	MeetingID string
 	// The ID of the registrant
 	RegistrantID string
+	// If-Match header value for conditional requests
+	IfMatch *string
 	// Registrant UID (read-only)
 	UID *string
 	// Registrant type: direct or committee (read-only)
@@ -1929,6 +1966,23 @@ func (e *NotFoundError) ErrorName() string {
 // GoaErrorName returns the error name.
 func (e *NotFoundError) GoaErrorName() string {
 	return "NotFound"
+}
+
+// Error returns an error description.
+func (e *PreconditionFailedError) Error() string {
+	return ""
+}
+
+// ErrorName returns the error name.
+//
+// Deprecated: Use GoaErrorName - https://github.com/goadesign/goa/issues/3105
+func (e *PreconditionFailedError) ErrorName() string {
+	return e.GoaErrorName()
+}
+
+// GoaErrorName returns the error name.
+func (e *PreconditionFailedError) GoaErrorName() string {
+	return "PreconditionFailed"
 }
 
 // Error returns an error description.

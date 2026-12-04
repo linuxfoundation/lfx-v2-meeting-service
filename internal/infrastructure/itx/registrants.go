@@ -27,7 +27,7 @@ func (c *Client) CreateRegistrant(ctx context.Context, meetingID string, req *it
 
 // GetRegistrant retrieves a meeting registrant via ITX proxy.
 func (c *Client) GetRegistrant(ctx context.Context, meetingID, registrantID string) (*itx.ZoomMeetingRegistrant, error) {
-	return doJSONTyped[itx.ZoomMeetingRegistrant](c, ctx, apiRequest{
+	registrant, header, err := doJSONTypedWithHeaders[itx.ZoomMeetingRegistrant](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/meetings/%s/registrants/%s",
 		pathArgs:        []any{meetingID, registrantID},
@@ -36,6 +36,11 @@ func (c *Client) GetRegistrant(ctx context.Context, meetingID, registrantID stri
 		debugFields:     []any{"meetingID", meetingID, "registrantID", registrantID},
 		skipResponseLog: true,
 	})
+	if err != nil {
+		return nil, err
+	}
+	registrant.ETag = header.Get("ETag")
+	return registrant, nil
 }
 
 // UpdateRegistrant updates a meeting registrant via ITX proxy.
@@ -45,6 +50,7 @@ func (c *Client) UpdateRegistrant(ctx context.Context, meetingID, registrantID s
 		path:        "/v2/zoom/meetings/%s/registrants/%s",
 		pathArgs:    []any{meetingID, registrantID},
 		body:        req,
+		headers:     ifMatchHeaders(req.IfMatch),
 		debugOp:     "UpdateRegistrant",
 		debugFields: []any{"meetingID", meetingID, "registrantID", registrantID},
 		skipBodyLog: true,

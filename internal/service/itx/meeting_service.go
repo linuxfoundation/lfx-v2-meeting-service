@@ -436,6 +436,7 @@ func validateMeetingRequest(req *models.CreateITXMeetingRequest) error {
 // transformToITXRequest transforms domain request to ITX request format
 func (s *MeetingService) transformToITXRequest(req *models.CreateITXMeetingRequest) *itx.CreateZoomMeetingRequest {
 	itxReq := &itx.CreateZoomMeetingRequest{
+		IfMatch:                  req.IfMatch,
 		ID:                       req.ID, // Only used for updates
 		Project:                  req.ProjectUID,
 		Topic:                    req.Title,
