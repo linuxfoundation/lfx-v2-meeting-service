@@ -28,28 +28,28 @@ func TestPastMeetingSummaryIndexingConfig(t *testing.T) {
 		wantHistory      string
 	}{
 		{
-			name:             "awaiting approval with public access is organizer-only",
+			name:             "awaiting approval with public access is approver-only",
 			requiresApproval: true,
 			summaryAccess:    "public",
 			wantPublic:       false,
-			wantAccess:       "organizer",
-			wantHistory:      "organizer",
+			wantAccess:       "summary_approver",
+			wantHistory:      "summary_approver",
 		},
 		{
-			name:             "awaiting approval with participant access is organizer-only",
+			name:             "awaiting approval with participant access is approver-only",
 			requiresApproval: true,
 			summaryAccess:    "meeting_participants",
 			wantPublic:       false,
-			wantAccess:       "organizer",
-			wantHistory:      "organizer",
+			wantAccess:       "summary_approver",
+			wantHistory:      "summary_approver",
 		},
 		{
-			name:             "awaiting approval with no access value is organizer-only",
+			name:             "awaiting approval with no access value is approver-only",
 			requiresApproval: true,
 			summaryAccess:    "",
 			wantPublic:       false,
-			wantAccess:       "organizer",
-			wantHistory:      "organizer",
+			wantAccess:       "summary_approver",
+			wantHistory:      "summary_approver",
 		},
 		{
 			name:             "approved with public access is public",
@@ -129,10 +129,10 @@ func TestPastMeetingSummaryIndexerMessage(t *testing.T) {
 		wantPublic  bool
 	}{
 		{
-			name:        "summary awaiting approval is indexed for organizers only",
+			name:        "summary awaiting approval is indexed for summary approvers only",
 			approved:    false,
-			wantAccess:  "organizer",
-			wantHistory: "organizer",
+			wantAccess:  "summary_approver",
+			wantHistory: "summary_approver",
 			wantPublic:  false,
 		},
 		{

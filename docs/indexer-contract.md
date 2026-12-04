@@ -849,17 +849,17 @@ The summary document does not carry `ai_summary_access`. That attribute belongs 
 
 ### Access Control (IndexingConfig)
 
-The access relation depends on the summary's approval state. A summary awaiting approval (`requires_approval == true` and `approved != true`) is visible to the meeting organizers only, matching LFX Self Serve; `ai_summary_access` from the parent past meeting is ignored until the summary is approved.
+The access relation depends on the summary's approval state. A summary awaiting approval (`requires_approval == true` and `approved != true`) is visible to the meeting's summary approvers (organizers and hosts) only, matching LFX Self Serve; `ai_summary_access` from the parent past meeting is ignored until the summary is approved.
 
 | Field | Awaiting approval | Approved, or approval not required |
 |---|---|---|
 | `access_check_object` | `v1_past_meeting:{meeting_and_occurrence_id}` | `v1_past_meeting:{meeting_and_occurrence_id}` |
-| `access_check_relation` | `organizer` | `ai_summary_viewer` |
+| `access_check_relation` | `summary_approver` | `ai_summary_viewer` |
 | `history_check_object` | `v1_past_meeting:{meeting_and_occurrence_id}` | `v1_past_meeting:{meeting_and_occurrence_id}` |
-| `history_check_relation` | `organizer` | `auditor` |
+| `history_check_relation` | `summary_approver` | `auditor` |
 | `public` | `false` | `true` when `ai_summary_access == "public"`, `false` otherwise |
 
-The history check uses `organizer` while a summary awaits approval because `auditor` is broader than `organizer` in the platform model; the history audience never exceeds the access audience.
+The history check uses `summary_approver` while a summary awaits approval because `auditor` is broader than `summary_approver` in the platform model; the history audience never exceeds the access audience.
 
 Every summary publish carries the full config, so approving a summary (or revoking an approval) re-indexes the document with the matching relation. Every past meeting update also republishes the summaries recorded under that past meeting, so a change to its `ai_summary_access` re-indexes them with the matching `public` flag (see [Artifact visibility on the past meeting](event-processing.md#fga-sync-service)). Documents indexed before these rules keep their previous access fields until they are republished, and summaries last processed before the summary-to-past-meeting record existed are not republished by a past meeting update; run `go run ./scripts/reindex_meetings/ -types v1_past_meeting_summary -reindex` once to apply both to all of them.
 

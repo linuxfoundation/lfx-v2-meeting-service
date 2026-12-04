@@ -564,11 +564,11 @@ func pastMeetingSummaryIndexerMessage(action string, summary *models.SummaryEven
 // PastMeetingSummaryIndexingConfig builds the indexing config for a past meeting summary.
 //
 // A summary awaiting approval (requires_approval && !approved) is visible to the
-// meeting organizers only, matching LFX Self Serve: it is indexed as non-public with
-// v1_past_meeting#organizer for both the access and the history check, regardless of
-// ai_summary_access. The history check uses organizer as well because auditor is
-// broader than organizer, and the history audience must not exceed the access
-// audience.
+// meeting organizers and hosts only, matching LFX Self Serve: it is indexed as
+// non-public with v1_past_meeting#summary_approver for both the access and the
+// history check, regardless of ai_summary_access. The history check uses
+// summary_approver as well because auditor is broader than it, and the history
+// audience must not exceed the access audience.
 //
 // Any other summary is public when ai_summary_access is "public" and is checked
 // against v1_past_meeting#ai_summary_viewer, with auditor for history.
@@ -581,8 +581,8 @@ func PastMeetingSummaryIndexingConfig(summary *models.SummaryEventData, summaryA
 	historyRelation := "auditor"
 	if summary.AwaitingApproval() {
 		isPublic = false
-		accessRelation = "organizer"
-		historyRelation = "organizer"
+		accessRelation = "summary_approver"
+		historyRelation = "summary_approver"
 	}
 
 	pastMeetingObject := objectTypeV1PastMeeting + ":" + summary.MeetingAndOccurrenceID

@@ -180,7 +180,7 @@ func (h *EventHandlers) handlePastMeetingSummaryUpdate(
 
 	// Look up project info and ai_summary_access from the parent past meeting record.
 	// ai_summary_access only applies once the summary is approved or does not require
-	// approval; a summary awaiting approval is indexed for organizers only (see
+	// approval; a summary awaiting approval is indexed for organizers and hosts only (see
 	// eventing.PastMeetingSummaryIndexingConfig).
 	// ErrKeyNotFound is a permanent miss — skip without retry.
 	// Any other KV or decode error is transient — retry.
