@@ -255,9 +255,12 @@ func EncodeCreateItxMeetingError(encoder func(context.Context, http.ResponseWrit
 // Meeting Service get-itx-meeting endpoint.
 func EncodeGetItxMeetingResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
 	return func(ctx context.Context, w http.ResponseWriter, v any) error {
-		res, _ := v.(*meetingservice.ITXZoomMeetingResponse)
+		res, _ := v.(*meetingservice.GetItxMeetingResult)
 		enc := encoder(ctx, w)
 		body := NewGetItxMeetingResponseBody(res)
+		if res.Etag != nil {
+			w.Header().Set("Etag", *res.Etag)
+		}
 		w.WriteHeader(http.StatusOK)
 		return enc.Encode(body)
 	}
@@ -586,6 +589,7 @@ func DecodeUpdateItxMeetingRequest(mux goahttp.Muxer, decoder func(*http.Request
 			meetingID   string
 			version     *string
 			bearerToken *string
+			ifMatch     *string
 			xSync       *bool
 
 			params = mux.Vars(r)
@@ -604,6 +608,10 @@ func DecodeUpdateItxMeetingRequest(mux goahttp.Muxer, decoder func(*http.Request
 		if bearerTokenRaw != "" {
 			bearerToken = &bearerTokenRaw
 		}
+		ifMatchRaw := r.Header.Get("If-Match")
+		if ifMatchRaw != "" {
+			ifMatch = &ifMatchRaw
+		}
 		{
 			xSyncRaw := r.Header.Get("X-Sync")
 			if xSyncRaw != "" {
@@ -617,7 +625,7 @@ func DecodeUpdateItxMeetingRequest(mux goahttp.Muxer, decoder func(*http.Request
 		if err != nil {
 			return payload, err
 		}
-		payload = NewUpdateItxMeetingPayload(&body, meetingID, version, bearerToken, xSync)
+		payload = NewUpdateItxMeetingPayload(&body, meetingID, version, bearerToken, ifMatch, xSync)
 		if payload.BearerToken != nil {
 			cred := *payload.BearerToken
 			if index := strings.IndexByte(string(cred), ' '); index >= 0 {
@@ -705,6 +713,19 @@ func EncodeUpdateItxMeetingError(encoder func(context.Context, http.ResponseWrit
 			}
 			w.Header().Set("goa-error", res.GoaErrorName())
 			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		case "PreconditionFailed":
+			var res *meetingservice.PreconditionFailedError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewUpdateItxMeetingPreconditionFailedResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusPreconditionFailed)
 			return enc.Encode(body)
 		case "ServiceUnavailable":
 			var res *meetingservice.ServiceUnavailableError
@@ -1411,9 +1432,12 @@ func EncodeSelfUnregisterItxMeetingError(encoder func(context.Context, http.Resp
 // the Meeting Service get-itx-registrant endpoint.
 func EncodeGetItxRegistrantResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
 	return func(ctx context.Context, w http.ResponseWriter, v any) error {
-		res, _ := v.(*meetingservice.ITXZoomMeetingRegistrant)
+		res, _ := v.(*meetingservice.GetItxRegistrantResult)
 		enc := encoder(ctx, w)
 		body := NewGetItxRegistrantResponseBody(res)
+		if res.Etag != nil {
+			w.Header().Set("Etag", *res.Etag)
+		}
 		w.WriteHeader(http.StatusOK)
 		return enc.Encode(body)
 	}
@@ -1598,6 +1622,7 @@ func DecodeUpdateItxRegistrantRequest(mux goahttp.Muxer, decoder func(*http.Requ
 			registrantID string
 			version      *string
 			bearerToken  *string
+			ifMatch      *string
 
 			params = mux.Vars(r)
 		)
@@ -1616,10 +1641,14 @@ func DecodeUpdateItxRegistrantRequest(mux goahttp.Muxer, decoder func(*http.Requ
 		if bearerTokenRaw != "" {
 			bearerToken = &bearerTokenRaw
 		}
+		ifMatchRaw := r.Header.Get("If-Match")
+		if ifMatchRaw != "" {
+			ifMatch = &ifMatchRaw
+		}
 		if err != nil {
 			return payload, err
 		}
-		payload = NewUpdateItxRegistrantPayload(&body, meetingID, registrantID, version, bearerToken)
+		payload = NewUpdateItxRegistrantPayload(&body, meetingID, registrantID, version, bearerToken, ifMatch)
 		if payload.BearerToken != nil {
 			cred := *payload.BearerToken
 			if index := strings.IndexByte(string(cred), ' '); index >= 0 {
@@ -1694,6 +1723,19 @@ func EncodeUpdateItxRegistrantError(encoder func(context.Context, http.ResponseW
 			}
 			w.Header().Set("goa-error", res.GoaErrorName())
 			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		case "PreconditionFailed":
+			var res *meetingservice.PreconditionFailedError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewUpdateItxRegistrantPreconditionFailedResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusPreconditionFailed)
 			return enc.Encode(body)
 		case "ServiceUnavailable":
 			var res *meetingservice.ServiceUnavailableError
@@ -2869,6 +2911,7 @@ func DecodeUpdateItxOccurrenceRequest(mux goahttp.Muxer, decoder func(*http.Requ
 			occurrenceID string
 			version      *string
 			bearerToken  *string
+			ifMatch      *string
 
 			params = mux.Vars(r)
 		)
@@ -2887,10 +2930,14 @@ func DecodeUpdateItxOccurrenceRequest(mux goahttp.Muxer, decoder func(*http.Requ
 		if bearerTokenRaw != "" {
 			bearerToken = &bearerTokenRaw
 		}
+		ifMatchRaw := r.Header.Get("If-Match")
+		if ifMatchRaw != "" {
+			ifMatch = &ifMatchRaw
+		}
 		if err != nil {
 			return payload, err
 		}
-		payload = NewUpdateItxOccurrencePayload(&body, meetingID, occurrenceID, version, bearerToken)
+		payload = NewUpdateItxOccurrencePayload(&body, meetingID, occurrenceID, version, bearerToken, ifMatch)
 		if payload.BearerToken != nil {
 			cred := *payload.BearerToken
 			if index := strings.IndexByte(string(cred), ' '); index >= 0 {
@@ -2965,6 +3012,19 @@ func EncodeUpdateItxOccurrenceError(encoder func(context.Context, http.ResponseW
 			}
 			w.Header().Set("goa-error", res.GoaErrorName())
 			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		case "PreconditionFailed":
+			var res *meetingservice.PreconditionFailedError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewUpdateItxOccurrencePreconditionFailedResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusPreconditionFailed)
 			return enc.Encode(body)
 		case "ServiceUnavailable":
 			var res *meetingservice.ServiceUnavailableError

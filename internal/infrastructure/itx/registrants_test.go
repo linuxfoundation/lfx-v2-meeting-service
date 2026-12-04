@@ -71,3 +71,46 @@ func TestClient_DeleteRegistrant_Body(t *testing.T) {
 		assert.Equal(t, "alice@example.com", body.UpdatedBy.Email)
 	})
 }
+
+func TestClient_GetRegistrant_ETag(t *testing.T) {
+	t.Parallel()
+	client, _ := ifMatchServer(t, http.StatusOK, "4", `{"id":"reg-1","email":"alice@example.com"}`)
+
+	registrant, err := client.GetRegistrant(context.Background(), "mtg-1", "reg-1")
+
+	require.NoError(t, err)
+	assert.Equal(t, "4", registrant.ETag)
+	assert.Equal(t, "alice@example.com", registrant.Email)
+	out, err := json.Marshal(registrant)
+	require.NoError(t, err)
+	assert.NotContains(t, string(out), "ETag", "the revision is transport metadata, not part of the resource")
+}
+
+func TestClient_UpdateRegistrant_IfMatch(t *testing.T) {
+	t.Parallel()
+
+	t.Run("a set precondition is sent as the If-Match header and not in the body", func(t *testing.T) {
+		t.Parallel()
+		client, got := ifMatchServer(t, http.StatusNoContent, "", "")
+
+		require.NoError(t, client.UpdateRegistrant(context.Background(), "mtg-1", "reg-1", &itx.ZoomMeetingRegistrant{FirstName: "Alice", IfMatch: "4"}))
+
+		ifMatch, sent := got()
+		assert.True(t, sent)
+		assert.Equal(t, "4", ifMatch)
+		body, err := json.Marshal(&itx.ZoomMeetingRegistrant{IfMatch: "4", ETag: "5"})
+		require.NoError(t, err)
+		assert.NotContains(t, string(body), `"4"`)
+		assert.NotContains(t, string(body), `"5"`)
+	})
+
+	t.Run("without a precondition no If-Match header is sent", func(t *testing.T) {
+		t.Parallel()
+		client, got := ifMatchServer(t, http.StatusNoContent, "", "")
+
+		require.NoError(t, client.UpdateRegistrant(context.Background(), "mtg-1", "reg-1", &itx.ZoomMeetingRegistrant{FirstName: "Alice"}))
+
+		_, sent := got()
+		assert.False(t, sent)
+	})
+}

@@ -5,6 +5,7 @@ package itx
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/models/itx"
 )
 
@@ -58,5 +60,119 @@ func TestClient_DeleteZoomMeeting_Body(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "application/json", got().contentType)
 		assert.JSONEq(t, `{"note":"Series ended","updated_by":{"id":"","username":"alice","name":"","email":""}}`, string(got().body))
+	})
+}
+
+// ifMatchServer answers every request with the given status, ETag header and JSON body, and records the
+// If-Match header of the last request and whether the request carried one.
+func ifMatchServer(t *testing.T, status int, etag, body string) (*Client, func() (ifMatch string, sent bool)) {
+	t.Helper()
+	var gotIfMatch string
+	var gotSent bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, gotSent = r.Header["If-Match"]
+		gotIfMatch = r.Header.Get("If-Match")
+		if etag != "" {
+			w.Header().Set("ETag", etag)
+		}
+		if body != "" {
+			w.Header().Set("Content-Type", "application/json")
+		}
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(server.Close)
+	return NewClientWithHTTPClient(Config{BaseURL: server.URL}, server.Client()), func() (string, bool) { return gotIfMatch, gotSent }
+}
+
+func TestClient_GetZoomMeeting_ETag(t *testing.T) {
+	t.Parallel()
+
+	t.Run("the ETag response header is returned with the meeting and kept out of the body", func(t *testing.T) {
+		t.Parallel()
+		client, _ := ifMatchServer(t, http.StatusOK, "7", `{"id":"mtg-1","topic":"Weekly"}`)
+
+		meeting, err := client.GetZoomMeeting(context.Background(), "mtg-1")
+
+		require.NoError(t, err)
+		assert.Equal(t, "7", meeting.ETag)
+		assert.Equal(t, "Weekly", meeting.Topic)
+		out, err := json.Marshal(meeting)
+		require.NoError(t, err)
+		assert.NotContains(t, string(out), "ETag", "the revision is transport metadata, not part of the resource")
+	})
+
+	t.Run("a response without an ETag leaves it empty", func(t *testing.T) {
+		t.Parallel()
+		client, _ := ifMatchServer(t, http.StatusOK, "", `{"id":"mtg-1"}`)
+
+		meeting, err := client.GetZoomMeeting(context.Background(), "mtg-1")
+
+		require.NoError(t, err)
+		assert.Empty(t, meeting.ETag)
+	})
+}
+
+func TestClient_UpdateZoomMeeting_IfMatch(t *testing.T) {
+	t.Parallel()
+
+	t.Run("a set precondition is sent as the If-Match header and not in the body", func(t *testing.T) {
+		t.Parallel()
+		client, got := ifMatchServer(t, http.StatusNoContent, "", "")
+
+		err := client.UpdateZoomMeeting(context.Background(), "mtg-1", &itx.CreateZoomMeetingRequest{ID: "mtg-1", IfMatch: "7"})
+
+		require.NoError(t, err)
+		ifMatch, sent := got()
+		assert.True(t, sent)
+		assert.Equal(t, "7", ifMatch)
+		body, err := json.Marshal(&itx.CreateZoomMeetingRequest{IfMatch: "7"})
+		require.NoError(t, err)
+		assert.NotContains(t, string(body), "7", "If-Match is transport metadata, never part of the request body")
+	})
+
+	t.Run("without a precondition no If-Match header is sent", func(t *testing.T) {
+		t.Parallel()
+		client, got := ifMatchServer(t, http.StatusNoContent, "", "")
+
+		require.NoError(t, client.UpdateZoomMeeting(context.Background(), "mtg-1", &itx.CreateZoomMeetingRequest{ID: "mtg-1"}))
+
+		_, sent := got()
+		assert.False(t, sent)
+	})
+
+	t.Run("a stale precondition from ITX is a precondition failed error", func(t *testing.T) {
+		t.Parallel()
+		client, _ := ifMatchServer(t, http.StatusPreconditionFailed, "", `{"message":"this meeting was changed by someone else since you read it"}`)
+
+		err := client.UpdateZoomMeeting(context.Background(), "mtg-1", &itx.CreateZoomMeetingRequest{IfMatch: "3"})
+
+		require.Error(t, err)
+		assert.Equal(t, domain.ErrorTypePreconditionFailed, domain.GetErrorType(err))
+	})
+}
+
+func TestClient_UpdateOccurrence_IfMatch(t *testing.T) {
+	t.Parallel()
+
+	t.Run("a set precondition is sent as the If-Match header", func(t *testing.T) {
+		t.Parallel()
+		client, got := ifMatchServer(t, http.StatusNoContent, "", "")
+
+		require.NoError(t, client.UpdateOccurrence(context.Background(), "mtg-1", "1640995200", &itx.UpdateOccurrenceRequest{Topic: "Moved", IfMatch: "7"}))
+
+		ifMatch, sent := got()
+		assert.True(t, sent)
+		assert.Equal(t, "7", ifMatch)
+	})
+
+	t.Run("without a precondition no If-Match header is sent", func(t *testing.T) {
+		t.Parallel()
+		client, got := ifMatchServer(t, http.StatusNoContent, "", "")
+
+		require.NoError(t, client.UpdateOccurrence(context.Background(), "mtg-1", "1640995200", &itx.UpdateOccurrenceRequest{Topic: "Moved"}))
+
+		_, sent := got()
+		assert.False(t, sent)
 	})
 }

@@ -66,6 +66,10 @@ type apiRequest struct {
 	// email/name fields — statusCode and the operation name still log.
 	skipResponseLog bool
 	parseError      string
+	// headers are extra request headers, for example the If-Match precondition of an update. They are set after
+	// the standard ones, so a name that matches one of them (Content-Type, Accept, x-scope) replaces it: only pass
+	// headers that are not among those.
+	headers map[string]string
 }
 
 // redactQueryParams returns rawURL with the values of the given query
@@ -125,7 +129,14 @@ func withQuery(rawURL string, query url.Values) string {
 	return u.String()
 }
 
+// execute sends the request and returns the response body. See send for the response headers.
 func (c *Client) execute(ctx context.Context, req apiRequest) ([]byte, error) {
+	body, _, err := c.send(ctx, req)
+	return body, err
+}
+
+// send sends the request and returns the response body and headers of a 2xx response.
+func (c *Client) send(ctx context.Context, req apiRequest) ([]byte, http.Header, error) {
 	targetURL := withQuery(c.apiURL(req.path, req.pathArgs...), req.query)
 	logURL := targetURL
 	if len(req.redactQuery) > 0 {
@@ -145,7 +156,7 @@ func (c *Client) execute(ctx context.Context, req apiRequest) ([]byte, error) {
 		var err error
 		bodyBytes, err = json.Marshal(req.body)
 		if err != nil {
-			return nil, domain.NewInternalError("failed to marshal request", err)
+			return nil, nil, domain.NewInternalError("failed to marshal request", err)
 		}
 		bodyReader = bytes.NewReader(bodyBytes)
 	}
@@ -160,7 +171,7 @@ func (c *Client) execute(ctx context.Context, req apiRequest) ([]byte, error) {
 
 	httpReq, err := http.NewRequestWithContext(ctx, req.method, targetURL, bodyReader)
 	if err != nil {
-		return nil, domain.NewInternalError("failed to create request", err)
+		return nil, nil, domain.NewInternalError("failed to create request", err)
 	}
 
 	if bodyReader != nil {
@@ -170,6 +181,9 @@ func (c *Client) execute(ctx context.Context, req apiRequest) ([]byte, error) {
 		httpReq.Header.Set("Accept", req.accept)
 	}
 	httpReq.Header.Set("x-scope", itxScope)
+	for name, value := range req.headers {
+		httpReq.Header.Set(name, value)
+	}
 
 	resp, err := c.httpClient.Do(httpReq)
 	if err != nil {
@@ -185,7 +199,7 @@ func (c *Client) execute(ctx context.Context, req apiRequest) ([]byte, error) {
 		}
 		slog.ErrorContext(ctx, "ITX "+op+" request failed",
 			"method", req.method, "url", logURL, logging.ErrKey, errMsg)
-		return nil, domain.NewUnavailableError("ITX service request failed", err)
+		return nil, nil, domain.NewUnavailableError("ITX service request failed", err)
 	}
 	defer func() {
 		_ = resp.Body.Close()
@@ -198,7 +212,7 @@ func (c *Client) execute(ctx context.Context, req apiRequest) ([]byte, error) {
 	if resp.ContentLength > maxResponseBytes {
 		slog.ErrorContext(ctx, "ITX "+op+" response exceeds size limit",
 			"method", req.method, "url", logURL, "statusCode", resp.StatusCode, "maxBytes", maxResponseBytes)
-		return nil, domain.NewUnavailableError("ITX response exceeds size limit")
+		return nil, nil, domain.NewUnavailableError("ITX response exceeds size limit")
 	}
 	// Read one byte beyond the limit to distinguish an exact-limit response
 	// from an oversized one without consuming the rest of the upstream stream.
@@ -206,12 +220,12 @@ func (c *Client) execute(ctx context.Context, req apiRequest) ([]byte, error) {
 	if err != nil {
 		slog.ErrorContext(ctx, "ITX "+op+" failed to read response",
 			"method", req.method, "url", logURL, "statusCode", resp.StatusCode, logging.ErrKey, err)
-		return nil, domain.NewInternalError("failed to read response", err)
+		return nil, nil, domain.NewInternalError("failed to read response", err)
 	}
 	if int64(len(respBody)) > maxResponseBytes {
 		slog.ErrorContext(ctx, "ITX "+op+" response exceeds size limit",
 			"method", req.method, "url", logURL, "statusCode", resp.StatusCode, "maxBytes", maxResponseBytes)
-		return nil, domain.NewUnavailableError("ITX response exceeds size limit")
+		return nil, nil, domain.NewUnavailableError("ITX response exceeds size limit")
 	}
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -227,7 +241,7 @@ func (c *Client) execute(ctx context.Context, req apiRequest) ([]byte, error) {
 			errFields = append(errFields, "response", truncateForLog(proxy.ResponseJSONForLog(respBody), maxLoggedResponseBytes))
 		}
 		slog.ErrorContext(ctx, "ITX "+op+" error response", errFields...)
-		return nil, recordAndMapHTTPError(ctx, op, resp.StatusCode, respBody)
+		return nil, nil, recordAndMapHTTPError(ctx, op, resp.StatusCode, respBody)
 	}
 
 	if req.debugOp != "" {
@@ -238,19 +252,25 @@ func (c *Client) execute(ctx context.Context, req apiRequest) ([]byte, error) {
 		slog.DebugContext(ctx, "ITX "+op+" response", respFields...)
 	}
 
-	return respBody, nil
+	return respBody, resp.Header, nil
 }
 
 func (c *Client) doJSON(ctx context.Context, req apiRequest, dest any) error {
-	respBody, err := c.execute(ctx, req)
+	_, err := c.doJSONWithHeaders(ctx, req, dest)
+	return err
+}
+
+// doJSONWithHeaders is doJSON that also returns the response headers.
+func (c *Client) doJSONWithHeaders(ctx context.Context, req apiRequest, dest any) (http.Header, error) {
+	respBody, header, err := c.send(ctx, req)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(respBody) == 0 {
 		if dest == nil {
-			return nil
+			return header, nil
 		}
-		return domain.NewInternalError("empty response body", nil)
+		return nil, domain.NewInternalError("empty response body", nil)
 	}
 
 	parseError := req.parseError
@@ -258,9 +278,9 @@ func (c *Client) doJSON(ctx context.Context, req apiRequest, dest any) error {
 		parseError = "failed to parse response"
 	}
 	if err := json.Unmarshal(respBody, dest); err != nil {
-		return domain.NewInternalError(parseError, err)
+		return nil, domain.NewInternalError(parseError, err)
 	}
-	return nil
+	return header, nil
 }
 
 func doJSONTyped[T any](c *Client, ctx context.Context, req apiRequest) (*T, error) {
@@ -269,6 +289,16 @@ func doJSONTyped[T any](c *Client, ctx context.Context, req apiRequest) (*T, err
 		return nil, err
 	}
 	return &result, nil
+}
+
+// doJSONTypedWithHeaders is doJSONTyped that also returns the response headers.
+func doJSONTypedWithHeaders[T any](c *Client, ctx context.Context, req apiRequest) (*T, http.Header, error) {
+	var result T
+	header, err := c.doJSONWithHeaders(ctx, req, &result)
+	if err != nil {
+		return nil, nil, err
+	}
+	return &result, header, nil
 }
 
 func doJSONTypedOptional[T any](c *Client, ctx context.Context, req apiRequest) (*T, error) {
@@ -342,6 +372,8 @@ func mapHTTPError(statusCode int, body []byte) error {
 		return domain.NewNotFoundError(message)
 	case http.StatusConflict:
 		return domain.NewConflictError(message)
+	case http.StatusPreconditionFailed:
+		return domain.NewPreconditionFailedError(message)
 	case http.StatusServiceUnavailable:
 		return domain.NewUnavailableError(message)
 	default:

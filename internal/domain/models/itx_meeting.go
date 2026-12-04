@@ -22,6 +22,7 @@ type UpdatePastMeetingParticipant struct {
 
 // CreateITXMeetingRequest represents a domain request to create a meeting via ITX proxy
 type CreateITXMeetingRequest struct {
+	IfMatch                  string // If-Match precondition of an update: the ETag from a GET (empty = unconditional)
 	ID                       string // Meeting ID (only used for updates - must match URL path)
 	ProjectUID               string
 	Title                    string

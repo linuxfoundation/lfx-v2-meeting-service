@@ -90,6 +90,7 @@ func ParseEndpoint(
 		meetingServiceUpdateItxMeetingMeetingIDFlag   = new(cliStringFlag)
 		meetingServiceUpdateItxMeetingVersionFlag     = new(cliStringFlag)
 		meetingServiceUpdateItxMeetingBearerTokenFlag = new(cliStringFlag)
+		meetingServiceUpdateItxMeetingIfMatchFlag     = new(cliStringFlag)
 		meetingServiceUpdateItxMeetingXSyncFlag       = new(cliStringFlag)
 
 		meetingServiceGetItxMeetingCountFlags           = flag.NewFlagSet("get-itx-meeting-count", flag.ExitOnError)
@@ -127,6 +128,7 @@ func ParseEndpoint(
 		meetingServiceUpdateItxRegistrantRegistrantIDFlag = new(cliStringFlag)
 		meetingServiceUpdateItxRegistrantVersionFlag      = new(cliStringFlag)
 		meetingServiceUpdateItxRegistrantBearerTokenFlag  = new(cliStringFlag)
+		meetingServiceUpdateItxRegistrantIfMatchFlag      = new(cliStringFlag)
 
 		meetingServiceDeleteItxRegistrantFlags            = flag.NewFlagSet("delete-itx-registrant", flag.ExitOnError)
 		meetingServiceDeleteItxRegistrantMeetingIDFlag    = new(cliStringFlag)
@@ -179,6 +181,7 @@ func ParseEndpoint(
 		meetingServiceUpdateItxOccurrenceOccurrenceIDFlag = new(cliStringFlag)
 		meetingServiceUpdateItxOccurrenceVersionFlag      = new(cliStringFlag)
 		meetingServiceUpdateItxOccurrenceBearerTokenFlag  = new(cliStringFlag)
+		meetingServiceUpdateItxOccurrenceIfMatchFlag      = new(cliStringFlag)
 
 		meetingServiceDeleteItxOccurrenceFlags            = flag.NewFlagSet("delete-itx-occurrence", flag.ExitOnError)
 		meetingServiceDeleteItxOccurrenceMeetingIDFlag    = new(cliStringFlag)
@@ -348,6 +351,7 @@ func ParseEndpoint(
 	meetingServiceUpdateItxMeetingFlags.Var(meetingServiceUpdateItxMeetingMeetingIDFlag, "meeting-id", "The Zoom meeting ID")
 	meetingServiceUpdateItxMeetingFlags.Var(meetingServiceUpdateItxMeetingVersionFlag, "version", "")
 	meetingServiceUpdateItxMeetingFlags.Var(meetingServiceUpdateItxMeetingBearerTokenFlag, "bearer-token", "")
+	meetingServiceUpdateItxMeetingFlags.Var(meetingServiceUpdateItxMeetingIfMatchFlag, "if-match", "")
 	meetingServiceUpdateItxMeetingFlags.Var(meetingServiceUpdateItxMeetingXSyncFlag, "x-sync", "")
 	meetingServiceGetItxMeetingCountFlags.Var(meetingServiceGetItxMeetingCountVersionFlag, "version", "")
 	meetingServiceGetItxMeetingCountFlags.Var(meetingServiceGetItxMeetingCountProjectUIDFlag, "project-uid", "")
@@ -373,6 +377,7 @@ func ParseEndpoint(
 	meetingServiceUpdateItxRegistrantFlags.Var(meetingServiceUpdateItxRegistrantRegistrantIDFlag, "registrant-id", "The ID of the registrant")
 	meetingServiceUpdateItxRegistrantFlags.Var(meetingServiceUpdateItxRegistrantVersionFlag, "version", "")
 	meetingServiceUpdateItxRegistrantFlags.Var(meetingServiceUpdateItxRegistrantBearerTokenFlag, "bearer-token", "")
+	meetingServiceUpdateItxRegistrantFlags.Var(meetingServiceUpdateItxRegistrantIfMatchFlag, "if-match", "")
 	meetingServiceDeleteItxRegistrantFlags.Var(meetingServiceDeleteItxRegistrantMeetingIDFlag, "meeting-id", "The ID of the meeting")
 	meetingServiceDeleteItxRegistrantFlags.Var(meetingServiceDeleteItxRegistrantRegistrantIDFlag, "registrant-id", "The ID of the registrant")
 	meetingServiceDeleteItxRegistrantFlags.Var(meetingServiceDeleteItxRegistrantVersionFlag, "version", "")
@@ -409,6 +414,7 @@ func ParseEndpoint(
 	meetingServiceUpdateItxOccurrenceFlags.Var(meetingServiceUpdateItxOccurrenceOccurrenceIDFlag, "occurrence-id", "The ID of the occurrence (Unix timestamp)")
 	meetingServiceUpdateItxOccurrenceFlags.Var(meetingServiceUpdateItxOccurrenceVersionFlag, "version", "")
 	meetingServiceUpdateItxOccurrenceFlags.Var(meetingServiceUpdateItxOccurrenceBearerTokenFlag, "bearer-token", "")
+	meetingServiceUpdateItxOccurrenceFlags.Var(meetingServiceUpdateItxOccurrenceIfMatchFlag, "if-match", "")
 	meetingServiceDeleteItxOccurrenceFlags.Var(meetingServiceDeleteItxOccurrenceMeetingIDFlag, "meeting-id", "The ID of the meeting")
 	meetingServiceDeleteItxOccurrenceFlags.Var(meetingServiceDeleteItxOccurrenceOccurrenceIDFlag, "occurrence-id", "The ID of the occurrence (Unix timestamp)")
 	meetingServiceDeleteItxOccurrenceFlags.Var(meetingServiceDeleteItxOccurrenceVersionFlag, "version", "")
@@ -774,7 +780,7 @@ func ParseEndpoint(
 				}
 			case "update-itx-meeting":
 				endpoint = c.UpdateItxMeeting()
-				data, err = meetingservicec.BuildUpdateItxMeetingPayload(meetingServiceUpdateItxMeetingBodyFlag.value, meetingServiceUpdateItxMeetingMeetingIDFlag.value, meetingServiceUpdateItxMeetingVersionFlag.value, meetingServiceUpdateItxMeetingBearerTokenFlag.value, meetingServiceUpdateItxMeetingXSyncFlag.value)
+				data, err = meetingservicec.BuildUpdateItxMeetingPayload(meetingServiceUpdateItxMeetingBodyFlag.value, meetingServiceUpdateItxMeetingMeetingIDFlag.value, meetingServiceUpdateItxMeetingVersionFlag.value, meetingServiceUpdateItxMeetingBearerTokenFlag.value, meetingServiceUpdateItxMeetingIfMatchFlag.value, meetingServiceUpdateItxMeetingXSyncFlag.value)
 			case "get-itx-meeting-count":
 				endpoint = c.GetItxMeetingCount()
 				data, err = meetingservicec.BuildGetItxMeetingCountPayload(meetingServiceGetItxMeetingCountVersionFlag.value, meetingServiceGetItxMeetingCountProjectUIDFlag.value, meetingServiceGetItxMeetingCountBearerTokenFlag.value)
@@ -792,7 +798,7 @@ func ParseEndpoint(
 				data, err = meetingservicec.BuildGetItxRegistrantPayload(meetingServiceGetItxRegistrantMeetingIDFlag.value, meetingServiceGetItxRegistrantRegistrantIDFlag.value, meetingServiceGetItxRegistrantVersionFlag.value, meetingServiceGetItxRegistrantBearerTokenFlag.value)
 			case "update-itx-registrant":
 				endpoint = c.UpdateItxRegistrant()
-				data, err = meetingservicec.BuildUpdateItxRegistrantPayload(meetingServiceUpdateItxRegistrantBodyFlag.value, meetingServiceUpdateItxRegistrantMeetingIDFlag.value, meetingServiceUpdateItxRegistrantRegistrantIDFlag.value, meetingServiceUpdateItxRegistrantVersionFlag.value, meetingServiceUpdateItxRegistrantBearerTokenFlag.value)
+				data, err = meetingservicec.BuildUpdateItxRegistrantPayload(meetingServiceUpdateItxRegistrantBodyFlag.value, meetingServiceUpdateItxRegistrantMeetingIDFlag.value, meetingServiceUpdateItxRegistrantRegistrantIDFlag.value, meetingServiceUpdateItxRegistrantVersionFlag.value, meetingServiceUpdateItxRegistrantBearerTokenFlag.value, meetingServiceUpdateItxRegistrantIfMatchFlag.value)
 			case "delete-itx-registrant":
 				endpoint = c.DeleteItxRegistrant()
 				data, err = meetingservicec.BuildDeleteItxRegistrantPayload(meetingServiceDeleteItxRegistrantMeetingIDFlag.value, meetingServiceDeleteItxRegistrantRegistrantIDFlag.value, meetingServiceDeleteItxRegistrantVersionFlag.value, meetingServiceDeleteItxRegistrantBearerTokenFlag.value)
@@ -816,7 +822,7 @@ func ParseEndpoint(
 				data, err = meetingservicec.BuildRegisterItxCommitteeMembersPayload(meetingServiceRegisterItxCommitteeMembersMeetingIDFlag.value, meetingServiceRegisterItxCommitteeMembersVersionFlag.value, meetingServiceRegisterItxCommitteeMembersBearerTokenFlag.value)
 			case "update-itx-occurrence":
 				endpoint = c.UpdateItxOccurrence()
-				data, err = meetingservicec.BuildUpdateItxOccurrencePayload(meetingServiceUpdateItxOccurrenceBodyFlag.value, meetingServiceUpdateItxOccurrenceMeetingIDFlag.value, meetingServiceUpdateItxOccurrenceOccurrenceIDFlag.value, meetingServiceUpdateItxOccurrenceVersionFlag.value, meetingServiceUpdateItxOccurrenceBearerTokenFlag.value)
+				data, err = meetingservicec.BuildUpdateItxOccurrencePayload(meetingServiceUpdateItxOccurrenceBodyFlag.value, meetingServiceUpdateItxOccurrenceMeetingIDFlag.value, meetingServiceUpdateItxOccurrenceOccurrenceIDFlag.value, meetingServiceUpdateItxOccurrenceVersionFlag.value, meetingServiceUpdateItxOccurrenceBearerTokenFlag.value, meetingServiceUpdateItxOccurrenceIfMatchFlag.value)
 			case "delete-itx-occurrence":
 				endpoint = c.DeleteItxOccurrence()
 				data, err = meetingservicec.BuildDeleteItxOccurrencePayload(meetingServiceDeleteItxOccurrenceMeetingIDFlag.value, meetingServiceDeleteItxOccurrenceOccurrenceIDFlag.value, meetingServiceDeleteItxOccurrenceVersionFlag.value, meetingServiceDeleteItxOccurrenceBearerTokenFlag.value)
@@ -918,15 +924,15 @@ func meetingServiceUsage() {
 	fmt.Fprintln(os.Stderr, `    readyz: Check if the service is able to take inbound requests.`)
 	fmt.Fprintln(os.Stderr, `    livez: Check if the service is alive.`)
 	fmt.Fprintln(os.Stderr, `    create-itx-meeting: Create a Zoom meeting through ITX API proxy`)
-	fmt.Fprintln(os.Stderr, `    get-itx-meeting: Get a Zoom meeting through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `    get-itx-meeting: Get a Zoom meeting through ITX API proxy. The ETag response header carries the meeting's revision for use as If-Match on update`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-meeting: Delete a Zoom meeting through ITX API proxy. Accepts an optional JSON body {"note": "..."} (at most 4000 characters) that is forwarded to ITX with the cancellation. The body is read by hand so a request without one stays valid.`)
-	fmt.Fprintln(os.Stderr, `    update-itx-meeting: Update a Zoom meeting through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `    update-itx-meeting: Update a Zoom meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.`)
 	fmt.Fprintln(os.Stderr, `    get-itx-meeting-count: Get the count of Zoom meetings for a project through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    create-itx-registrant: Create a meeting registrant through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    self-register-itx-meeting: Register the authenticated user for a meeting through ITX API proxy. Only public meetings are supported; private meetings return 403. Requires viewer access on the meeting.`)
 	fmt.Fprintln(os.Stderr, `    self-unregister-itx-meeting: Unregister the authenticated user from a meeting through ITX API proxy. The caller must be the registrant themselves; you cannot unregister another user. Requires viewer access on the meeting.`)
-	fmt.Fprintln(os.Stderr, `    get-itx-registrant: Get a meeting registrant through ITX API proxy`)
-	fmt.Fprintln(os.Stderr, `    update-itx-registrant: Update a meeting registrant through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `    get-itx-registrant: Get a meeting registrant through ITX API proxy. The ETag response header carries the registrant's revision for use as If-Match on update`)
+	fmt.Fprintln(os.Stderr, `    update-itx-registrant: Update a meeting registrant through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-registrant: Delete a meeting registrant through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    get-itx-join-link: Get join link for a meeting through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    get-itx-registrant-ics: Get ICS calendar file for a meeting registrant through ITX API proxy`)
@@ -934,7 +940,7 @@ func meetingServiceUsage() {
 	fmt.Fprintln(os.Stderr, `    self-resend-itx-registrant-invitation: Resend the meeting invitation to the authenticated user's own registrant record through ITX API proxy. The caller must be the registrant themselves; you cannot resend the invitation of another registrant. Requires viewer access on the meeting.`)
 	fmt.Fprintln(os.Stderr, `    resend-itx-meeting-invitations: Resend meeting invitations to all registrants through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    register-itx-committee-members: Register committee members to a meeting asynchronously through ITX API proxy`)
-	fmt.Fprintln(os.Stderr, `    update-itx-occurrence: Update a specific occurrence of a recurring meeting through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `    update-itx-occurrence: Update a specific occurrence of a recurring meeting through ITX API proxy. An optional If-Match header (the ETag of a GET of the meeting) makes the update fail with 412 if the meeting changed since it was read.`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-occurrence: Delete a specific occurrence of a recurring meeting through ITX API proxy. Accepts an optional JSON body {"note": "..."} (at most 4000 characters) that ITX includes in the cancellation emails sent to registrants. The body is read by hand so a request without one stays valid.`)
 	fmt.Fprintln(os.Stderr, `    submit-itx-meeting-response: Submit a meeting response (invite response) for a meeting or occurrence through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    create-itx-past-meeting: Create a past meeting through ITX API proxy`)
@@ -1030,7 +1036,7 @@ func meetingServiceGetItxMeetingUsage() {
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Get a Zoom meeting through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `Get a Zoom meeting through ITX API proxy. The ETag response header carries the meeting's revision for use as If-Match on update`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -meeting-id STRING: The Zoom meeting ID`)
@@ -1073,23 +1079,25 @@ func meetingServiceUpdateItxMeetingUsage() {
 	fmt.Fprint(os.Stderr, " -meeting-id STRING")
 	fmt.Fprint(os.Stderr, " -version STRING")
 	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprint(os.Stderr, " -if-match STRING")
 	fmt.Fprint(os.Stderr, " -x-sync BOOL")
 	fmt.Fprintln(os.Stderr)
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Update a Zoom meeting through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `Update a Zoom meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -body JSON: `)
 	fmt.Fprintln(os.Stderr, `    -meeting-id STRING: The Zoom meeting ID`)
 	fmt.Fprintln(os.Stderr, `    -version STRING: `)
 	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+	fmt.Fprintln(os.Stderr, `    -if-match STRING: `)
 	fmt.Fprintln(os.Stderr, `    -x-sync BOOL: `)
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-meeting --body '{\n      \"ai_summary_enabled\": false,\n      \"artifact_visibility\": \"meeting_hosts\",\n      \"auto_email_reminder_enabled\": true,\n      \"auto_email_reminder_time\": 1066,\n      \"committees\": [\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         },\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         },\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         },\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         }\n      ],\n      \"description\": \"xl2\",\n      \"duration\": 222,\n      \"early_join_time_minutes\": 34,\n      \"meeting_type\": \"Other\",\n      \"owner\": {\n         \"email\": \"john.doe@example.com\",\n         \"name\": \"John Doe\",\n         \"profile_picture\": \"https://example.com/avatar.jpg\",\n         \"username\": \"jdoe\"\n      },\n      \"project_uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\",\n      \"recording_enabled\": true,\n      \"recurrence\": {\n         \"end_date_time\": \"2003-04-18T10:16:31Z\",\n         \"end_times\": 822770662980892917,\n         \"monthly_day\": 4767059819435764011,\n         \"monthly_week\": 8232228581568966464,\n         \"monthly_week_day\": 2375152045664599240,\n         \"repeat_interval\": 2824683752061790690,\n         \"type\": 2,\n         \"weekly_days\": \"Molestiae laborum voluptatem in.\"\n      },\n      \"require_ai_summary_approval\": true,\n      \"restricted\": true,\n      \"show_meeting_attendees\": true,\n      \"start_time\": \"2021-01-01T00:00:00Z\",\n      \"timezone\": \"Voluptatem accusantium pariatur.\",\n      \"title\": \"Reprehenderit est.\",\n      \"transcript_enabled\": true,\n      \"update_note\": \"gii\",\n      \"visibility\": \"public\",\n      \"youtube_upload_enabled\": true\n   }' --meeting-id \"1234567890\" --version \"1\" --bearer-token \"eyJhbGci...\" --x-sync true")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-meeting --body '{\n      \"ai_summary_enabled\": false,\n      \"artifact_visibility\": \"meeting_hosts\",\n      \"auto_email_reminder_enabled\": true,\n      \"auto_email_reminder_time\": 1066,\n      \"committees\": [\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         },\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         },\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         },\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         }\n      ],\n      \"description\": \"xl2\",\n      \"duration\": 222,\n      \"early_join_time_minutes\": 34,\n      \"meeting_type\": \"Other\",\n      \"owner\": {\n         \"email\": \"john.doe@example.com\",\n         \"name\": \"John Doe\",\n         \"profile_picture\": \"https://example.com/avatar.jpg\",\n         \"username\": \"jdoe\"\n      },\n      \"project_uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\",\n      \"recording_enabled\": true,\n      \"recurrence\": {\n         \"end_date_time\": \"2003-04-18T10:16:31Z\",\n         \"end_times\": 822770662980892917,\n         \"monthly_day\": 4767059819435764011,\n         \"monthly_week\": 8232228581568966464,\n         \"monthly_week_day\": 2375152045664599240,\n         \"repeat_interval\": 2824683752061790690,\n         \"type\": 2,\n         \"weekly_days\": \"Molestiae laborum voluptatem in.\"\n      },\n      \"require_ai_summary_approval\": true,\n      \"restricted\": true,\n      \"show_meeting_attendees\": true,\n      \"start_time\": \"2021-01-01T00:00:00Z\",\n      \"timezone\": \"Voluptatem accusantium pariatur.\",\n      \"title\": \"Reprehenderit est.\",\n      \"transcript_enabled\": true,\n      \"update_note\": \"gii\",\n      \"visibility\": \"public\",\n      \"youtube_upload_enabled\": true\n   }' --meeting-id \"1234567890\" --version \"1\" --bearer-token \"eyJhbGci...\" --if-match \"123\" --x-sync true")
 }
 
 func meetingServiceGetItxMeetingCountUsage() {
@@ -1197,7 +1205,7 @@ func meetingServiceGetItxRegistrantUsage() {
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Get a meeting registrant through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `Get a meeting registrant through ITX API proxy. The ETag response header carries the registrant's revision for use as If-Match on update`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -meeting-id STRING: The ID of the meeting`)
@@ -1218,11 +1226,12 @@ func meetingServiceUpdateItxRegistrantUsage() {
 	fmt.Fprint(os.Stderr, " -registrant-id STRING")
 	fmt.Fprint(os.Stderr, " -version STRING")
 	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprint(os.Stderr, " -if-match STRING")
 	fmt.Fprintln(os.Stderr)
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Update a meeting registrant through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `Update a meeting registrant through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -body JSON: `)
@@ -1230,10 +1239,11 @@ func meetingServiceUpdateItxRegistrantUsage() {
 	fmt.Fprintln(os.Stderr, `    -registrant-id STRING: The ID of the registrant`)
 	fmt.Fprintln(os.Stderr, `    -version STRING: `)
 	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+	fmt.Fprintln(os.Stderr, `    -if-match STRING: `)
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-registrant --body '{\n      \"attendance\": \"optional\",\n      \"attended_occurrence_count\": 7544426401615408388,\n      \"committee_uid\": \"Similique aliquid nemo velit est repudiandae in.\",\n      \"created_at\": \"Sed a nemo.\",\n      \"created_by\": {\n         \"email\": \"john.doe@example.com\",\n         \"name\": \"John Doe\",\n         \"profile_picture\": \"https://example.com/avatar.jpg\",\n         \"username\": \"jdoe\"\n      },\n      \"email\": \"bobsmith@gmail.com\",\n      \"first_name\": \"Bob\",\n      \"host\": true,\n      \"job_title\": \"developer\",\n      \"last_invite_delivery_description\": \"Vero temporibus rerum eum ut alias.\",\n      \"last_invite_delivery_status\": \"Quibusdam dolorum atque architecto exercitationem ipsa voluptatem.\",\n      \"last_invite_received_message_id\": \"Quasi cupiditate.\",\n      \"last_invite_received_time\": \"Dignissimos voluptatem et aut repellendus.\",\n      \"last_name\": \"Smith\",\n      \"modified_at\": \"Rerum commodi inventore laboriosam ducimus numquam.\",\n      \"occurrence\": \"1666848600\",\n      \"org\": \"google\",\n      \"profile_picture\": \"Suscipit illo rerum.\",\n      \"total_occurrence_count\": 8499807622257133506,\n      \"type\": \"committee\",\n      \"uid\": \"Magni ut id eum aut nemo.\",\n      \"updated_by\": {\n         \"email\": \"john.doe@example.com\",\n         \"name\": \"John Doe\",\n         \"profile_picture\": \"https://example.com/avatar.jpg\",\n         \"username\": \"jdoe\"\n      },\n      \"user_id\": \"lfx-user-123\",\n      \"username\": \"testuser\"\n   }' --meeting-id \"1234567890\" --registrant-id \"zjkfsdfjdfhg\" --version \"1\" --bearer-token \"eyJhbGci...\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-registrant --body '{\n      \"attendance\": \"optional\",\n      \"attended_occurrence_count\": 7544426401615408388,\n      \"committee_uid\": \"Similique aliquid nemo velit est repudiandae in.\",\n      \"created_at\": \"Sed a nemo.\",\n      \"created_by\": {\n         \"email\": \"john.doe@example.com\",\n         \"name\": \"John Doe\",\n         \"profile_picture\": \"https://example.com/avatar.jpg\",\n         \"username\": \"jdoe\"\n      },\n      \"email\": \"bobsmith@gmail.com\",\n      \"first_name\": \"Bob\",\n      \"host\": true,\n      \"job_title\": \"developer\",\n      \"last_invite_delivery_description\": \"Vero temporibus rerum eum ut alias.\",\n      \"last_invite_delivery_status\": \"Quibusdam dolorum atque architecto exercitationem ipsa voluptatem.\",\n      \"last_invite_received_message_id\": \"Quasi cupiditate.\",\n      \"last_invite_received_time\": \"Dignissimos voluptatem et aut repellendus.\",\n      \"last_name\": \"Smith\",\n      \"modified_at\": \"Rerum commodi inventore laboriosam ducimus numquam.\",\n      \"occurrence\": \"1666848600\",\n      \"org\": \"google\",\n      \"profile_picture\": \"Suscipit illo rerum.\",\n      \"total_occurrence_count\": 8499807622257133506,\n      \"type\": \"committee\",\n      \"uid\": \"Magni ut id eum aut nemo.\",\n      \"updated_by\": {\n         \"email\": \"john.doe@example.com\",\n         \"name\": \"John Doe\",\n         \"profile_picture\": \"https://example.com/avatar.jpg\",\n         \"username\": \"jdoe\"\n      },\n      \"user_id\": \"lfx-user-123\",\n      \"username\": \"testuser\"\n   }' --meeting-id \"1234567890\" --registrant-id \"zjkfsdfjdfhg\" --version \"1\" --bearer-token \"eyJhbGci...\" --if-match \"123\"")
 }
 
 func meetingServiceDeleteItxRegistrantUsage() {
@@ -1418,11 +1428,12 @@ func meetingServiceUpdateItxOccurrenceUsage() {
 	fmt.Fprint(os.Stderr, " -occurrence-id STRING")
 	fmt.Fprint(os.Stderr, " -version STRING")
 	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprint(os.Stderr, " -if-match STRING")
 	fmt.Fprintln(os.Stderr)
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Update a specific occurrence of a recurring meeting through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `Update a specific occurrence of a recurring meeting through ITX API proxy. An optional If-Match header (the ETag of a GET of the meeting) makes the update fail with 412 if the meeting changed since it was read.`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -body JSON: `)
@@ -1430,10 +1441,11 @@ func meetingServiceUpdateItxOccurrenceUsage() {
 	fmt.Fprintln(os.Stderr, `    -occurrence-id STRING: The ID of the occurrence (Unix timestamp)`)
 	fmt.Fprintln(os.Stderr, `    -version STRING: `)
 	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+	fmt.Fprintln(os.Stderr, `    -if-match STRING: `)
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-occurrence --body '{\n      \"agenda\": \"Molestias pariatur.\",\n      \"duration\": 60,\n      \"recurrence\": {\n         \"end_date_time\": \"2003-04-18T10:16:31Z\",\n         \"end_times\": 822770662980892917,\n         \"monthly_day\": 4767059819435764011,\n         \"monthly_week\": 8232228581568966464,\n         \"monthly_week_day\": 2375152045664599240,\n         \"repeat_interval\": 2824683752061790690,\n         \"type\": 2,\n         \"weekly_days\": \"Molestiae laborum voluptatem in.\"\n      },\n      \"start_time\": \"2024-01-15T10:00:00Z\",\n      \"topic\": \"Aut id.\"\n   }' --meeting-id \"1234567890\" --occurrence-id \"1640995200\" --version \"1\" --bearer-token \"eyJhbGci...\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-occurrence --body '{\n      \"agenda\": \"Molestias pariatur.\",\n      \"duration\": 60,\n      \"recurrence\": {\n         \"end_date_time\": \"2003-04-18T10:16:31Z\",\n         \"end_times\": 822770662980892917,\n         \"monthly_day\": 4767059819435764011,\n         \"monthly_week\": 8232228581568966464,\n         \"monthly_week_day\": 2375152045664599240,\n         \"repeat_interval\": 2824683752061790690,\n         \"type\": 2,\n         \"weekly_days\": \"Molestiae laborum voluptatem in.\"\n      },\n      \"start_time\": \"2024-01-15T10:00:00Z\",\n      \"topic\": \"Aut id.\"\n   }' --meeting-id \"1234567890\" --occurrence-id \"1640995200\" --version \"1\" --bearer-token \"eyJhbGci...\" --if-match \"123\"")
 }
 
 func meetingServiceDeleteItxOccurrenceUsage() {

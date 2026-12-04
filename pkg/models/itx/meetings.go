@@ -35,6 +35,10 @@ const (
 
 // CreateZoomMeetingRequest represents the request to create a Zoom meeting in ITX
 type CreateZoomMeetingRequest struct {
+	// IfMatch is sent to ITX as the If-Match request header on an update: the update only applies if the meeting
+	// is still at this revision. It is transport metadata, not part of the request body.
+	IfMatch string `json:"-"`
+
 	// ID is only used for updates - must match the ID in the URL path
 	ID string `json:"id,omitempty"`
 
@@ -147,6 +151,10 @@ type Recurrence struct {
 
 // ZoomMeetingResponse represents the response from creating/retrieving a Zoom meeting
 type ZoomMeetingResponse struct {
+	// ETag is the ETag response header of a GET from ITX: the meeting's revision. It is transport metadata, not
+	// part of the resource.
+	ETag string `json:"-"`
+
 	// All request fields are included in the response
 	Project    string            `json:"project"`
 	Topic      string            `json:"topic"`
@@ -255,6 +263,10 @@ type ZoomMeetingJoinLink struct {
 
 // UpdateOccurrenceRequest represents the request to update a meeting occurrence
 type UpdateOccurrenceRequest struct {
+	// IfMatch is sent to ITX as the If-Match request header: the update only applies if the meeting is still at
+	// this revision. It is transport metadata, not part of the request body.
+	IfMatch string `json:"-"`
+
 	StartTime  string      `json:"start_time,omitempty"` // Meeting start time in RFC3339 format
 	Duration   int         `json:"duration,omitempty"`   // Meeting duration in minutes
 	Topic      string      `json:"topic,omitempty"`      // Meeting topic/title

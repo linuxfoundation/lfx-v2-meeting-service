@@ -650,11 +650,11 @@ All V2 functionality has been removed. The service is now a lightweight stateles
 ### ITX Meeting Operations
 
 - `POST /itx/meetings` - Create meeting
-- `GET /itx/meetings/{meeting_id}` - Get meeting details
-- `PUT /itx/meetings/{meeting_id}` - Update meeting
+- `GET /itx/meetings/{meeting_id}` - Get meeting details (returns an `ETag`)
+- `PUT /itx/meetings/{meeting_id}` - Update meeting (optional `If-Match`, `412` if stale)
 - `DELETE /itx/meetings/{meeting_id}` - Delete meeting
 - `GET /itx/meetings/{meeting_id}/join_link` - Get join link
-- `PUT /itx/meetings/{meeting_id}/occurrences/{occurrence_id}` - Update occurrence
+- `PUT /itx/meetings/{meeting_id}/occurrences/{occurrence_id}` - Update occurrence (optional `If-Match` with the meeting's ETag, `412` if stale)
 - `DELETE /itx/meetings/{meeting_id}/occurrences/{occurrence_id}` - Delete occurrence
 - `GET /itx/meeting_count` - Get meeting count
 - `POST /itx/meetings/{meeting_id}/register_committee_members` - Register all committee members
@@ -666,8 +666,8 @@ All V2 functionality has been removed. The service is now a lightweight stateles
 - `POST /itx/meetings/{meeting_id}/registrants` - Add registrant
 - `POST /itx/meetings/{meeting_id}/registrants/self` - Self-register (caller registers themselves)
 - `DELETE /itx/meetings/{meeting_id}/registrants/self` - Self-unregister (caller removes their own registration)
-- `GET /itx/meetings/{meeting_id}/registrants/{registrant_id}` - Get registrant
-- `PUT /itx/meetings/{meeting_id}/registrants/{registrant_id}` - Update registrant
+- `GET /itx/meetings/{meeting_id}/registrants/{registrant_id}` - Get registrant (returns an `ETag`)
+- `PUT /itx/meetings/{meeting_id}/registrants/{registrant_id}` - Update registrant (optional `If-Match`, `412` if stale)
 - `DELETE /itx/meetings/{meeting_id}/registrants/{registrant_id}` - Delete registrant
 - `GET /itx/meetings/{meeting_id}/registrants/{registrant_id}/ics` - Download ICS calendar file
 - `POST /itx/meetings/{meeting_id}/registrants/{registrant_id}/resend` - Resend invite to one registrant

@@ -45,12 +45,17 @@ func (s *MeetingsAPI) SelfUnregisterItxMeeting(ctx context.Context, p *meetingsv
 }
 
 // GetItxRegistrant retrieves a meeting registrant via ITX proxy
-func (s *MeetingsAPI) GetItxRegistrant(ctx context.Context, p *meetingsvc.GetItxRegistrantPayload) (*meetingsvc.ITXZoomMeetingRegistrant, error) {
+func (s *MeetingsAPI) GetItxRegistrant(ctx context.Context, p *meetingsvc.GetItxRegistrantPayload) (*meetingsvc.GetItxRegistrantResult, error) {
 	resp, err := s.itxRegistrantService.GetRegistrant(ctx, p.MeetingID, p.RegistrantID)
 	if err != nil {
 		return nil, handleError(ctx, err)
 	}
-	return service.ConvertITXRegistrantToGoa(resp), nil
+	result := &meetingsvc.GetItxRegistrantResult{Registrant: service.ConvertITXRegistrantToGoa(resp)}
+	if resp.ETag != "" {
+		etag := resp.ETag
+		result.Etag = &etag
+	}
+	return result, nil
 }
 
 // UpdateItxRegistrant updates a meeting registrant via ITX proxy

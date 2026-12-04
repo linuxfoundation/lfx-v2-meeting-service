@@ -244,7 +244,7 @@ func BuildDeleteItxMeetingPayload(meetingServiceDeleteItxMeetingMeetingID *strin
 
 // BuildUpdateItxMeetingPayload builds the payload for the Meeting Service
 // update-itx-meeting endpoint from CLI flags.
-func BuildUpdateItxMeetingPayload(meetingServiceUpdateItxMeetingBody *string, meetingServiceUpdateItxMeetingMeetingID *string, meetingServiceUpdateItxMeetingVersion *string, meetingServiceUpdateItxMeetingBearerToken *string, meetingServiceUpdateItxMeetingXSync *string) (*meetingservice.UpdateItxMeetingPayload, error) {
+func BuildUpdateItxMeetingPayload(meetingServiceUpdateItxMeetingBody *string, meetingServiceUpdateItxMeetingMeetingID *string, meetingServiceUpdateItxMeetingVersion *string, meetingServiceUpdateItxMeetingBearerToken *string, meetingServiceUpdateItxMeetingIfMatch *string, meetingServiceUpdateItxMeetingXSync *string) (*meetingservice.UpdateItxMeetingPayload, error) {
 	var err error
 	var body UpdateItxMeetingRequestBody
 	{
@@ -347,6 +347,12 @@ func BuildUpdateItxMeetingPayload(meetingServiceUpdateItxMeetingBody *string, me
 			bearerToken = meetingServiceUpdateItxMeetingBearerToken
 		}
 	}
+	var ifMatch *string
+	{
+		if meetingServiceUpdateItxMeetingIfMatch != nil {
+			ifMatch = meetingServiceUpdateItxMeetingIfMatch
+		}
+	}
 	var xSync *bool
 	{
 		if meetingServiceUpdateItxMeetingXSync != nil {
@@ -399,6 +405,7 @@ func BuildUpdateItxMeetingPayload(meetingServiceUpdateItxMeetingBody *string, me
 	v.MeetingID = meetingID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 	v.XSync = xSync
 
 	return v, nil
@@ -688,7 +695,7 @@ func BuildGetItxRegistrantPayload(meetingServiceGetItxRegistrantMeetingID *strin
 
 // BuildUpdateItxRegistrantPayload builds the payload for the Meeting Service
 // update-itx-registrant endpoint from CLI flags.
-func BuildUpdateItxRegistrantPayload(meetingServiceUpdateItxRegistrantBody *string, meetingServiceUpdateItxRegistrantMeetingID *string, meetingServiceUpdateItxRegistrantRegistrantID *string, meetingServiceUpdateItxRegistrantVersion *string, meetingServiceUpdateItxRegistrantBearerToken *string) (*meetingservice.UpdateItxRegistrantPayload, error) {
+func BuildUpdateItxRegistrantPayload(meetingServiceUpdateItxRegistrantBody *string, meetingServiceUpdateItxRegistrantMeetingID *string, meetingServiceUpdateItxRegistrantRegistrantID *string, meetingServiceUpdateItxRegistrantVersion *string, meetingServiceUpdateItxRegistrantBearerToken *string, meetingServiceUpdateItxRegistrantIfMatch *string) (*meetingservice.UpdateItxRegistrantPayload, error) {
 	var err error
 	var body UpdateItxRegistrantRequestBody
 	{
@@ -758,6 +765,12 @@ func BuildUpdateItxRegistrantPayload(meetingServiceUpdateItxRegistrantBody *stri
 			bearerToken = meetingServiceUpdateItxRegistrantBearerToken
 		}
 	}
+	var ifMatch *string
+	{
+		if meetingServiceUpdateItxRegistrantIfMatch != nil {
+			ifMatch = meetingServiceUpdateItxRegistrantIfMatch
+		}
+	}
 	v := &meetingservice.UpdateItxRegistrantPayload{
 		UID:                           body.UID,
 		Type:                          body.Type,
@@ -792,6 +805,7 @@ func BuildUpdateItxRegistrantPayload(meetingServiceUpdateItxRegistrantBody *stri
 	v.RegistrantID = registrantID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 
 	return v, nil
 }
@@ -1155,7 +1169,7 @@ func BuildRegisterItxCommitteeMembersPayload(meetingServiceRegisterItxCommitteeM
 
 // BuildUpdateItxOccurrencePayload builds the payload for the Meeting Service
 // update-itx-occurrence endpoint from CLI flags.
-func BuildUpdateItxOccurrencePayload(meetingServiceUpdateItxOccurrenceBody *string, meetingServiceUpdateItxOccurrenceMeetingID *string, meetingServiceUpdateItxOccurrenceOccurrenceID *string, meetingServiceUpdateItxOccurrenceVersion *string, meetingServiceUpdateItxOccurrenceBearerToken *string) (*meetingservice.UpdateItxOccurrencePayload, error) {
+func BuildUpdateItxOccurrencePayload(meetingServiceUpdateItxOccurrenceBody *string, meetingServiceUpdateItxOccurrenceMeetingID *string, meetingServiceUpdateItxOccurrenceOccurrenceID *string, meetingServiceUpdateItxOccurrenceVersion *string, meetingServiceUpdateItxOccurrenceBearerToken *string, meetingServiceUpdateItxOccurrenceIfMatch *string) (*meetingservice.UpdateItxOccurrencePayload, error) {
 	var err error
 	var body UpdateItxOccurrenceRequestBody
 	{
@@ -1215,6 +1229,12 @@ func BuildUpdateItxOccurrencePayload(meetingServiceUpdateItxOccurrenceBody *stri
 			bearerToken = meetingServiceUpdateItxOccurrenceBearerToken
 		}
 	}
+	var ifMatch *string
+	{
+		if meetingServiceUpdateItxOccurrenceIfMatch != nil {
+			ifMatch = meetingServiceUpdateItxOccurrenceIfMatch
+		}
+	}
 	v := &meetingservice.UpdateItxOccurrencePayload{
 		StartTime: body.StartTime,
 		Duration:  body.Duration,
@@ -1228,6 +1248,7 @@ func BuildUpdateItxOccurrencePayload(meetingServiceUpdateItxOccurrenceBody *stri
 	v.OccurrenceID = occurrenceID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 
 	return v, nil
 }

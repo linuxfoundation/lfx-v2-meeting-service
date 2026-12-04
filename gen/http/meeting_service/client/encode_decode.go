@@ -444,7 +444,14 @@ func DecodeGetItxMeetingResponse(decoder func(*http.Response) goahttp.Decoder, r
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-meeting", err)
 			}
-			res := NewGetItxMeetingITXZoomMeetingResponseOK(&body)
+			var (
+				etag *string
+			)
+			etagRaw := resp.Header.Get("Etag")
+			if etagRaw != "" {
+				etag = &etagRaw
+			}
+			res := NewGetItxMeetingResultOK(&body, etag)
 			return res, nil
 		case http.StatusBadRequest:
 			var (
@@ -778,6 +785,10 @@ func EncodeUpdateItxMeetingRequest(encoder func(*http.Request) goahttp.Encoder) 
 				req.Header.Set("Authorization", head)
 			}
 		}
+		if p.IfMatch != nil {
+			head := *p.IfMatch
+			req.Header.Set("If-Match", head)
+		}
 		if p.XSync != nil {
 			head := *p.XSync
 			headStr := strconv.FormatBool(head)
@@ -805,6 +816,7 @@ func EncodeUpdateItxMeetingRequest(encoder func(*http.Request) goahttp.Encoder) 
 //   - "Forbidden" (type *meetingservice.ForbiddenError): http.StatusForbidden
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
+//   - "PreconditionFailed" (type *meetingservice.PreconditionFailedError): http.StatusPreconditionFailed
 //   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - error: internal error
@@ -901,6 +913,20 @@ func DecodeUpdateItxMeetingResponse(decoder func(*http.Response) goahttp.Decoder
 				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-meeting", err)
 			}
 			return nil, NewUpdateItxMeetingNotFound(&body)
+		case http.StatusPreconditionFailed:
+			var (
+				body UpdateItxMeetingPreconditionFailedResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "update-itx-meeting", err)
+			}
+			err = ValidateUpdateItxMeetingPreconditionFailedResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-meeting", err)
+			}
+			return nil, NewUpdateItxMeetingPreconditionFailed(&body)
 		case http.StatusServiceUnavailable:
 			var (
 				body UpdateItxMeetingServiceUnavailableResponseBody
@@ -1824,7 +1850,14 @@ func DecodeGetItxRegistrantResponse(decoder func(*http.Response) goahttp.Decoder
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-registrant", err)
 			}
-			res := NewGetItxRegistrantITXZoomMeetingRegistrantOK(&body)
+			var (
+				etag *string
+			)
+			etagRaw := resp.Header.Get("Etag")
+			if etagRaw != "" {
+				etag = &etagRaw
+			}
+			res := NewGetItxRegistrantResultOK(&body, etag)
 			return res, nil
 		case http.StatusBadRequest:
 			var (
@@ -1964,6 +1997,10 @@ func EncodeUpdateItxRegistrantRequest(encoder func(*http.Request) goahttp.Encode
 				req.Header.Set("Authorization", head)
 			}
 		}
+		if p.IfMatch != nil {
+			head := *p.IfMatch
+			req.Header.Set("If-Match", head)
+		}
 		values := req.URL.Query()
 		if p.Version != nil {
 			values.Add("v", *p.Version)
@@ -1985,6 +2022,7 @@ func EncodeUpdateItxRegistrantRequest(encoder func(*http.Request) goahttp.Encode
 //   - "Forbidden" (type *meetingservice.ForbiddenError): http.StatusForbidden
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
+//   - "PreconditionFailed" (type *meetingservice.PreconditionFailedError): http.StatusPreconditionFailed
 //   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - error: internal error
@@ -2067,6 +2105,20 @@ func DecodeUpdateItxRegistrantResponse(decoder func(*http.Response) goahttp.Deco
 				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-registrant", err)
 			}
 			return nil, NewUpdateItxRegistrantNotFound(&body)
+		case http.StatusPreconditionFailed:
+			var (
+				body UpdateItxRegistrantPreconditionFailedResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "update-itx-registrant", err)
+			}
+			err = ValidateUpdateItxRegistrantPreconditionFailedResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-registrant", err)
+			}
+			return nil, NewUpdateItxRegistrantPreconditionFailed(&body)
 		case http.StatusServiceUnavailable:
 			var (
 				body UpdateItxRegistrantServiceUnavailableResponseBody
@@ -3456,6 +3508,10 @@ func EncodeUpdateItxOccurrenceRequest(encoder func(*http.Request) goahttp.Encode
 				req.Header.Set("Authorization", head)
 			}
 		}
+		if p.IfMatch != nil {
+			head := *p.IfMatch
+			req.Header.Set("If-Match", head)
+		}
 		values := req.URL.Query()
 		if p.Version != nil {
 			values.Add("v", *p.Version)
@@ -3477,6 +3533,7 @@ func EncodeUpdateItxOccurrenceRequest(encoder func(*http.Request) goahttp.Encode
 //   - "Forbidden" (type *meetingservice.ForbiddenError): http.StatusForbidden
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
+//   - "PreconditionFailed" (type *meetingservice.PreconditionFailedError): http.StatusPreconditionFailed
 //   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - error: internal error
@@ -3559,6 +3616,20 @@ func DecodeUpdateItxOccurrenceResponse(decoder func(*http.Response) goahttp.Deco
 				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-occurrence", err)
 			}
 			return nil, NewUpdateItxOccurrenceNotFound(&body)
+		case http.StatusPreconditionFailed:
+			var (
+				body UpdateItxOccurrencePreconditionFailedResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "update-itx-occurrence", err)
+			}
+			err = ValidateUpdateItxOccurrencePreconditionFailedResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-occurrence", err)
+			}
+			return nil, NewUpdateItxOccurrencePreconditionFailed(&body)
 		case http.StatusServiceUnavailable:
 			var (
 				body UpdateItxOccurrenceServiceUnavailableResponseBody

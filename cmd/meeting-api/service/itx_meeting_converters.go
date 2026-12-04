@@ -204,7 +204,7 @@ func ConvertITXJoinLinkResponseToGoa(resp *itx.ZoomMeetingJoinLink) *meetingserv
 
 // ConvertUpdateOccurrencePayloadToITX converts Goa payload to ITX update occurrence request
 func ConvertUpdateOccurrencePayloadToITX(p *meetingservice.UpdateItxOccurrencePayload) *itx.UpdateOccurrenceRequest {
-	req := &itx.UpdateOccurrenceRequest{}
+	req := &itx.UpdateOccurrenceRequest{IfMatch: utils.StringValue(p.IfMatch)}
 
 	if p.StartTime != nil {
 		req.StartTime = *p.StartTime

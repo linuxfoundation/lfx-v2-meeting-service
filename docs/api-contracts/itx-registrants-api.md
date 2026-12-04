@@ -235,6 +235,14 @@ Authorization: Bearer <jwt_token>
 
 Response body is identical to Create Registrant response.
 
+**Response Headers**:
+
+```
+ETag: 4
+```
+
+The `ETag` response header carries the registrant's revision, a plain number such as `4`. Send it back as `If-Match` on an update to apply the update only if the registrant has not changed since. It identifies the stored record, not this representation: the body also holds values that change without a new revision, so the `ETag` is not a cache validator and should not be used for conditional `GET`s.
+
 ### ITX API Endpoint
 
 **Method**: `GET /v2/zoom/meetings/{meeting_id}/registrants/{registrant_id}`
@@ -273,8 +281,11 @@ Same as Create Registrant field mapping.
 
 ```
 Authorization: Bearer <jwt_token>
+If-Match: 4 (optional)
 Content-Type: application/json
 ```
+
+**`If-Match` (optional)**: the `ETag` from a `GET` of the registrant. When sent, the update is rejected with `412 Precondition Failed` if the registrant changed since that `ETag` was read, and with `400 Bad Request` if the value is not a plain revision (`*`, weak and signed values are rejected; a quoted number is accepted). Without it, or with an empty value, the update is unconditional. A successful update returns no `ETag`: read the registrant again before updating it a second time.
 
 **Path Parameters**:
 
@@ -285,6 +296,8 @@ Content-Type: application/json
 
 **Response**: `204 No Content`
 
+**Error Responses** (in addition to the usual ones): `412 Precondition Failed` when `If-Match` is stale.
+
 ### ITX API Endpoint
 
 **Method**: `PUT /v2/zoom/meetings/{meeting_id}/registrants/{registrant_id}`
@@ -294,6 +307,7 @@ Content-Type: application/json
 ```
 Authorization: Bearer <oauth2_m2m_token>
 x-scope: manage:zoom
+If-Match: 4 (only when the proxy request sent one)
 Content-Type: application/json
 ```
 

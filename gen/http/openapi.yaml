@@ -173,7 +173,7 @@ paths:
             tags:
                 - Meeting Service
             summary: get-itx-meeting Meeting Service
-            description: Get a Zoom meeting through ITX API proxy
+            description: Get a Zoom meeting through ITX API proxy. The ETag response header carries the meeting's revision for use as If-Match on update
             operationId: Meeting Service#get-itx-meeting
             parameters:
                 - name: v
@@ -192,7 +192,11 @@ paths:
                 "200":
                     description: OK response.
                     schema:
-                        $ref: '#/definitions/ITXZoomMeetingResponse'
+                        $ref: '#/definitions/MeetingServiceGetItxMeetingResponseBody'
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            type: string
                 "400":
                     description: 'BadRequest: Bad request'
                     schema:
@@ -243,7 +247,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-meeting Meeting Service
-            description: Update a Zoom meeting through ITX API proxy
+            description: Update a Zoom meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.
             operationId: Meeting Service#update-itx-meeting
             parameters:
                 - name: v
@@ -257,6 +261,11 @@ paths:
                   in: path
                   description: The Zoom meeting ID
                   required: true
+                  type: string
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  required: false
                   type: string
                 - name: X-Sync
                   in: header
@@ -310,6 +319,13 @@ paths:
                     description: 'Conflict: Conflict with existing meeting'
                     schema:
                         $ref: '#/definitions/ConflictError'
+                        required:
+                            - code
+                            - message
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    schema:
+                        $ref: '#/definitions/PreconditionFailedError'
                         required:
                             - code
                             - message
@@ -1069,7 +1085,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-occurrence Meeting Service
-            description: Update a specific occurrence of a recurring meeting through ITX API proxy
+            description: Update a specific occurrence of a recurring meeting through ITX API proxy. An optional If-Match header (the ETag of a GET of the meeting) makes the update fail with 412 if the meeting changed since it was read.
             operationId: Meeting Service#update-itx-occurrence
             parameters:
                 - name: v
@@ -1088,6 +1104,11 @@ paths:
                   in: path
                   description: The ID of the occurrence (Unix timestamp)
                   required: true
+                  type: string
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  required: false
                   type: string
                 - name: Update-Itx-OccurrenceRequestBody
                   in: body
@@ -1122,6 +1143,13 @@ paths:
                     description: 'NotFound: Meeting or occurrence not found'
                     schema:
                         $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    schema:
+                        $ref: '#/definitions/PreconditionFailedError'
                         required:
                             - code
                             - message
@@ -1373,7 +1401,7 @@ paths:
             tags:
                 - Meeting Service
             summary: get-itx-registrant Meeting Service
-            description: Get a meeting registrant through ITX API proxy
+            description: Get a meeting registrant through ITX API proxy. The ETag response header carries the registrant's revision for use as If-Match on update
             operationId: Meeting Service#get-itx-registrant
             parameters:
                 - name: v
@@ -1397,7 +1425,11 @@ paths:
                 "200":
                     description: OK response.
                     schema:
-                        $ref: '#/definitions/ITXZoomMeetingRegistrant'
+                        $ref: '#/definitions/MeetingServiceGetItxRegistrantResponseBody'
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            type: string
                 "400":
                     description: 'BadRequest: Bad request'
                     schema:
@@ -1448,7 +1480,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-registrant Meeting Service
-            description: Update a meeting registrant through ITX API proxy
+            description: Update a meeting registrant through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.
             operationId: Meeting Service#update-itx-registrant
             parameters:
                 - name: v
@@ -1467,6 +1499,11 @@ paths:
                   in: path
                   description: The ID of the registrant
                   required: true
+                  type: string
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  required: false
                   type: string
                 - name: Update-Itx-RegistrantRequestBody
                   in: body
@@ -1501,6 +1538,13 @@ paths:
                     description: 'NotFound: Registrant not found'
                     schema:
                         $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    schema:
+                        $ref: '#/definitions/PreconditionFailedError'
                         required:
                             - code
                             - message
@@ -5795,6 +5839,12 @@ definitions:
                 username: jdoe
             user_id: lfx-user-123
             username: testuser
+    MeetingServiceGetItxMeetingResponseBody:
+        title: MeetingServiceGetItxMeetingResponseBody
+        $ref: '#/definitions/ITXZoomMeetingResponse'
+    MeetingServiceGetItxRegistrantResponseBody:
+        title: MeetingServiceGetItxRegistrantResponseBody
+        $ref: '#/definitions/ITXZoomMeetingRegistrant'
     MeetingServiceResendItxMeetingInvitationsRequestBody:
         title: MeetingServiceResendItxMeetingInvitationsRequestBody
         type: object
@@ -6965,6 +7015,24 @@ definitions:
         example:
             meeting_id: "12343245463"
             meeting_uuid: aDYlohsHRtCd4ii1uC2+hA==
+    PreconditionFailedError:
+        title: PreconditionFailedError
+        type: object
+        properties:
+            code:
+                type: string
+                description: HTTP status code
+                example: "412"
+            message:
+                type: string
+                description: Error message
+                example: The resource has been modified since it was read; fetch it again and retry.
+        example:
+            code: "412"
+            message: The resource has been modified since it was read; fetch it again and retry.
+        required:
+            - code
+            - message
     Recurrence:
         title: Recurrence
         type: object

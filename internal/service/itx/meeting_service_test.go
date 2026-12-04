@@ -525,6 +525,55 @@ func TestMeetingService_OwnerForwardedToITX(t *testing.T) {
 	})
 }
 
+func TestMeetingService_IfMatchForwardedToITX(t *testing.T) {
+	t.Run("update forwards the If-Match precondition to ITX", func(t *testing.T) {
+		client := &fakeMeetingClient{getResp: &itx.ZoomMeetingResponse{Project: "proj-1"}}
+		svc := NewMeetingService(client, nil, noOpIDMapper{}, nil, nil)
+
+		err := svc.UpdateMeeting(context.Background(), "meeting-1", &models.CreateITXMeetingRequest{
+			ID: "meeting-1", ProjectUID: "proj-1", Title: "T", StartTime: "2026-01-01T00:00:00Z", Duration: 30,
+			Visibility: itx.MeetingVisibilityPublic, IfMatch: "7",
+		})
+
+		require.NoError(t, err)
+		require.NotNil(t, client.lastUpdateReq)
+		assert.Equal(t, "7", client.lastUpdateReq.IfMatch)
+	})
+
+	t.Run("update without If-Match is unconditional", func(t *testing.T) {
+		client := &fakeMeetingClient{getResp: &itx.ZoomMeetingResponse{Project: "proj-1"}}
+		svc := NewMeetingService(client, nil, noOpIDMapper{}, nil, nil)
+
+		err := svc.UpdateMeeting(context.Background(), "meeting-1", &models.CreateITXMeetingRequest{
+			ID: "meeting-1", ProjectUID: "proj-1", Title: "T", StartTime: "2026-01-01T00:00:00Z", Duration: 30,
+			Visibility: itx.MeetingVisibilityPublic,
+		})
+
+		require.NoError(t, err)
+		assert.Empty(t, client.lastUpdateReq.IfMatch)
+	})
+
+	t.Run("occurrence update forwards the If-Match precondition to ITX", func(t *testing.T) {
+		client := &fakeMeetingClient{}
+		svc := NewMeetingService(client, nil, noOpIDMapper{}, nil, nil)
+
+		err := svc.UpdateOccurrence(context.Background(), "meeting-1", "occ-1", &itx.UpdateOccurrenceRequest{Topic: "new", IfMatch: "7"})
+
+		require.NoError(t, err)
+		assert.Equal(t, "7", client.lastUpdateOccurrence.IfMatch)
+	})
+
+	t.Run("get keeps the ETag through the ID mapping", func(t *testing.T) {
+		client := &fakeMeetingClient{getResp: &itx.ZoomMeetingResponse{Project: "proj-1", ETag: "7"}}
+		svc := NewMeetingService(client, nil, noOpIDMapper{}, nil, nil)
+
+		resp, err := svc.GetMeeting(context.Background(), "meeting-1")
+
+		require.NoError(t, err)
+		assert.Equal(t, "7", resp.ETag)
+	})
+}
+
 func TestMeetingService_UpdateOccurrence_StampsUpdatedBy(t *testing.T) {
 	t.Run("stamps updated_by from resolved profile", func(t *testing.T) {
 		client := &fakeMeetingClient{}
