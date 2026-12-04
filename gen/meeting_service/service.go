@@ -84,15 +84,21 @@ type Service interface {
 	SubmitItxMeetingResponse(context.Context, *SubmitItxMeetingResponsePayload) (res *ITXMeetingResponseResult, err error)
 	// Create a past meeting through ITX API proxy
 	CreateItxPastMeeting(context.Context, *CreateItxPastMeetingPayload) (res *ITXPastZoomMeeting, err error)
-	// Get a past meeting through ITX API proxy
-	GetItxPastMeeting(context.Context, *GetItxPastMeetingPayload) (res *ITXPastZoomMeeting, err error)
+	// Get a past meeting through ITX API proxy. The ETag response header carries
+	// the past meeting's revision for use as If-Match on update
+	GetItxPastMeeting(context.Context, *GetItxPastMeetingPayload) (res *GetItxPastMeetingResult, err error)
 	// Delete a past meeting through ITX API proxy
 	DeleteItxPastMeeting(context.Context, *DeleteItxPastMeetingPayload) (err error)
-	// Update a past meeting through ITX API proxy
+	// Update a past meeting through ITX API proxy. An optional If-Match header
+	// (the ETag from a GET) makes the update fail with 412 if it changed since it
+	// was read.
 	UpdateItxPastMeeting(context.Context, *UpdateItxPastMeetingPayload) (err error)
-	// Get a specific past meeting summary through ITX API proxy
-	GetItxPastMeetingSummary(context.Context, *GetItxPastMeetingSummaryPayload) (res *PastMeetingSummary, err error)
-	// Update a past meeting summary through ITX API proxy
+	// Get a specific past meeting summary through ITX API proxy. The ETag response
+	// header carries the summary's revision for use as If-Match on update
+	GetItxPastMeetingSummary(context.Context, *GetItxPastMeetingSummaryPayload) (res *GetItxPastMeetingSummaryResult, err error)
+	// Update a past meeting summary through ITX API proxy. An optional If-Match
+	// header (the ETag from a GET) makes the update fail with 412 if it changed
+	// since it was read.
 	UpdateItxPastMeetingSummary(context.Context, *UpdateItxPastMeetingSummaryPayload) (res *PastMeetingSummary, err error)
 	// Get the chat saved with a past meeting's recording, parsed into messages.
 	// The response carries no provider link and no password. limit and offset
@@ -734,6 +740,14 @@ type GetItxPastMeetingPayload struct {
 	PastMeetingID string
 }
 
+// GetItxPastMeetingResult is the result type of the Meeting Service service
+// get-itx-past-meeting method.
+type GetItxPastMeetingResult struct {
+	PastMeeting *ITXPastZoomMeeting
+	// ETag header value
+	Etag *string
+}
+
 // GetItxPastMeetingSummaryPayload is the payload type of the Meeting Service
 // service get-itx-past-meeting-summary method.
 type GetItxPastMeetingSummaryPayload struct {
@@ -745,6 +759,14 @@ type GetItxPastMeetingSummaryPayload struct {
 	PastMeetingID string
 	// Summary UID
 	SummaryUID string
+}
+
+// GetItxPastMeetingSummaryResult is the result type of the Meeting Service
+// service get-itx-past-meeting-summary method.
+type GetItxPastMeetingSummaryResult struct {
+	Summary *PastMeetingSummary
+	// ETag header value
+	Etag *string
 }
 
 // GetItxRegistrantIcsPayload is the payload type of the Meeting Service
@@ -1357,7 +1379,7 @@ type PastMeetingChatSession struct {
 }
 
 // PastMeetingSummary is the result type of the Meeting Service service
-// get-itx-past-meeting-summary method.
+// update-itx-past-meeting-summary method.
 type PastMeetingSummary struct {
 	// The unique identifier of the summary
 	UID string
@@ -1795,6 +1817,8 @@ type UpdateItxPastMeetingPayload struct {
 	ArtifactVisibility *string
 	// Committees associated with the meeting
 	Committees []*Committee
+	// If-Match header value for conditional requests
+	IfMatch *string
 }
 
 // UpdateItxPastMeetingSummaryPayload is the payload type of the Meeting
@@ -1816,6 +1840,8 @@ type UpdateItxPastMeetingSummaryPayload struct {
 	EditedContent *string
 	// Approval status
 	Approved *bool
+	// If-Match header value for conditional requests
+	IfMatch *string
 }
 
 // UpdateItxRegistrantPayload is the payload type of the Meeting Service

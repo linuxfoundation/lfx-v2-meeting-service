@@ -35,6 +35,14 @@ Retrieves a specific AI-generated summary by ID for a past meeting occurrence.
 
 **Authorization**: Requires `ai_summary_viewer` on `v1_past_meeting:{past_meeting_id}` (checked by Heimdall). A summary awaiting approval (`requires_approval=true` and `approved!=true`) is returned only to principals holding `organizer` on the same past meeting, and only when the summary's `meeting_and_occurrence_id` matches `past_meeting_id`; the proxy checks this after fetching the summary and returns `403` to everyone else (`503` if the organizer check cannot be completed). This matches the search index, which also restricts summaries awaiting approval to organizers.
 
+**Response Headers**:
+
+```
+ETag: 7
+```
+
+The `ETag` response header carries the summary's revision, a plain number such as `7`. Send it back as `If-Match` on an update to apply the update only if the summary has not changed since. It identifies the stored record, not this representation: the body also holds values that change without a new revision, so the `ETag` is not a cache validator and should not be used for conditional `GET`s.
+
 ---
 
 ### Update Past Meeting Summary
@@ -50,6 +58,16 @@ Updates an existing AI-generated summary for a past meeting occurrence. This is 
 - `summary_id` (string, required): UUID of the summary record
 
 **Authorization**: Requires `organizer` permission on the meeting
+
+**Request Headers**:
+
+```
+If-Match: 7 (optional)
+```
+
+**`If-Match` (optional)**: the `ETag` from a `GET` of the summary. When sent, the update is rejected with `412 Precondition Failed` if the summary changed since that `ETag` was read, and with `400 Bad Request` if the value is not a plain revision (`*`, weak and signed values are rejected; a quoted number is accepted). Without it, or with an empty value, the update is unconditional. A successful update returns no `ETag`: read the summary again before updating it a second time.
+
+**Error Responses** (in addition to the usual ones): `412 Precondition Failed` when `If-Match` is stale.
 
 ---
 

@@ -66,8 +66,15 @@ func (f *fakeITX) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("ETag", f.etag)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		if r.URL.Path == "/v2/zoom/meetings/mtg-1" {
+		switch r.URL.Path {
+		case "/v2/zoom/meetings/mtg-1":
 			_, _ = w.Write([]byte(`{"id":"mtg-1","project":"proj-1","topic":"Weekly"}`))
+			return
+		case "/v2/zoom/past_meetings/pm-1":
+			_, _ = w.Write([]byte(`{"past_meeting_id":"pm-1","meeting_id":"mtg-1","project_id":"proj-1","topic":"Weekly"}`))
+			return
+		case "/v2/zoom/past_meetings/pm-1/summaries/" + wireSummaryID:
+			_, _ = w.Write([]byte(`{"id":"` + wireSummaryID + `","meeting_and_occurrence_id":"pm-1","requires_approval":false}`))
 			return
 		}
 		_, _ = w.Write([]byte(`{"id":"reg-1","email":"alice@example.com","first_name":"Alice"}`))
@@ -96,8 +103,14 @@ func newITXTestAPI(t *testing.T, itx *fakeITX) *MeetingsAPI {
 	return &MeetingsAPI{
 		itxMeetingService:    itxservice.NewMeetingService(client, client, mapper, nil, nil),
 		itxRegistrantService: itxservice.NewRegistrantService(client, client, mapper, nil, nil),
+
+		itxPastMeetingService:        itxservice.NewPastMeetingService(client.PastMeetings(), client, mapper, nil),
+		itxPastMeetingSummaryService: itxservice.NewPastMeetingSummaryService(client.PastMeetingSummaries(), nil, nil),
 	}
 }
+
+// wireSummaryID is the summary UID the fake ITX serves; the design requires a UUID.
+const wireSummaryID = "456e7890-e89b-12d3-a456-426614174000"
 
 const staleBody = `{"message":"this meeting was changed by someone else since you read it"}`
 
@@ -213,6 +226,10 @@ func newWireTestHandler(api *MeetingsAPI) http.Handler {
 	mount(genhttp.MountUpdateItxOccurrenceHandler, genhttp.NewUpdateItxOccurrenceHandler, meetingsvc.NewUpdateItxOccurrenceEndpoint(api, auth))
 	mount(genhttp.MountGetItxRegistrantHandler, genhttp.NewGetItxRegistrantHandler, meetingsvc.NewGetItxRegistrantEndpoint(api, auth))
 	mount(genhttp.MountUpdateItxRegistrantHandler, genhttp.NewUpdateItxRegistrantHandler, meetingsvc.NewUpdateItxRegistrantEndpoint(api, auth))
+	mount(genhttp.MountGetItxPastMeetingHandler, genhttp.NewGetItxPastMeetingHandler, meetingsvc.NewGetItxPastMeetingEndpoint(api, auth))
+	mount(genhttp.MountUpdateItxPastMeetingHandler, genhttp.NewUpdateItxPastMeetingHandler, meetingsvc.NewUpdateItxPastMeetingEndpoint(api, auth))
+	mount(genhttp.MountGetItxPastMeetingSummaryHandler, genhttp.NewGetItxPastMeetingSummaryHandler, meetingsvc.NewGetItxPastMeetingSummaryEndpoint(api, auth))
+	mount(genhttp.MountUpdateItxPastMeetingSummaryHandler, genhttp.NewUpdateItxPastMeetingSummaryHandler, meetingsvc.NewUpdateItxPastMeetingSummaryEndpoint(api, auth))
 	return mux
 }
 

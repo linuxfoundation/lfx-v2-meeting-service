@@ -216,6 +216,7 @@ func ParseEndpoint(
 		meetingServiceUpdateItxPastMeetingPastMeetingIDFlag = new(cliStringFlag)
 		meetingServiceUpdateItxPastMeetingVersionFlag       = new(cliStringFlag)
 		meetingServiceUpdateItxPastMeetingBearerTokenFlag   = new(cliStringFlag)
+		meetingServiceUpdateItxPastMeetingIfMatchFlag       = new(cliStringFlag)
 
 		meetingServiceGetItxPastMeetingSummaryFlags             = flag.NewFlagSet("get-itx-past-meeting-summary", flag.ExitOnError)
 		meetingServiceGetItxPastMeetingSummaryPastMeetingIDFlag = new(cliStringFlag)
@@ -229,6 +230,7 @@ func ParseEndpoint(
 		meetingServiceUpdateItxPastMeetingSummarySummaryUIDFlag    = new(cliStringFlag)
 		meetingServiceUpdateItxPastMeetingSummaryVersionFlag       = new(cliStringFlag)
 		meetingServiceUpdateItxPastMeetingSummaryBearerTokenFlag   = new(cliStringFlag)
+		meetingServiceUpdateItxPastMeetingSummaryIfMatchFlag       = new(cliStringFlag)
 
 		meetingServiceGetItxPastMeetingChatFlags                      = flag.NewFlagSet("get-itx-past-meeting-chat", flag.ExitOnError)
 		meetingServiceGetItxPastMeetingChatMeetingAndOccurrenceIDFlag = new(cliStringFlag)
@@ -437,6 +439,7 @@ func ParseEndpoint(
 	meetingServiceUpdateItxPastMeetingFlags.Var(meetingServiceUpdateItxPastMeetingPastMeetingIDFlag, "past-meeting-id", "Past meeting ID (meeting_id or meeting_id-occurrence_id)")
 	meetingServiceUpdateItxPastMeetingFlags.Var(meetingServiceUpdateItxPastMeetingVersionFlag, "version", "")
 	meetingServiceUpdateItxPastMeetingFlags.Var(meetingServiceUpdateItxPastMeetingBearerTokenFlag, "bearer-token", "")
+	meetingServiceUpdateItxPastMeetingFlags.Var(meetingServiceUpdateItxPastMeetingIfMatchFlag, "if-match", "")
 	meetingServiceGetItxPastMeetingSummaryFlags.Var(meetingServiceGetItxPastMeetingSummaryPastMeetingIDFlag, "past-meeting-id", "Past meeting ID (meeting_id-occurrence_id)")
 	meetingServiceGetItxPastMeetingSummaryFlags.Var(meetingServiceGetItxPastMeetingSummarySummaryUIDFlag, "summary-uid", "Summary UID")
 	meetingServiceGetItxPastMeetingSummaryFlags.Var(meetingServiceGetItxPastMeetingSummaryVersionFlag, "version", "")
@@ -446,6 +449,7 @@ func ParseEndpoint(
 	meetingServiceUpdateItxPastMeetingSummaryFlags.Var(meetingServiceUpdateItxPastMeetingSummarySummaryUIDFlag, "summary-uid", "Summary UID")
 	meetingServiceUpdateItxPastMeetingSummaryFlags.Var(meetingServiceUpdateItxPastMeetingSummaryVersionFlag, "version", "")
 	meetingServiceUpdateItxPastMeetingSummaryFlags.Var(meetingServiceUpdateItxPastMeetingSummaryBearerTokenFlag, "bearer-token", "")
+	meetingServiceUpdateItxPastMeetingSummaryFlags.Var(meetingServiceUpdateItxPastMeetingSummaryIfMatchFlag, "if-match", "")
 	meetingServiceGetItxPastMeetingChatFlags.Var(meetingServiceGetItxPastMeetingChatMeetingAndOccurrenceIDFlag, "meeting-and-occurrence-id", "Past meeting ID (meeting_and_occurrence_id of the recording record)")
 	meetingServiceGetItxPastMeetingChatFlags.Var(meetingServiceGetItxPastMeetingChatVersionFlag, "version", "")
 	meetingServiceGetItxPastMeetingChatFlags.Var(meetingServiceGetItxPastMeetingChatBearerTokenFlag, "bearer-token", "")
@@ -847,13 +851,13 @@ func ParseEndpoint(
 				data, err = meetingservicec.BuildDeleteItxPastMeetingPayload(meetingServiceDeleteItxPastMeetingPastMeetingIDFlag.value, meetingServiceDeleteItxPastMeetingVersionFlag.value, meetingServiceDeleteItxPastMeetingBearerTokenFlag.value)
 			case "update-itx-past-meeting":
 				endpoint = c.UpdateItxPastMeeting()
-				data, err = meetingservicec.BuildUpdateItxPastMeetingPayload(meetingServiceUpdateItxPastMeetingBodyFlag.value, meetingServiceUpdateItxPastMeetingPastMeetingIDFlag.value, meetingServiceUpdateItxPastMeetingVersionFlag.value, meetingServiceUpdateItxPastMeetingBearerTokenFlag.value)
+				data, err = meetingservicec.BuildUpdateItxPastMeetingPayload(meetingServiceUpdateItxPastMeetingBodyFlag.value, meetingServiceUpdateItxPastMeetingPastMeetingIDFlag.value, meetingServiceUpdateItxPastMeetingVersionFlag.value, meetingServiceUpdateItxPastMeetingBearerTokenFlag.value, meetingServiceUpdateItxPastMeetingIfMatchFlag.value)
 			case "get-itx-past-meeting-summary":
 				endpoint = c.GetItxPastMeetingSummary()
 				data, err = meetingservicec.BuildGetItxPastMeetingSummaryPayload(meetingServiceGetItxPastMeetingSummaryPastMeetingIDFlag.value, meetingServiceGetItxPastMeetingSummarySummaryUIDFlag.value, meetingServiceGetItxPastMeetingSummaryVersionFlag.value, meetingServiceGetItxPastMeetingSummaryBearerTokenFlag.value)
 			case "update-itx-past-meeting-summary":
 				endpoint = c.UpdateItxPastMeetingSummary()
-				data, err = meetingservicec.BuildUpdateItxPastMeetingSummaryPayload(meetingServiceUpdateItxPastMeetingSummaryBodyFlag.value, meetingServiceUpdateItxPastMeetingSummaryPastMeetingIDFlag.value, meetingServiceUpdateItxPastMeetingSummarySummaryUIDFlag.value, meetingServiceUpdateItxPastMeetingSummaryVersionFlag.value, meetingServiceUpdateItxPastMeetingSummaryBearerTokenFlag.value)
+				data, err = meetingservicec.BuildUpdateItxPastMeetingSummaryPayload(meetingServiceUpdateItxPastMeetingSummaryBodyFlag.value, meetingServiceUpdateItxPastMeetingSummaryPastMeetingIDFlag.value, meetingServiceUpdateItxPastMeetingSummarySummaryUIDFlag.value, meetingServiceUpdateItxPastMeetingSummaryVersionFlag.value, meetingServiceUpdateItxPastMeetingSummaryBearerTokenFlag.value, meetingServiceUpdateItxPastMeetingSummaryIfMatchFlag.value)
 			case "get-itx-past-meeting-chat":
 				endpoint = c.GetItxPastMeetingChat()
 				data, err = meetingservicec.BuildGetItxPastMeetingChatPayload(meetingServiceGetItxPastMeetingChatMeetingAndOccurrenceIDFlag.value, meetingServiceGetItxPastMeetingChatVersionFlag.value, *meetingServiceGetItxPastMeetingChatLimitFlag, *meetingServiceGetItxPastMeetingChatOffsetFlag, meetingServiceGetItxPastMeetingChatBearerTokenFlag.value)
@@ -944,11 +948,11 @@ func meetingServiceUsage() {
 	fmt.Fprintln(os.Stderr, `    delete-itx-occurrence: Delete a specific occurrence of a recurring meeting through ITX API proxy. Accepts an optional JSON body {"note": "..."} (at most 4000 characters) that ITX includes in the cancellation emails sent to registrants. The body is read by hand so a request without one stays valid.`)
 	fmt.Fprintln(os.Stderr, `    submit-itx-meeting-response: Submit a meeting response (invite response) for a meeting or occurrence through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    create-itx-past-meeting: Create a past meeting through ITX API proxy`)
-	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting: Get a past meeting through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting: Get a past meeting through ITX API proxy. The ETag response header carries the past meeting's revision for use as If-Match on update`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting: Delete a past meeting through ITX API proxy`)
-	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting: Update a past meeting through ITX API proxy`)
-	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-summary: Get a specific past meeting summary through ITX API proxy`)
-	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting-summary: Update a past meeting summary through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting: Update a past meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.`)
+	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-summary: Get a specific past meeting summary through ITX API proxy. The ETag response header carries the summary's revision for use as If-Match on update`)
+	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting-summary: Update a past meeting summary through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.`)
 	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-chat: Get the chat saved with a past meeting's recording, parsed into messages. The response carries no provider link and no password. limit and offset apply to the messages of each session.`)
 	fmt.Fprintln(os.Stderr, `    create-itx-past-meeting-participant: Create a past meeting participant through ITX API proxy - routes to invitee and/or attendee endpoints based on flags`)
 	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting-participant: Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed`)
@@ -1530,7 +1534,7 @@ func meetingServiceGetItxPastMeetingUsage() {
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Get a past meeting through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `Get a past meeting through ITX API proxy. The ETag response header carries the past meeting's revision for use as If-Match on update`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -past-meeting-id STRING: Past meeting ID (meeting_id or meeting_id-occurrence_id)`)
@@ -1571,21 +1575,23 @@ func meetingServiceUpdateItxPastMeetingUsage() {
 	fmt.Fprint(os.Stderr, " -past-meeting-id STRING")
 	fmt.Fprint(os.Stderr, " -version STRING")
 	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprint(os.Stderr, " -if-match STRING")
 	fmt.Fprintln(os.Stderr)
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Update a past meeting through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `Update a past meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -body JSON: `)
 	fmt.Fprintln(os.Stderr, `    -past-meeting-id STRING: Past meeting ID (meeting_id or meeting_id-occurrence_id)`)
 	fmt.Fprintln(os.Stderr, `    -version STRING: `)
 	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+	fmt.Fprintln(os.Stderr, `    -if-match STRING: `)
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-past-meeting --body '{\n      \"artifact_visibility\": \"public\",\n      \"committees\": [\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         },\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         },\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         }\n      ],\n      \"description\": \"Aut ut aliquid dolorem voluptas.\",\n      \"duration\": 60,\n      \"meeting_id\": \"12343245463\",\n      \"meeting_type\": \"webinar\",\n      \"occurrence_id\": \"1630560600000\",\n      \"project_uid\": \"a09eaa48-231b-43e5-93ba-91c2e0a0e5f1\",\n      \"recording_enabled\": true,\n      \"restricted\": false,\n      \"start_time\": \"2024-01-15T10:00:00Z\",\n      \"timezone\": \"UTC\",\n      \"title\": \"Quos commodi minima sit.\",\n      \"transcript_enabled\": false,\n      \"visibility\": \"public\"\n   }' --past-meeting-id \"12343245463-1630560600000\" --version \"1\" --bearer-token \"eyJhbGci...\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-past-meeting --body '{\n      \"artifact_visibility\": \"public\",\n      \"committees\": [\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         },\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         },\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         }\n      ],\n      \"description\": \"Aut ut aliquid dolorem voluptas.\",\n      \"duration\": 60,\n      \"meeting_id\": \"12343245463\",\n      \"meeting_type\": \"webinar\",\n      \"occurrence_id\": \"1630560600000\",\n      \"project_uid\": \"a09eaa48-231b-43e5-93ba-91c2e0a0e5f1\",\n      \"recording_enabled\": true,\n      \"restricted\": false,\n      \"start_time\": \"2024-01-15T10:00:00Z\",\n      \"timezone\": \"UTC\",\n      \"title\": \"Quos commodi minima sit.\",\n      \"transcript_enabled\": false,\n      \"visibility\": \"public\"\n   }' --past-meeting-id \"12343245463-1630560600000\" --version \"1\" --bearer-token \"eyJhbGci...\" --if-match \"123\"")
 }
 
 func meetingServiceGetItxPastMeetingSummaryUsage() {
@@ -1599,7 +1605,7 @@ func meetingServiceGetItxPastMeetingSummaryUsage() {
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Get a specific past meeting summary through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `Get a specific past meeting summary through ITX API proxy. The ETag response header carries the summary's revision for use as If-Match on update`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -past-meeting-id STRING: Past meeting ID (meeting_id-occurrence_id)`)
@@ -1620,11 +1626,12 @@ func meetingServiceUpdateItxPastMeetingSummaryUsage() {
 	fmt.Fprint(os.Stderr, " -summary-uid STRING")
 	fmt.Fprint(os.Stderr, " -version STRING")
 	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprint(os.Stderr, " -if-match STRING")
 	fmt.Fprintln(os.Stderr)
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Update a past meeting summary through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `Update a past meeting summary through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -body JSON: `)
@@ -1632,10 +1639,11 @@ func meetingServiceUpdateItxPastMeetingSummaryUsage() {
 	fmt.Fprintln(os.Stderr, `    -summary-uid STRING: Summary UID`)
 	fmt.Fprintln(os.Stderr, `    -version STRING: `)
 	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+	fmt.Fprintln(os.Stderr, `    -if-match STRING: `)
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-past-meeting-summary --body '{\n      \"approved\": true,\n      \"edited_content\": \"## Overview\\nTeam discussed Q1 roadmap.\\n\\n## Key Topics\\n### Feature Planning\\nFocus on authentication improvements.\\n\\n## Next Steps\\n- Schedule design review\"\n   }' --past-meeting-id \"12343245463-1630560600000\" --summary-uid \"456e7890-e89b-12d3-a456-426614174000\" --version \"1\" --bearer-token \"eyJhbGci...\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-past-meeting-summary --body '{\n      \"approved\": true,\n      \"edited_content\": \"## Overview\\nTeam discussed Q1 roadmap.\\n\\n## Key Topics\\n### Feature Planning\\nFocus on authentication improvements.\\n\\n## Next Steps\\n- Schedule design review\"\n   }' --past-meeting-id \"12343245463-1630560600000\" --summary-uid \"456e7890-e89b-12d3-a456-426614174000\" --version \"1\" --bearer-token \"eyJhbGci...\" --if-match \"123\"")
 }
 
 func meetingServiceGetItxPastMeetingChatUsage() {

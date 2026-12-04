@@ -427,16 +427,16 @@ Access the live docs when the service is running:
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/itx/past_meetings` | POST | Create past meeting |
-| `/itx/past_meetings/{past_meeting_id}` | GET | Get past meeting |
-| `/itx/past_meetings/{past_meeting_id}` | PUT | Update past meeting |
+| `/itx/past_meetings/{past_meeting_id}` | GET | Get past meeting; returns an `ETag` |
+| `/itx/past_meetings/{past_meeting_id}` | PUT | Update past meeting; optional `If-Match` (`412` if stale) |
 | `/itx/past_meetings/{past_meeting_id}` | DELETE | Delete past meeting |
 
 #### ITX Past Meeting Summary Operations
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | GET | Get AI-generated summary |
-| `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | PUT | Update summary |
+| `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | GET | Get AI-generated summary; returns an `ETag` |
+| `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | PUT | Update summary; optional `If-Match` (`412` if stale) |
 
 #### ITX Past Meeting Chat Operations
 
