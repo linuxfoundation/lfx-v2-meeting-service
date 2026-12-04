@@ -386,6 +386,7 @@ Both APIs return similar error structures:
 - `401 Unauthorized` - Missing or invalid authentication
 - `403 Forbidden` - Insufficient permissions
 - `404 Not Found` - Meeting or occurrence not found
+- `412 Precondition Failed` - `If-Match` is stale (Update Occurrence only)
 - `500 Internal Server Error` - Server error
 - `503 Service Unavailable` - Service temporarily unavailable
 

@@ -67,7 +67,8 @@ type apiRequest struct {
 	skipResponseLog bool
 	parseError      string
 	// headers are extra request headers, for example the If-Match precondition of an update. They are set after
-	// the standard ones, so they never replace Content-Type, Accept or x-scope.
+	// the standard ones, so a name that matches one of them (Content-Type, Accept, x-scope) replaces it: only pass
+	// headers that are not among those.
 	headers map[string]string
 }
 

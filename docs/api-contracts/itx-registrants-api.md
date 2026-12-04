@@ -241,7 +241,7 @@ Response body is identical to Create Registrant response.
 ETag: 4
 ```
 
-The `ETag` response header carries the registrant's revision, a plain number such as `7`. Send it back as `If-Match` on an update to apply the update only if the registrant has not changed since. It identifies the stored record, not this representation: the body also holds values that change without a new revision, so the `ETag` is not a cache validator and should not be used for conditional `GET`s.
+The `ETag` response header carries the registrant's revision, a plain number such as `4`. Send it back as `If-Match` on an update to apply the update only if the registrant has not changed since. It identifies the stored record, not this representation: the body also holds values that change without a new revision, so the `ETag` is not a cache validator and should not be used for conditional `GET`s.
 
 ### ITX API Endpoint
 
