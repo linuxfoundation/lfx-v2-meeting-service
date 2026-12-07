@@ -4,8 +4,10 @@
 package idmapper
 
 import (
+	"errors"
 	"testing"
 
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -31,6 +33,41 @@ func TestParseCommitteeMapping(t *testing.T) {
 		for _, reply := range []string{"a:b:c", "a0P000000PROJSFID1EAC:"} {
 			_, _, err := parseCommitteeMapping(reply)
 			assert.Error(t, err, reply)
+		}
+	})
+}
+
+// The reply classification decides retry behavior in the event handlers: validation
+// errors (missing or deleted mapping) are skipped or degraded, anything else is retried.
+func TestParseLookupReply(t *testing.T) {
+	const key = "committee.sfid.a0C000000COMMSFID01AC"
+
+	t.Run("returns the mapped ID", func(t *testing.T) {
+		got, err := parseLookupReply(key, "00000000-0000-0000-0000-000000000001")
+		require.NoError(t, err)
+		assert.Equal(t, "00000000-0000-0000-0000-000000000001", got)
+	})
+
+	t.Run("empty reply is a validation error that is not a tombstone", func(t *testing.T) {
+		_, err := parseLookupReply(key, "")
+		require.Error(t, err)
+		assert.Equal(t, domain.ErrorTypeValidation, domain.GetErrorType(err))
+		assert.False(t, errors.Is(err, domain.ErrMappingTombstoned))
+	})
+
+	t.Run("tombstoned reply is a validation error wrapping ErrMappingTombstoned", func(t *testing.T) {
+		_, err := parseLookupReply(key, "error: mapping_tombstoned")
+		require.Error(t, err)
+		assert.Equal(t, domain.ErrorTypeValidation, domain.GetErrorType(err))
+		assert.True(t, errors.Is(err, domain.ErrMappingTombstoned))
+	})
+
+	t.Run("other error replies stay unavailable", func(t *testing.T) {
+		for _, reply := range []string{"error: store unavailable", "error: mapping_tombstoned_extra", "error: "} {
+			_, err := parseLookupReply(key, reply)
+			require.Error(t, err, reply)
+			assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err), reply)
+			assert.False(t, errors.Is(err, domain.ErrMappingTombstoned), reply)
 		}
 	})
 }
