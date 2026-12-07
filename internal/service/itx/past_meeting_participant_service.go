@@ -381,13 +381,24 @@ func (s *PastMeetingParticipantService) UpdateParticipant(
 		}
 	}
 
-	// When the update changes both records, check both revisions before the first write. The writes are separate
-	// conditional writes to two ITX records and cannot be made atomic, so without this a stale attendee would only
-	// be found after the invitee had already been changed.
+	// When the update writes both records, in any way, check the revision of each record it updates before the first
+	// write. The writes are separate conditional writes to two ITX records and cannot be made atomic, so without this
+	// a stale record would only be found after the other one had already been created, changed or deleted. The
+	// create or delete itself takes no precondition.
 	updatesInvitee := p.IsInvited != nil && *p.IsInvited && invitee.exists && inviteeReq != nil
-	updatesAttendee := (p.IsAttended == nil || *p.IsAttended) && attendee.exists && attendeeReq != nil
-	if ifMatch.present && updatesInvitee && updatesAttendee {
-		if err := s.checkParticipantRevisions(ctx, p.PastMeetingID, invitee.id, attendee.id, ifMatch); err != nil {
+	attendeeKept := (p.IsAttended != nil || attendeeReq != nil) && (p.IsAttended == nil || *p.IsAttended)
+	updatesAttendee := attendeeKept && attendee.exists && attendeeReq != nil
+	writesInvitee := p.IsInvited != nil && ((!*p.IsInvited && invitee.exists) || (*p.IsInvited && inviteeReq != nil))
+	writesAttendee := (p.IsAttended != nil && !*p.IsAttended && attendee.exists) || (attendeeKept && attendeeReq != nil)
+	if ifMatch.present && writesInvitee && writesAttendee && (updatesInvitee || updatesAttendee) {
+		var inviteeID, attendeeID string
+		if updatesInvitee {
+			inviteeID = invitee.id
+		}
+		if updatesAttendee {
+			attendeeID = attendee.id
+		}
+		if err := s.checkParticipantRevisions(ctx, p.PastMeetingID, inviteeID, attendeeID, ifMatch); err != nil {
 			return nil, err
 		}
 	}
@@ -405,8 +416,8 @@ func (s *PastMeetingParticipantService) UpdateParticipant(
 
 	attendeeResp, attendeeExists, attendeeErr := s.handleAttendeeOperation(ctx, p.PastMeetingID, p.ParticipantID, attendee, p.IsAttended, attendeeReq, updater, ifMatch)
 	if attendeeErr != nil {
-		if updatesInvitee && domain.GetErrorType(attendeeErr) == domain.ErrorTypePreconditionFailed {
-			slog.WarnContext(ctx, "partial update: invitee was updated but the attendee changed since it was read",
+		if writesInvitee && domain.GetErrorType(attendeeErr) == domain.ErrorTypePreconditionFailed {
+			slog.WarnContext(ctx, "partial update: invitee was written but the attendee changed since it was read",
 				"participant_id", p.ParticipantID,
 				"past_meeting_id", p.PastMeetingID)
 		}
@@ -417,30 +428,40 @@ func (s *PastMeetingParticipantService) UpdateParticipant(
 }
 
 // checkParticipantRevisions fails with a precondition failure when the invitee or the attendee is no longer at the
-// revision the If-Match names. A record whose ETag ITX did not return is not checked.
+// revision the If-Match names, or has been removed. An empty ID leaves that record unchecked, and so does a record
+// whose ETag ITX did not return.
 func (s *PastMeetingParticipantService) checkParticipantRevisions(ctx context.Context, pastMeetingID, inviteeID, attendeeID string, ifMatch participantIfMatch) error {
-	wantInvitee, err := ifMatch.inviteeRevision()
-	if err != nil {
-		return err
+	if inviteeID != "" {
+		want, err := ifMatch.inviteeRevision()
+		if err != nil {
+			return err
+		}
+		invitee, err := s.participantClient.GetInvitee(ctx, pastMeetingID, inviteeID)
+		if err != nil {
+			if domain.GetErrorType(err) == domain.ErrorTypeNotFound {
+				return domain.NewPreconditionFailedError("the participant changed since it was read: its invitee was removed")
+			}
+			return fmt.Errorf("failed to check invitee revision: %w", err)
+		}
+		if current := trimETag(invitee.ETag); current != "" && current != want {
+			return domain.NewPreconditionFailedError("the participant changed since it was read: its invitee changed")
+		}
 	}
-	wantAttendee, err := ifMatch.attendeeRevision()
-	if err != nil {
-		return err
-	}
-
-	invitee, err := s.participantClient.GetInvitee(ctx, pastMeetingID, inviteeID)
-	if err != nil {
-		return fmt.Errorf("failed to check invitee revision: %w", err)
-	}
-	attendee, err := s.participantClient.GetAttendee(ctx, pastMeetingID, attendeeID)
-	if err != nil {
-		return fmt.Errorf("failed to check attendee revision: %w", err)
-	}
-	if current := trimETag(invitee.ETag); current != "" && current != wantInvitee {
-		return domain.NewPreconditionFailedError("the participant changed since it was read: its invitee changed")
-	}
-	if current := trimETag(attendee.ETag); current != "" && current != wantAttendee {
-		return domain.NewPreconditionFailedError("the participant changed since it was read: its attendee changed")
+	if attendeeID != "" {
+		want, err := ifMatch.attendeeRevision()
+		if err != nil {
+			return err
+		}
+		attendee, err := s.participantClient.GetAttendee(ctx, pastMeetingID, attendeeID)
+		if err != nil {
+			if domain.GetErrorType(err) == domain.ErrorTypeNotFound {
+				return domain.NewPreconditionFailedError("the participant changed since it was read: its attendee was removed")
+			}
+			return fmt.Errorf("failed to check attendee revision: %w", err)
+		}
+		if current := trimETag(attendee.ETag); current != "" && current != want {
+			return domain.NewPreconditionFailedError("the participant changed since it was read: its attendee changed")
+		}
 	}
 	return nil
 }

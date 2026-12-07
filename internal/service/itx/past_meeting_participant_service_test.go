@@ -1366,3 +1366,86 @@ func (m childIDMapper) MapAttendeeIDToParticipantV2(_ context.Context, id string
 	}
 	return id, nil
 }
+
+func TestPastMeetingParticipantService_UpdateParticipant_IfMatchChecksBeforeAnyWrite(t *testing.T) {
+	ctx := context.Background()
+	yes, no := true, false
+	staleAttendee := func() *fakeParticipantClient {
+		return &fakeParticipantClient{
+			getInvitee:  &itx.InviteeResponse{UUID: "p-1", ETag: "7"},
+			getAttendee: &itx.AttendeeResponse{ID: "p-1", ETag: "9"},
+		}
+	}
+
+	t.Run("a stale attendee is found before the invitee is deleted", func(t *testing.T) {
+		client := staleAttendee()
+		svc := NewPastMeetingParticipantService(client, participantIDMapper{inviteeExists: true, attendeeExists: true}, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", IsInvited: &no, IsAttended: &yes, IfMatch: "i7.a3"},
+			nil, &itx.UpdateAttendeeRequest{Org: "Corp"},
+		)
+
+		assert.Equal(t, domain.ErrorTypePreconditionFailed, domain.GetErrorType(err))
+		assert.Empty(t, client.inviteeDeletes, "the invitee must not be deleted when the attendee is stale")
+		assert.Empty(t, client.attendeeUpdates)
+	})
+
+	t.Run("a stale attendee is found before the invitee is created", func(t *testing.T) {
+		client := staleAttendee()
+		client.children = pastMeetingParticipantIDs(nil, []string{"p-1"})
+		svc := NewPastMeetingParticipantService(client, participantIDMapper{inviteeExists: false, attendeeExists: true}, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", IsInvited: &yes, IsAttended: &yes, IfMatch: "a3"},
+			&itx.UpdateInviteeRequest{FirstName: "Bob", LastName: "Test"}, &itx.UpdateAttendeeRequest{Org: "Corp"},
+		)
+
+		assert.Equal(t, domain.ErrorTypePreconditionFailed, domain.GetErrorType(err))
+		assert.Nil(t, client.inviteeCreateReq, "the invitee must not be created when the attendee is stale")
+	})
+
+	t.Run("an ETag that omits the attendee is stale before the invitee is created", func(t *testing.T) {
+		client := staleAttendee()
+		client.children = pastMeetingParticipantIDs(nil, []string{"p-1"})
+		svc := NewPastMeetingParticipantService(client, participantIDMapper{inviteeExists: false, attendeeExists: true}, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", IsInvited: &yes, IsAttended: &yes, IfMatch: "i7"},
+			&itx.UpdateInviteeRequest{FirstName: "Bob", LastName: "Test"}, &itx.UpdateAttendeeRequest{Org: "Corp"},
+		)
+
+		assert.Equal(t, domain.ErrorTypePreconditionFailed, domain.GetErrorType(err))
+		assert.Nil(t, client.inviteeCreateReq)
+	})
+
+	t.Run("a record deleted before the check is a precondition failure, not a 404", func(t *testing.T) {
+		client := staleAttendee()
+		client.getAttendee = nil
+		client.getAttendeeErr = domain.NewNotFoundError("attendee not found")
+		svc := NewPastMeetingParticipantService(client, participantIDMapper{inviteeExists: true, attendeeExists: true}, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", IsInvited: &yes, IsAttended: &yes, IfMatch: "i7.a3"},
+			&itx.UpdateInviteeRequest{FirstName: "Bob", LastName: "Test"}, &itx.UpdateAttendeeRequest{Org: "Corp"},
+		)
+
+		assert.Equal(t, domain.ErrorTypePreconditionFailed, domain.GetErrorType(err))
+		assert.Empty(t, client.inviteeUpdates)
+	})
+
+	t.Run("an upstream error other than not found is passed through", func(t *testing.T) {
+		client := staleAttendee()
+		client.getAttendee = nil
+		client.getAttendeeErr = domain.NewUnavailableError("itx down")
+		svc := NewPastMeetingParticipantService(client, participantIDMapper{inviteeExists: true, attendeeExists: true}, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", IsInvited: &yes, IsAttended: &yes, IfMatch: "i7.a3"},
+			&itx.UpdateInviteeRequest{FirstName: "Bob", LastName: "Test"}, &itx.UpdateAttendeeRequest{Org: "Corp"},
+		)
+
+		assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err))
+		assert.Empty(t, client.inviteeUpdates)
+	})
+}

@@ -450,7 +450,7 @@ Access the live docs when the service is running:
 |----------|--------|-------------|
 | `/itx/past_meetings/{past_meeting_id}/participants` | POST | Add participant |
 | `/itx/past_meetings/{past_meeting_id}/participants/{participant_id}` | GET | Get participant (returns an `ETag`) |
-| `/itx/past_meetings/{past_meeting_id}/participants/{participant_id}` | PUT | Update participant (optional `If-Match`) |
+| `/itx/past_meetings/{past_meeting_id}/participants/{participant_id}` | PUT | Update participant (optional `If-Match`; `412` if stale) |
 | `/itx/past_meetings/{past_meeting_id}/participants/{participant_id}` | DELETE | Delete participant |
 
 #### ITX Meeting Attachment Operations
