@@ -19,6 +19,9 @@ const (
 
 	// Default request timeout
 	defaultTimeout = 5 * time.Second
+
+	// tombstonedReply is the exact v1-sync-helper reply for a mapping that was deleted
+	tombstonedReply = "error: mapping_tombstoned"
 )
 
 // Config holds the configuration for the NATS-based ID mapper
@@ -180,8 +183,18 @@ func (m *NATSMapper) lookup(ctx context.Context, key string) (string, error) {
 		return "", domain.NewUnavailableError("failed to lookup ID mapping", err)
 	}
 
-	// Parse response
-	response := string(msg.Data)
+	return parseLookupReply(key, string(msg.Data))
+}
+
+// parseLookupReply classifies a v1-sync-helper lookup reply: a mapped ID, an empty reply
+// (no mapping), the exact tombstone reply (deleted mapping), or any other `error: ` reply
+// (helper or store failure).
+func parseLookupReply(key, response string) (string, error) {
+	// A deleted mapping is permanent, not a helper failure: report it like a missing
+	// mapping so callers skip it rather than retry it.
+	if response == tombstonedReply {
+		return "", domain.NewValidationError(fmt.Sprintf("invalid ID: mapping deleted for %s", key), domain.ErrMappingTombstoned)
+	}
 
 	// Check for error response (prefixed with "error: ")
 	if strings.HasPrefix(response, "error: ") {

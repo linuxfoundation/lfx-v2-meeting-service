@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
 
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain/models"
 )
 
@@ -1867,4 +1868,44 @@ func TestHandleInviteeDelete_HardDelete(t *testing.T) {
 	publisher.AssertNumberOfCalls(t, "PublishAccessDelete", 1)
 	mappingsKV.AssertExpectations(t)
 	publisher.AssertExpectations(t)
+}
+
+// committeeErrIDMapper fails committee mapping with a fixed error.
+type committeeErrIDMapper struct {
+	participantTestIDMapper
+	err error
+}
+
+func (m committeeErrIDMapper) MapCommitteeV1ToV2(_ context.Context, _ string) (string, error) {
+	return "", m.err
+}
+
+// A deleted committee mapping must not be retried until the event is dropped: the
+// participant is converted without a committee, as for a missing mapping. A mapper outage
+// is still returned for retry.
+func TestConvertParticipant_CommitteeMappingErrors(t *testing.T) {
+	raw := rawParticipantData{
+		uid:             "inv-1",
+		meetingAndOccID: "meeting-1_occ-1",
+		projectSFID:     "proj-sfid",
+		projectSlug:     "my-project",
+		committeeID:     "committee-sfid",
+		isInvited:       true,
+	}
+
+	t.Run("tombstoned mapping converts without a committee", func(t *testing.T) {
+		mapper := committeeErrIDMapper{err: domain.NewValidationError("invalid ID: mapping deleted", domain.ErrMappingTombstoned)}
+		data, err := convertParticipant(context.Background(), raw, stubV1UserLookup{}, mapper, nil, slog.Default())
+		require.NoError(t, err)
+		require.NotNil(t, data)
+		assert.Empty(t, data.CommitteeUID)
+		assert.Equal(t, "project-uid-v2", data.ProjectUID)
+	})
+
+	t.Run("unavailable mapper is returned as transient", func(t *testing.T) {
+		mapper := committeeErrIDMapper{err: domain.NewUnavailableError("v1-sync-helper lookup timed out")}
+		_, err := convertParticipant(context.Background(), raw, stubV1UserLookup{}, mapper, nil, slog.Default())
+		require.Error(t, err)
+		assert.True(t, isTransientError(err))
+	})
 }

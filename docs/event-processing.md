@@ -434,6 +434,8 @@ for _, committeeSFID := range v1CommitteeSFIDs {
 }
 ```
 
+The NATS mapper classifies each v1-sync-helper reply. A missing mapping (empty reply) and a deleted mapping (`error: mapping_tombstoned`) are both validation errors, so handlers skip the record or drop the committee instead of retrying; a deleted mapping also wraps `domain.ErrMappingTombstoned` for callers that need to tell the two apart. Any other `error: ` reply, a timeout, or a NATS failure is an unavailable error and is retried.
+
 Mappings are stored in the `v1-mappings` KV bucket for future reference:
 
 ```text

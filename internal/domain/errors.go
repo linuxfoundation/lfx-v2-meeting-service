@@ -132,3 +132,10 @@ var ErrInviteNotFound = errors.New("invite not found")
 // NewUnavailableError so callers can detect this specific retryable case with errors.Is
 // instead of matching on the error message.
 var ErrEmailNotSynced = errors.New("email not yet synced")
+
+// ErrMappingTombstoned marks a v1/v2 ID mapping lookup whose mapping was deleted (the
+// v1-sync-helper `error: mapping_tombstoned` reply). It is wrapped inside a
+// NewValidationError, the same type as a missing mapping, so callers that skip or degrade
+// on a missing mapping do the same for a deleted one instead of retrying it as an outage;
+// callers that must tell the two apart use errors.Is.
+var ErrMappingTombstoned = errors.New("mapping tombstoned")
