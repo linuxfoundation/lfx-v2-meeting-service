@@ -5,6 +5,9 @@ package itx
 
 // InviteeResponse represents an invitee from ITX
 type InviteeResponse struct {
+	// ETag is the ETag response header of a GET from ITX: the invitee's revision. It is transport metadata, not
+	// part of the ITX body, and an empty value means ITX sent none.
+	ETag                  string `json:"-"`
 	UUID                  string `json:"uuid"`                              // UUID of the invitee record
 	FirstName             string `json:"first_name,omitempty"`              // First name
 	LastName              string `json:"last_name,omitempty"`               // Last name
@@ -50,6 +53,10 @@ type CreateInviteeRequest struct {
 
 // UpdateInviteeRequest represents the request to update an invitee
 type UpdateInviteeRequest struct {
+	// IfMatch is sent to ITX as the If-Match request header: the update only applies if the invitee is still at
+	// that revision. Empty means the update is unconditional. It is not part of the ITX body.
+	IfMatch string `json:"-"`
+
 	// Identity fields (used only for creating invitee during update, not sent to ITX update endpoint)
 	PrimaryEmail string `json:"primary_email,omitempty"` // Primary email address (for creation only)
 	LFUserID     string `json:"lf_user_id,omitempty"`    // LF user ID (for creation only)
@@ -79,6 +86,9 @@ type AttendeeSession struct {
 
 // AttendeeResponse represents an attendee from ITX
 type AttendeeResponse struct {
+	// ETag is the ETag response header of a GET from ITX: the attendee's revision. It is transport metadata, not
+	// part of the ITX body, and an empty value means ITX sent none.
+	ETag                  string            `json:"-"`
 	ID                    string            `json:"id"`                                // UUID of the attendee record
 	RegistrantID          string            `json:"registrant_id,omitempty"`           // UUID of associated registrant (if any)
 	Name                  string            `json:"name,omitempty"`                    // Full name of the attendee
@@ -136,6 +146,10 @@ type CreateAttendeeRequest struct {
 
 // UpdateAttendeeRequest represents the request to update an attendee
 type UpdateAttendeeRequest struct {
+	// IfMatch is sent to ITX as the If-Match request header: the update only applies if the attendee is still at
+	// that revision. Empty means the update is unconditional. It is not part of the ITX body.
+	IfMatch string `json:"-"`
+
 	// Identity fields (used for creating an attendee during update if it doesn't
 	// exist, or for attaching a matched identity to an already-existing attendee record)
 	Name     string `json:"name,omitempty"`       // Full name of the attendee

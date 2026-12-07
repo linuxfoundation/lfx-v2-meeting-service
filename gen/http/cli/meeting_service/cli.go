@@ -23,7 +23,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"meeting-service (readyz|livez|create-itx-meeting|get-itx-meeting|delete-itx-meeting|update-itx-meeting|get-itx-meeting-count|create-itx-registrant|self-register-itx-meeting|self-unregister-itx-meeting|get-itx-registrant|update-itx-registrant|delete-itx-registrant|get-itx-join-link|get-itx-registrant-ics|resend-itx-registrant-invitation|self-resend-itx-registrant-invitation|resend-itx-meeting-invitations|register-itx-committee-members|update-itx-occurrence|delete-itx-occurrence|submit-itx-meeting-response|create-itx-past-meeting|get-itx-past-meeting|delete-itx-past-meeting|update-itx-past-meeting|get-itx-past-meeting-summary|update-itx-past-meeting-summary|get-itx-past-meeting-chat|create-itx-past-meeting-participant|update-itx-past-meeting-participant|delete-itx-past-meeting-participant|get-itx-meeting-attachments|create-itx-meeting-attachment|get-itx-meeting-attachment|update-itx-meeting-attachment|delete-itx-meeting-attachment|create-itx-meeting-attachment-presign|get-itx-meeting-attachment-download|create-itx-past-meeting-attachment|get-itx-past-meeting-attachment|update-itx-past-meeting-attachment|delete-itx-past-meeting-attachment|create-itx-past-meeting-attachment-presign|get-itx-past-meeting-attachment-download)",
+		"meeting-service (readyz|livez|create-itx-meeting|get-itx-meeting|delete-itx-meeting|update-itx-meeting|get-itx-meeting-count|create-itx-registrant|self-register-itx-meeting|self-unregister-itx-meeting|get-itx-registrant|update-itx-registrant|delete-itx-registrant|get-itx-join-link|get-itx-registrant-ics|resend-itx-registrant-invitation|self-resend-itx-registrant-invitation|resend-itx-meeting-invitations|register-itx-committee-members|update-itx-occurrence|delete-itx-occurrence|submit-itx-meeting-response|create-itx-past-meeting|get-itx-past-meeting|delete-itx-past-meeting|update-itx-past-meeting|get-itx-past-meeting-summary|update-itx-past-meeting-summary|get-itx-past-meeting-chat|create-itx-past-meeting-participant|get-itx-past-meeting-participant|update-itx-past-meeting-participant|delete-itx-past-meeting-participant|get-itx-meeting-attachments|create-itx-meeting-attachment|get-itx-meeting-attachment|update-itx-meeting-attachment|delete-itx-meeting-attachment|create-itx-meeting-attachment-presign|get-itx-meeting-attachment-download|create-itx-past-meeting-attachment|get-itx-past-meeting-attachment|update-itx-past-meeting-attachment|delete-itx-past-meeting-attachment|create-itx-past-meeting-attachment-presign|get-itx-past-meeting-attachment-download)",
 	}
 }
 
@@ -245,12 +245,19 @@ func ParseEndpoint(
 		meetingServiceCreateItxPastMeetingParticipantVersionFlag       = new(cliStringFlag)
 		meetingServiceCreateItxPastMeetingParticipantBearerTokenFlag   = new(cliStringFlag)
 
+		meetingServiceGetItxPastMeetingParticipantFlags             = flag.NewFlagSet("get-itx-past-meeting-participant", flag.ExitOnError)
+		meetingServiceGetItxPastMeetingParticipantPastMeetingIDFlag = new(cliStringFlag)
+		meetingServiceGetItxPastMeetingParticipantParticipantIDFlag = new(cliStringFlag)
+		meetingServiceGetItxPastMeetingParticipantVersionFlag       = new(cliStringFlag)
+		meetingServiceGetItxPastMeetingParticipantBearerTokenFlag   = new(cliStringFlag)
+
 		meetingServiceUpdateItxPastMeetingParticipantFlags             = flag.NewFlagSet("update-itx-past-meeting-participant", flag.ExitOnError)
 		meetingServiceUpdateItxPastMeetingParticipantBodyFlag          = new(cliStringFlag)
 		meetingServiceUpdateItxPastMeetingParticipantPastMeetingIDFlag = new(cliStringFlag)
 		meetingServiceUpdateItxPastMeetingParticipantParticipantIDFlag = new(cliStringFlag)
 		meetingServiceUpdateItxPastMeetingParticipantVersionFlag       = new(cliStringFlag)
 		meetingServiceUpdateItxPastMeetingParticipantBearerTokenFlag   = new(cliStringFlag)
+		meetingServiceUpdateItxPastMeetingParticipantIfMatchFlag       = new(cliStringFlag)
 
 		meetingServiceDeleteItxPastMeetingParticipantFlags             = flag.NewFlagSet("delete-itx-past-meeting-participant", flag.ExitOnError)
 		meetingServiceDeleteItxPastMeetingParticipantPastMeetingIDFlag = new(cliStringFlag)
@@ -457,11 +464,16 @@ func ParseEndpoint(
 	meetingServiceCreateItxPastMeetingParticipantFlags.Var(meetingServiceCreateItxPastMeetingParticipantPastMeetingIDFlag, "past-meeting-id", "Past meeting ID (meeting_id-occurrence_id format)")
 	meetingServiceCreateItxPastMeetingParticipantFlags.Var(meetingServiceCreateItxPastMeetingParticipantVersionFlag, "version", "")
 	meetingServiceCreateItxPastMeetingParticipantFlags.Var(meetingServiceCreateItxPastMeetingParticipantBearerTokenFlag, "bearer-token", "")
+	meetingServiceGetItxPastMeetingParticipantFlags.Var(meetingServiceGetItxPastMeetingParticipantPastMeetingIDFlag, "past-meeting-id", "Past meeting ID (meeting_id-occurrence_id format)")
+	meetingServiceGetItxPastMeetingParticipantFlags.Var(meetingServiceGetItxPastMeetingParticipantParticipantIDFlag, "participant-id", "Participant ID (invitee_id or attendee_id)")
+	meetingServiceGetItxPastMeetingParticipantFlags.Var(meetingServiceGetItxPastMeetingParticipantVersionFlag, "version", "")
+	meetingServiceGetItxPastMeetingParticipantFlags.Var(meetingServiceGetItxPastMeetingParticipantBearerTokenFlag, "bearer-token", "")
 	meetingServiceUpdateItxPastMeetingParticipantFlags.Var(meetingServiceUpdateItxPastMeetingParticipantBodyFlag, "body", "")
 	meetingServiceUpdateItxPastMeetingParticipantFlags.Var(meetingServiceUpdateItxPastMeetingParticipantPastMeetingIDFlag, "past-meeting-id", "Past meeting ID (meeting_id-occurrence_id format)")
 	meetingServiceUpdateItxPastMeetingParticipantFlags.Var(meetingServiceUpdateItxPastMeetingParticipantParticipantIDFlag, "participant-id", "Participant ID (invitee_id or attendee_id)")
 	meetingServiceUpdateItxPastMeetingParticipantFlags.Var(meetingServiceUpdateItxPastMeetingParticipantVersionFlag, "version", "")
 	meetingServiceUpdateItxPastMeetingParticipantFlags.Var(meetingServiceUpdateItxPastMeetingParticipantBearerTokenFlag, "bearer-token", "")
+	meetingServiceUpdateItxPastMeetingParticipantFlags.Var(meetingServiceUpdateItxPastMeetingParticipantIfMatchFlag, "if-match", "")
 	meetingServiceDeleteItxPastMeetingParticipantFlags.Var(meetingServiceDeleteItxPastMeetingParticipantPastMeetingIDFlag, "past-meeting-id", "Past meeting ID (meeting_id-occurrence_id format)")
 	meetingServiceDeleteItxPastMeetingParticipantFlags.Var(meetingServiceDeleteItxPastMeetingParticipantParticipantIDFlag, "participant-id", "Participant ID (invitee_id or attendee_id)")
 	meetingServiceDeleteItxPastMeetingParticipantFlags.Var(meetingServiceDeleteItxPastMeetingParticipantVersionFlag, "version", "")
@@ -552,6 +564,7 @@ func ParseEndpoint(
 	meetingServiceUpdateItxPastMeetingSummaryFlags.Usage = meetingServiceUpdateItxPastMeetingSummaryUsage
 	meetingServiceGetItxPastMeetingChatFlags.Usage = meetingServiceGetItxPastMeetingChatUsage
 	meetingServiceCreateItxPastMeetingParticipantFlags.Usage = meetingServiceCreateItxPastMeetingParticipantUsage
+	meetingServiceGetItxPastMeetingParticipantFlags.Usage = meetingServiceGetItxPastMeetingParticipantUsage
 	meetingServiceUpdateItxPastMeetingParticipantFlags.Usage = meetingServiceUpdateItxPastMeetingParticipantUsage
 	meetingServiceDeleteItxPastMeetingParticipantFlags.Usage = meetingServiceDeleteItxPastMeetingParticipantUsage
 	meetingServiceGetItxMeetingAttachmentsFlags.Usage = meetingServiceGetItxMeetingAttachmentsUsage
@@ -691,6 +704,9 @@ func ParseEndpoint(
 
 			case "create-itx-past-meeting-participant":
 				epf = meetingServiceCreateItxPastMeetingParticipantFlags
+
+			case "get-itx-past-meeting-participant":
+				epf = meetingServiceGetItxPastMeetingParticipantFlags
 
 			case "update-itx-past-meeting-participant":
 				epf = meetingServiceUpdateItxPastMeetingParticipantFlags
@@ -864,9 +880,12 @@ func ParseEndpoint(
 			case "create-itx-past-meeting-participant":
 				endpoint = c.CreateItxPastMeetingParticipant()
 				data, err = meetingservicec.BuildCreateItxPastMeetingParticipantPayload(meetingServiceCreateItxPastMeetingParticipantBodyFlag.value, meetingServiceCreateItxPastMeetingParticipantPastMeetingIDFlag.value, meetingServiceCreateItxPastMeetingParticipantVersionFlag.value, meetingServiceCreateItxPastMeetingParticipantBearerTokenFlag.value)
+			case "get-itx-past-meeting-participant":
+				endpoint = c.GetItxPastMeetingParticipant()
+				data, err = meetingservicec.BuildGetItxPastMeetingParticipantPayload(meetingServiceGetItxPastMeetingParticipantPastMeetingIDFlag.value, meetingServiceGetItxPastMeetingParticipantParticipantIDFlag.value, meetingServiceGetItxPastMeetingParticipantVersionFlag.value, meetingServiceGetItxPastMeetingParticipantBearerTokenFlag.value)
 			case "update-itx-past-meeting-participant":
 				endpoint = c.UpdateItxPastMeetingParticipant()
-				data, err = meetingservicec.BuildUpdateItxPastMeetingParticipantPayload(meetingServiceUpdateItxPastMeetingParticipantBodyFlag.value, meetingServiceUpdateItxPastMeetingParticipantPastMeetingIDFlag.value, meetingServiceUpdateItxPastMeetingParticipantParticipantIDFlag.value, meetingServiceUpdateItxPastMeetingParticipantVersionFlag.value, meetingServiceUpdateItxPastMeetingParticipantBearerTokenFlag.value)
+				data, err = meetingservicec.BuildUpdateItxPastMeetingParticipantPayload(meetingServiceUpdateItxPastMeetingParticipantBodyFlag.value, meetingServiceUpdateItxPastMeetingParticipantPastMeetingIDFlag.value, meetingServiceUpdateItxPastMeetingParticipantParticipantIDFlag.value, meetingServiceUpdateItxPastMeetingParticipantVersionFlag.value, meetingServiceUpdateItxPastMeetingParticipantBearerTokenFlag.value, meetingServiceUpdateItxPastMeetingParticipantIfMatchFlag.value)
 			case "delete-itx-past-meeting-participant":
 				endpoint = c.DeleteItxPastMeetingParticipant()
 				data, err = meetingservicec.BuildDeleteItxPastMeetingParticipantPayload(meetingServiceDeleteItxPastMeetingParticipantPastMeetingIDFlag.value, meetingServiceDeleteItxPastMeetingParticipantParticipantIDFlag.value, meetingServiceDeleteItxPastMeetingParticipantVersionFlag.value, meetingServiceDeleteItxPastMeetingParticipantBearerTokenFlag.value)
@@ -955,7 +974,8 @@ func meetingServiceUsage() {
 	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting-summary: Update a past meeting summary through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.`)
 	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-chat: Get the chat saved with a past meeting's recording, parsed into messages. The response carries no provider link and no password. limit and offset apply to the messages of each session.`)
 	fmt.Fprintln(os.Stderr, `    create-itx-past-meeting-participant: Create a past meeting participant through ITX API proxy - routes to invitee and/or attendee endpoints based on flags`)
-	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting-participant: Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed`)
+	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-participant: Get a past meeting participant through ITX API proxy - the merged view of its invitee and attendee records. The ETag response header carries the revisions of those records, combined, for use as If-Match on update`)
+	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting-participant: Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed. An optional If-Match header (the ETag from a GET of the participant) makes the update fail with 412 if a record it changes was modified since it was read.`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting-participant: Delete a past meeting participant through ITX API proxy - deletes invitee and/or attendee records as needed`)
 	fmt.Fprintln(os.Stderr, `    get-itx-meeting-attachments: List the attachments of a meeting through ITX API proxy. With occurrence_id, returns the attachments that apply to that occurrence: the ones scoped to it plus the ones that apply to all occurrences`)
 	fmt.Fprintln(os.Stderr, `    create-itx-meeting-attachment: Create a meeting attachment through ITX API proxy`)
@@ -1696,10 +1716,9 @@ func meetingServiceCreateItxPastMeetingParticipantUsage() {
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service create-itx-past-meeting-participant --body '{\n      \"avatar_url\": \"https://avatars.example.com/jdoe.jpg\",\n      \"committee_id\": \"0366786f-4769-4d7e-a09f-a614057e5b14\",\n      \"committee_role\": \"Developer Seat\",\n      \"committee_voting_status\": \"Voting Rep\",\n      \"email\": \"john.doe@example.com\",\n      \"first_name\": \"John\",\n      \"is_ai_reconciled\": false,\n      \"is_attended\": true,\n      \"is_auto_matched\": false,\n      \"is_invited\": true,\n      \"is_unknown\": false,\n      \"is_verified\": false,\n      \"job_title\": \"Software Engineer\",\n      \"last_name\": \"Doe\",\n      \"lf_user_id\": \"003P000001cRZVVI9A\",\n      \"mapped_invitee_name\": \"John Doe\",\n      \"org_is_member\": false,\n      \"org_is_project_member\": true,\n      \"org_name\": \"Google\",\n      \"sessions\": [\n         {\n            \"join_time\": \"2021-06-27T05:30:37Z\",\n            \"leave_reason\": \"Aut ipsa.\",\n            \"leave_time\": \"2021-06-27T05:59:12Z\",\n            \"participant_uuid\": \"Possimus magnam vel.\"\n         },\n         {\n            \"join_time\": \"2021-06-27T05:30:37Z\",\n            \"leave_reason\": \"Aut ipsa.\",\n            \"leave_time\": \"2021-06-27T05:59:12Z\",\n            \"participant_uuid\": \"Possimus magnam vel.\"\n         },\n         {\n            \"join_time\": \"2021-06-27T05:30:37Z\",\n            \"leave_reason\": \"Aut ipsa.\",\n            \"leave_time\": \"2021-06-27T05:59:12Z\",\n            \"participant_uuid\": \"Possimus magnam vel.\"\n         }\n      ],\n      \"username\": \"jdoe\",\n      \"zoom_user_name\": \"John D. (Zoom)\"\n   }' --past-meeting-id \"12343245463-1630560600000\" --version \"1\" --bearer-token \"eyJhbGci...\"")
 }
 
-func meetingServiceUpdateItxPastMeetingParticipantUsage() {
+func meetingServiceGetItxPastMeetingParticipantUsage() {
 	// Header with flags
-	fmt.Fprintf(os.Stderr, "%s [flags] meeting-service update-itx-past-meeting-participant", os.Args[0])
-	fmt.Fprint(os.Stderr, " -body JSON")
+	fmt.Fprintf(os.Stderr, "%s [flags] meeting-service get-itx-past-meeting-participant", os.Args[0])
 	fmt.Fprint(os.Stderr, " -past-meeting-id STRING")
 	fmt.Fprint(os.Stderr, " -participant-id STRING")
 	fmt.Fprint(os.Stderr, " -version STRING")
@@ -1708,10 +1727,9 @@ func meetingServiceUpdateItxPastMeetingParticipantUsage() {
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed`)
+	fmt.Fprintln(os.Stderr, `Get a past meeting participant through ITX API proxy - the merged view of its invitee and attendee records. The ETag response header carries the revisions of those records, combined, for use as If-Match on update`)
 
 	// Flags list
-	fmt.Fprintln(os.Stderr, `    -body JSON: `)
 	fmt.Fprintln(os.Stderr, `    -past-meeting-id STRING: Past meeting ID (meeting_id-occurrence_id format)`)
 	fmt.Fprintln(os.Stderr, `    -participant-id STRING: Participant ID (invitee_id or attendee_id)`)
 	fmt.Fprintln(os.Stderr, `    -version STRING: `)
@@ -1719,7 +1737,35 @@ func meetingServiceUpdateItxPastMeetingParticipantUsage() {
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-past-meeting-participant --body '{\n      \"attendee_id\": \"att_xyz789\",\n      \"committee_role\": \"Lead Developer\",\n      \"committee_voting_status\": \"Alt Voting Rep\",\n      \"email\": \"john.doe@example.com\",\n      \"first_name\": \"John\",\n      \"invitee_id\": \"inv_abc123\",\n      \"is_ai_reconciled\": true,\n      \"is_attended\": true,\n      \"is_auto_matched\": false,\n      \"is_invited\": true,\n      \"is_unknown\": true,\n      \"is_verified\": false,\n      \"job_title\": \"Senior Software Engineer\",\n      \"last_name\": \"Doe\",\n      \"lf_user_id\": \"abc123\",\n      \"mapped_invitee_name\": \"John Doe\",\n      \"org_name\": \"Microsoft\",\n      \"username\": \"johndoe\",\n      \"zoom_user_name\": \"John D. (Zoom)\"\n   }' --past-meeting-id \"12343245463-1630560600000\" --participant-id \"ea1e8536-a985-4cf5-b981-a170927a1d11\" --version \"1\" --bearer-token \"eyJhbGci...\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service get-itx-past-meeting-participant --past-meeting-id \"12343245463-1630560600000\" --participant-id \"ea1e8536-a985-4cf5-b981-a170927a1d11\" --version \"1\" --bearer-token \"eyJhbGci...\"")
+}
+
+func meetingServiceUpdateItxPastMeetingParticipantUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] meeting-service update-itx-past-meeting-participant", os.Args[0])
+	fmt.Fprint(os.Stderr, " -body JSON")
+	fmt.Fprint(os.Stderr, " -past-meeting-id STRING")
+	fmt.Fprint(os.Stderr, " -participant-id STRING")
+	fmt.Fprint(os.Stderr, " -version STRING")
+	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprint(os.Stderr, " -if-match STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed. An optional If-Match header (the ETag from a GET of the participant) makes the update fail with 412 if a record it changes was modified since it was read.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -body JSON: `)
+	fmt.Fprintln(os.Stderr, `    -past-meeting-id STRING: Past meeting ID (meeting_id-occurrence_id format)`)
+	fmt.Fprintln(os.Stderr, `    -participant-id STRING: Participant ID (invitee_id or attendee_id)`)
+	fmt.Fprintln(os.Stderr, `    -version STRING: `)
+	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+	fmt.Fprintln(os.Stderr, `    -if-match STRING: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-past-meeting-participant --body '{\n      \"attendee_id\": \"att_xyz789\",\n      \"committee_role\": \"Lead Developer\",\n      \"committee_voting_status\": \"Alt Voting Rep\",\n      \"email\": \"john.doe@example.com\",\n      \"first_name\": \"John\",\n      \"invitee_id\": \"inv_abc123\",\n      \"is_ai_reconciled\": true,\n      \"is_attended\": true,\n      \"is_auto_matched\": false,\n      \"is_invited\": true,\n      \"is_unknown\": true,\n      \"is_verified\": false,\n      \"job_title\": \"Senior Software Engineer\",\n      \"last_name\": \"Doe\",\n      \"lf_user_id\": \"abc123\",\n      \"mapped_invitee_name\": \"John Doe\",\n      \"org_name\": \"Microsoft\",\n      \"username\": \"johndoe\",\n      \"zoom_user_name\": \"John D. (Zoom)\"\n   }' --past-meeting-id \"12343245463-1630560600000\" --participant-id \"ea1e8536-a985-4cf5-b981-a170927a1d11\" --version \"1\" --bearer-token \"eyJhbGci...\" --if-match \"123\"")
 }
 
 func meetingServiceDeleteItxPastMeetingParticipantUsage() {

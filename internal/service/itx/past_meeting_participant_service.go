@@ -79,6 +79,10 @@ type ParticipantResponse struct {
 	CreatedBy  *itx.User
 	ModifiedAt string
 	ModifiedBy *itx.User
+
+	// ETag is the participant ETag of a GET: the revisions of the invitee and attendee records combined (see
+	// formatParticipantETag). It is transport metadata, empty on every other operation and when ITX sent none.
+	ETag string
 }
 
 // CreateParticipant creates a participant by routing to invitee and/or attendee endpoints
@@ -134,12 +138,131 @@ func (s *PastMeetingParticipantService) CreateParticipant(
 	return mergeParticipantResponses(pastMeetingID, inviteeResp, attendeeResp, isInvited, isAttended), nil
 }
 
+// participantRecord is where a participant's invitee or attendee stands in a request: the record ID it resolves
+// to and whether the record exists in the past meeting.
+type participantRecord struct {
+	id     string
+	exists bool
+}
+
+// resolveInvitee resolves the invitee record of a participant: the ID given in the request, which
+// UpdateParticipant has already checked belongs to the past meeting, or else the one the participant ID maps to.
+func (s *PastMeetingParticipantService) resolveInvitee(ctx context.Context, children *pastMeetingChildren, pastMeetingID, participantID, inviteeID string) (participantRecord, error) {
+	if inviteeID != "" {
+		return participantRecord{id: inviteeID, exists: true}, nil
+	}
+	actualInviteeID, exists, err := s.checkInviteeExists(ctx, participantID)
+	if err != nil {
+		return participantRecord{}, err
+	}
+	if exists && !children.hasInvitee(actualInviteeID) {
+		// The mapping is global; an invitee of another past meeting is not an invitee of this one.
+		slog.DebugContext(ctx, "mapped invitee does not belong to the past meeting; treating as absent",
+			"participant_id", participantID,
+			"invitee_id", actualInviteeID,
+			"past_meeting_id", pastMeetingID)
+		exists = false
+	}
+	return participantRecord{id: actualInviteeID, exists: exists}, nil
+}
+
+// resolveAttendee is resolveInvitee for the attendee record.
+func (s *PastMeetingParticipantService) resolveAttendee(ctx context.Context, children *pastMeetingChildren, pastMeetingID, participantID, attendeeID string) (participantRecord, error) {
+	if attendeeID != "" {
+		return participantRecord{id: attendeeID, exists: true}, nil
+	}
+	actualAttendeeID, exists, err := s.checkAttendeeExists(ctx, participantID)
+	if err != nil {
+		return participantRecord{}, err
+	}
+	if exists && !children.hasAttendee(actualAttendeeID) {
+		// The mapping is global; an attendee of another past meeting is not an attendee of this one.
+		slog.DebugContext(ctx, "mapped attendee does not belong to the past meeting; treating as absent",
+			"participant_id", participantID,
+			"attendee_id", actualAttendeeID,
+			"past_meeting_id", pastMeetingID)
+		exists = false
+	}
+	return participantRecord{id: actualAttendeeID, exists: exists}, nil
+}
+
+// GetParticipant returns a participant, the merged view of its invitee and attendee records, with the participant
+// ETag for use as If-Match on update.
+func (s *PastMeetingParticipantService) GetParticipant(ctx context.Context, pastMeetingID, participantID string) (*ParticipantResponse, error) {
+	children, err := s.fetchPastMeetingChildren(ctx, pastMeetingID)
+	if err != nil {
+		return nil, err
+	}
+
+	invitee, err := s.resolveInvitee(ctx, children, pastMeetingID, participantID, "")
+	if err != nil {
+		return nil, err
+	}
+	attendee, err := s.resolveAttendee(ctx, children, pastMeetingID, participantID, "")
+	if err != nil {
+		return nil, err
+	}
+	// A participant ID that is itself the ID of one of the past meeting's records needs no mapping.
+	if !invitee.exists && children.hasInvitee(participantID) {
+		invitee = participantRecord{id: participantID, exists: true}
+	}
+	if !attendee.exists && children.hasAttendee(participantID) {
+		attendee = participantRecord{id: participantID, exists: true}
+	}
+
+	var inviteeResp *itx.InviteeResponse
+	if invitee.exists {
+		inviteeResp, err = s.participantClient.GetInvitee(ctx, pastMeetingID, invitee.id)
+		if err != nil {
+			if domain.GetErrorType(err) != domain.ErrorTypeNotFound {
+				return nil, fmt.Errorf("failed to get invitee: %w", err)
+			}
+			// Deleted since the past meeting's records were listed.
+			inviteeResp = nil
+		}
+	}
+	var attendeeResp *itx.AttendeeResponse
+	if attendee.exists {
+		attendeeResp, err = s.participantClient.GetAttendee(ctx, pastMeetingID, attendee.id)
+		if err != nil {
+			if domain.GetErrorType(err) != domain.ErrorTypeNotFound {
+				return nil, fmt.Errorf("failed to get attendee: %w", err)
+			}
+			attendeeResp = nil
+		}
+	}
+	if inviteeResp == nil && attendeeResp == nil {
+		return nil, domain.NewNotFoundError("participant not found in past meeting")
+	}
+
+	resp := mergeParticipantResponses(pastMeetingID, inviteeResp, attendeeResp, inviteeResp != nil, attendeeResp != nil)
+	var inviteeETag, attendeeETag string
+	if inviteeResp != nil {
+		inviteeETag = inviteeResp.ETag
+	}
+	if attendeeResp != nil {
+		attendeeETag = attendeeResp.ETag
+	}
+	resp.ETag = formatParticipantETag(inviteeETag, inviteeResp != nil, attendeeETag, attendeeResp != nil)
+	return resp, nil
+}
+
+// UpdateParticipant updates a participant by routing to its invitee and/or attendee records.
+//
+// A non-empty p.IfMatch, the participant ETag of a GET, makes the update conditional: each record the update
+// changes is only written if it is still at the revision the ETag names, and a stale one is a precondition
+// failure. A record the update creates or deletes takes no precondition.
 func (s *PastMeetingParticipantService) UpdateParticipant(
 	ctx context.Context,
 	p *models.UpdatePastMeetingParticipant,
 	inviteeReq *itx.UpdateInviteeRequest,
 	attendeeReq *itx.UpdateAttendeeRequest,
 ) (*ParticipantResponse, error) {
+	ifMatch, err := parseParticipantIfMatch(p.IfMatch)
+	if err != nil {
+		return nil, err
+	}
+
 	// Resolve the requesting user once and pass it through both operation paths (and
 	// any create-fallback within them). Each ResolveProfile call is a NATS request
 	// with a 2s timeout, so calling it independently in updateInvitee, updateAttendee,
@@ -174,72 +297,112 @@ func (s *PastMeetingParticipantService) UpdateParticipant(
 		return nil, domain.NewNotFoundError("attendee not found in past meeting")
 	}
 
+	// Resolve the records once, so the precondition below and the operations act on the same ones.
+	var invitee, attendee participantRecord
+	if p.IsInvited != nil {
+		invitee, err = s.resolveInvitee(ctx, children, p.PastMeetingID, p.ParticipantID, p.InviteeID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to update invitee: %w", err)
+		}
+	}
+	if p.IsAttended != nil || attendeeReq != nil {
+		attendee, err = s.resolveAttendee(ctx, children, p.PastMeetingID, p.ParticipantID, p.AttendeeID)
+		if err != nil {
+			return nil, fmt.Errorf("failed to update attendee: %w", err)
+		}
+	}
+
+	// When the update changes both records, check both revisions before the first write. The writes are separate
+	// conditional writes to two ITX records and cannot be made atomic, so without this a stale attendee would only
+	// be found after the invitee had already been changed.
+	updatesInvitee := p.IsInvited != nil && *p.IsInvited && invitee.exists && inviteeReq != nil
+	updatesAttendee := (p.IsAttended == nil || *p.IsAttended) && attendee.exists && attendeeReq != nil
+	if ifMatch.present && updatesInvitee && updatesAttendee {
+		if err := s.checkParticipantRevisions(ctx, p.PastMeetingID, invitee.id, attendee.id, ifMatch); err != nil {
+			return nil, err
+		}
+	}
+
 	// Surface a failed ITX save as an error instead of silently returning a
 	// successful response that doesn't reflect what was actually persisted.
 	// Abort before the attendee operation if the invitee operation already
 	// failed, mirroring CreateParticipant's sequential-abort pattern - running
 	// the attendee write anyway would persist partial state and encourage a
 	// retry of an already-applied write.
-	inviteeResp, inviteeExists, inviteeErr := s.handleInviteeOperation(ctx, children, p.PastMeetingID, p.ParticipantID, p.InviteeID, p.IsInvited, inviteeReq, updater)
+	inviteeResp, inviteeExists, inviteeErr := s.handleInviteeOperation(ctx, p.PastMeetingID, p.ParticipantID, invitee, p.IsInvited, inviteeReq, updater, ifMatch)
 	if inviteeErr != nil {
 		return nil, fmt.Errorf("failed to update invitee: %w", inviteeErr)
 	}
 
-	attendeeResp, attendeeExists, attendeeErr := s.handleAttendeeOperation(ctx, children, p.PastMeetingID, p.ParticipantID, p.AttendeeID, p.IsAttended, attendeeReq, updater)
+	attendeeResp, attendeeExists, attendeeErr := s.handleAttendeeOperation(ctx, p.PastMeetingID, p.ParticipantID, attendee, p.IsAttended, attendeeReq, updater, ifMatch)
 	if attendeeErr != nil {
+		if updatesInvitee && domain.GetErrorType(attendeeErr) == domain.ErrorTypePreconditionFailed {
+			slog.WarnContext(ctx, "partial update: invitee was updated but the attendee changed since it was read",
+				"participant_id", p.ParticipantID,
+				"past_meeting_id", p.PastMeetingID)
+		}
 		return nil, fmt.Errorf("failed to update attendee: %w", attendeeErr)
 	}
 
 	return mergeParticipantResponses(p.PastMeetingID, inviteeResp, attendeeResp, inviteeExists, attendeeExists), nil
 }
 
+// checkParticipantRevisions fails with a precondition failure when the invitee or the attendee is no longer at the
+// revision the If-Match names. A record whose ETag ITX did not return is not checked.
+func (s *PastMeetingParticipantService) checkParticipantRevisions(ctx context.Context, pastMeetingID, inviteeID, attendeeID string, ifMatch participantIfMatch) error {
+	wantInvitee, err := ifMatch.inviteeRevision()
+	if err != nil {
+		return err
+	}
+	wantAttendee, err := ifMatch.attendeeRevision()
+	if err != nil {
+		return err
+	}
+
+	invitee, err := s.participantClient.GetInvitee(ctx, pastMeetingID, inviteeID)
+	if err != nil {
+		return fmt.Errorf("failed to check invitee revision: %w", err)
+	}
+	attendee, err := s.participantClient.GetAttendee(ctx, pastMeetingID, attendeeID)
+	if err != nil {
+		return fmt.Errorf("failed to check attendee revision: %w", err)
+	}
+	if current := trimETag(invitee.ETag); current != "" && current != wantInvitee {
+		return domain.NewPreconditionFailedError("the participant changed since it was read: its invitee changed")
+	}
+	if current := trimETag(attendee.ETag); current != "" && current != wantAttendee {
+		return domain.NewPreconditionFailedError("the participant changed since it was read: its attendee changed")
+	}
+	return nil
+}
+
 func (s *PastMeetingParticipantService) handleInviteeOperation(
 	ctx context.Context,
-	children *pastMeetingChildren,
-	pastMeetingID, participantID, inviteeID string,
+	pastMeetingID, participantID string,
+	invitee participantRecord,
 	isInvited *bool,
 	inviteeReq *itx.UpdateInviteeRequest,
 	updater *itx.User,
+	ifMatch participantIfMatch,
 ) (*itx.InviteeResponse, bool, error) {
 	if isInvited == nil {
 		return nil, false, nil
 	}
 
-	var actualInviteeID string
-	var inviteeExists bool
-
-	if inviteeID != "" {
-		// UpdateParticipant has already checked that inviteeID belongs to the
-		// past meeting.
-		actualInviteeID = inviteeID
-		inviteeExists = true
-	} else {
-		var err error
-		actualInviteeID, inviteeExists, err = s.checkInviteeExists(ctx, participantID)
-		if err != nil {
-			return nil, false, err
-		}
-		if inviteeExists && !children.hasInvitee(actualInviteeID) {
-			// The mapping is global; an invitee of another past meeting is not
-			// an invitee of this one.
-			slog.DebugContext(ctx, "mapped invitee does not belong to the past meeting; treating as absent",
-				"participant_id", participantID,
-				"invitee_id", actualInviteeID,
-				"past_meeting_id", pastMeetingID)
-			inviteeExists = false
-		}
-	}
-
 	if !*isInvited {
-		if inviteeExists && actualInviteeID != "" {
-			if err := s.deleteInvitee(ctx, pastMeetingID, actualInviteeID, participantID); err != nil {
+		if invitee.exists && invitee.id != "" {
+			if err := s.deleteInvitee(ctx, pastMeetingID, invitee.id, participantID); err != nil {
 				return nil, false, err
 			}
 		}
 		return nil, false, nil
 	}
 
-	if !inviteeExists && inviteeReq != nil {
+	if !invitee.exists && inviteeReq != nil {
+		if ifMatch.present && ifMatch.hasInvitee {
+			// The ETag was read when the participant had an invitee, which is gone now.
+			return nil, false, domain.NewPreconditionFailedError("the participant changed since it was read: its invitee was removed")
+		}
 		resp, err := s.createInviteeFromUpdate(ctx, pastMeetingID, inviteeReq, updater)
 		if err != nil {
 			return nil, false, err
@@ -247,24 +410,30 @@ func (s *PastMeetingParticipantService) handleInviteeOperation(
 		return resp, true, nil
 	}
 
-	if inviteeExists && inviteeReq != nil && actualInviteeID != "" {
-		resp, err := s.updateInvitee(ctx, pastMeetingID, actualInviteeID, participantID, inviteeReq, updater)
+	if invitee.exists && inviteeReq != nil && invitee.id != "" {
+		revision, err := ifMatch.inviteeRevision()
+		if err != nil {
+			return nil, false, err
+		}
+		inviteeReq.IfMatch = revision
+		resp, err := s.updateInvitee(ctx, pastMeetingID, invitee.id, participantID, inviteeReq, updater)
 		if err != nil {
 			return nil, false, err
 		}
 		return resp, true, nil
 	}
 
-	return nil, inviteeExists, nil
+	return nil, invitee.exists, nil
 }
 
 func (s *PastMeetingParticipantService) handleAttendeeOperation(
 	ctx context.Context,
-	children *pastMeetingChildren,
-	pastMeetingID, participantID, attendeeID string,
+	pastMeetingID, participantID string,
+	attendee participantRecord,
 	isAttended *bool,
 	attendeeReq *itx.UpdateAttendeeRequest,
 	updater *itx.User,
+	ifMatch participantIfMatch,
 ) (*itx.AttendeeResponse, bool, error) {
 	// A nil isAttended with a non-nil attendeeReq is a reconciliation-only update
 	// (e.g. is_ai_reconciled/zoom_user_name) that carries no attendance status
@@ -273,34 +442,9 @@ func (s *PastMeetingParticipantService) handleAttendeeOperation(
 		return nil, false, nil
 	}
 
-	var actualAttendeeID string
-	var attendeeExists bool
-
-	if attendeeID != "" {
-		// UpdateParticipant has already checked that attendeeID belongs to the
-		// past meeting.
-		actualAttendeeID = attendeeID
-		attendeeExists = true
-	} else {
-		var err error
-		actualAttendeeID, attendeeExists, err = s.checkAttendeeExists(ctx, participantID)
-		if err != nil {
-			return nil, false, err
-		}
-		if attendeeExists && !children.hasAttendee(actualAttendeeID) {
-			// The mapping is global; an attendee of another past meeting is not
-			// an attendee of this one.
-			slog.DebugContext(ctx, "mapped attendee does not belong to the past meeting; treating as absent",
-				"participant_id", participantID,
-				"attendee_id", actualAttendeeID,
-				"past_meeting_id", pastMeetingID)
-			attendeeExists = false
-		}
-	}
-
 	if isAttended != nil && !*isAttended {
-		if attendeeExists && actualAttendeeID != "" {
-			if err := s.deleteAttendee(ctx, pastMeetingID, actualAttendeeID, participantID); err != nil {
+		if attendee.exists && attendee.id != "" {
+			if err := s.deleteAttendee(ctx, pastMeetingID, attendee.id, participantID); err != nil {
 				return nil, false, err
 			}
 		}
@@ -310,7 +454,11 @@ func (s *PastMeetingParticipantService) handleAttendeeOperation(
 	// Only create a new attendee record when the caller explicitly marked
 	// attendance. A reconciliation-only update (isAttended == nil) against a
 	// participant with no attendee record has nothing to reconcile yet.
-	if !attendeeExists && attendeeReq != nil && isAttended != nil && *isAttended {
+	if !attendee.exists && attendeeReq != nil && isAttended != nil && *isAttended {
+		if ifMatch.present && ifMatch.hasAttendee {
+			// The ETag was read when the participant had an attendee, which is gone now.
+			return nil, false, domain.NewPreconditionFailedError("the participant changed since it was read: its attendee was removed")
+		}
 		resp, err := s.createAttendeeFromUpdate(ctx, pastMeetingID, attendeeReq, updater)
 		if err != nil {
 			return nil, false, err
@@ -318,15 +466,20 @@ func (s *PastMeetingParticipantService) handleAttendeeOperation(
 		return resp, true, nil
 	}
 
-	if attendeeExists && attendeeReq != nil && actualAttendeeID != "" {
-		resp, err := s.updateAttendee(ctx, pastMeetingID, actualAttendeeID, participantID, attendeeReq, updater)
+	if attendee.exists && attendeeReq != nil && attendee.id != "" {
+		revision, err := ifMatch.attendeeRevision()
+		if err != nil {
+			return nil, false, err
+		}
+		attendeeReq.IfMatch = revision
+		resp, err := s.updateAttendee(ctx, pastMeetingID, attendee.id, participantID, attendeeReq, updater)
 		if err != nil {
 			return nil, false, err
 		}
 		return resp, true, nil
 	}
 
-	return nil, attendeeExists, nil
+	return nil, attendee.exists, nil
 }
 
 // checkInviteeExists checks if invitee exists by attempting ID mapping.

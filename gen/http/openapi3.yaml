@@ -5165,11 +5165,168 @@ paths:
                                 message: The service is unavailable.
             security:
                 - jwt_header_Authorization: []
+        get:
+            tags:
+                - Meeting Service
+            summary: get-itx-past-meeting-participant Meeting Service
+            description: Get a past meeting participant through ITX API proxy - the merged view of its invitee and attendee records. The ETag response header carries the revisions of those records, combined, for use as If-Match on update
+            operationId: Meeting Service#get-itx-past-meeting-participant
+            parameters:
+                - name: v
+                  in: query
+                  description: Version of the API
+                  allowEmptyValue: true
+                  schema:
+                    type: string
+                    description: Version of the API
+                    example: "1"
+                    enum:
+                        - "1"
+                  example: "1"
+                - name: past_meeting_id
+                  in: path
+                  description: Past meeting ID (meeting_id-occurrence_id format)
+                  required: true
+                  schema:
+                    type: string
+                    description: Past meeting ID (meeting_id-occurrence_id format)
+                    example: 12343245463-1630560600000
+                  example: 12343245463-1630560600000
+                - name: participant_id
+                  in: path
+                  description: Participant ID (invitee_id or attendee_id)
+                  required: true
+                  schema:
+                    type: string
+                    description: Participant ID (invitee_id or attendee_id)
+                    example: ea1e8536-a985-4cf5-b981-a170927a1d11
+                  example: ea1e8536-a985-4cf5-b981-a170927a1d11
+            responses:
+                "200":
+                    description: OK response.
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            schema:
+                                type: string
+                                description: ETag header value
+                                example: "123"
+                            example: "123"
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ITXPastMeetingParticipant'
+                            example:
+                                attendee_id: fb2f9647-b096-5dg6-c092-b281938b2e22
+                                avatar_url: https://avatars.example.com/jdoe.jpg
+                                average_attendance: 85
+                                committee_id: 5925a06f-86c0-466c-b93f-2123cbf13e1e
+                                committee_role: Developer Seat
+                                committee_voting_status: Voting Rep
+                                created_at: "2021-06-27T05:30:00Z"
+                                created_by:
+                                    email: john.doe@example.com
+                                    name: John Doe
+                                    profile_picture: https://example.com/avatar.jpg
+                                    username: jdoe
+                                email: john.doe@example.com
+                                first_name: John
+                                id: ea1e8536-a985-4cf5-b981-a170927a1d11
+                                invitee_id: ea1e8536-a985-4cf5-b981-a170927a1d11
+                                is_ai_reconciled: false
+                                is_attended: true
+                                is_auto_matched: true
+                                is_committee_member: true
+                                is_invited: true
+                                is_unknown: false
+                                is_verified: true
+                                job_title: Software Engineer
+                                last_name: Doe
+                                lf_user_id: 003P000001cRZVVI9A
+                                mapped_invitee_name: John Doe
+                                meeting_id: "99549310079"
+                                modified_at: "2021-06-27T05:35:00Z"
+                                modified_by:
+                                    email: john.doe@example.com
+                                    name: John Doe
+                                    profile_picture: https://example.com/avatar.jpg
+                                    username: jdoe
+                                org_is_member: true
+                                org_is_project_member: true
+                                org_name: Google
+                                past_meeting_id: 99549310079-1747067400000
+                                sessions:
+                                    - join_time: "2021-06-27T05:30:37Z"
+                                      leave_reason: Aut ipsa.
+                                      leave_time: "2021-06-27T05:59:12Z"
+                                      participant_uuid: Possimus magnam vel.
+                                    - join_time: "2021-06-27T05:30:37Z"
+                                      leave_reason: Aut ipsa.
+                                      leave_time: "2021-06-27T05:59:12Z"
+                                      participant_uuid: Possimus magnam vel.
+                                username: jdoe
+                                zoom_user_name: John Doe
+                "400":
+                    description: 'BadRequest: Invalid request'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BadRequestError'
+                            example:
+                                code: "400"
+                                message: The request was invalid.
+                "401":
+                    description: 'Unauthorized: Unauthorized'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UnauthorizedError'
+                            example:
+                                code: "401"
+                                message: Unauthorized request.
+                "403":
+                    description: 'Forbidden: Forbidden'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ForbiddenError'
+                            example:
+                                code: "403"
+                                message: Access forbidden.
+                "404":
+                    description: 'NotFound: Participant not found'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/NotFoundError'
+                            example:
+                                code: "404"
+                                message: The resource was not found.
+                "500":
+                    description: 'InternalServerError: Internal server error'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/InternalServerError'
+                            example:
+                                code: "500"
+                                message: An internal server error occurred.
+                "503":
+                    description: 'ServiceUnavailable: Service unavailable'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ServiceUnavailableError'
+                            example:
+                                code: "503"
+                                message: The service is unavailable.
+            security:
+                - jwt_header_Authorization: []
         put:
             tags:
                 - Meeting Service
             summary: update-itx-past-meeting-participant Meeting Service
-            description: Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed
+            description: Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed. An optional If-Match header (the ETag from a GET of the participant) makes the update fail with 412 if a record it changes was modified since it was read.
             operationId: Meeting Service#update-itx-past-meeting-participant
             parameters:
                 - name: v
@@ -5201,6 +5358,14 @@ paths:
                     description: Participant ID (invitee_id or attendee_id)
                     example: ea1e8536-a985-4cf5-b981-a170927a1d11
                   example: ea1e8536-a985-4cf5-b981-a170927a1d11
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  schema:
+                    type: string
+                    description: If-Match header value for conditional requests
+                    example: "123"
+                  example: "123"
             requestBody:
                 description: Request body for update-itx-past-meeting-participant.
                 required: true
@@ -5321,6 +5486,15 @@ paths:
                             example:
                                 code: "404"
                                 message: The resource was not found.
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the participant changed since it was read'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PreconditionFailedError'
+                            example:
+                                code: "412"
+                                message: The resource has been modified since it was read; fetch it again and retry.
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:

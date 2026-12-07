@@ -12,6 +12,7 @@ type Committee struct {
 }
 
 type UpdatePastMeetingParticipant struct {
+	IfMatch       string // If-Match precondition of an update: the participant ETag from a GET (empty = unconditional)
 	PastMeetingID string
 	ParticipantID string
 	InviteeID     string
