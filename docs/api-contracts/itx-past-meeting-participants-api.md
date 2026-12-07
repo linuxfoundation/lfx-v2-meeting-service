@@ -194,6 +194,47 @@ Creates an attendee record when `is_attended: true`. Body includes a proxy-added
 
 ---
 
+## Get Past Meeting Participant
+
+### Proxy API Endpoint
+
+**Method**: `GET /itx/past_meetings/{past_meeting_id}/participants/{participant_id}?v=1`
+
+**Authorization**: Requires `viewer` permission on the past meeting
+
+**Request Headers**:
+
+```
+Authorization: Bearer <jwt_token>
+```
+
+**Path Parameters**:
+
+- `past_meeting_id` (string, required) - The past meeting ID
+- `participant_id` (string, required) - The participant ID (V2 participant ID). The ID of one of the past meeting's invitee or attendee records is also accepted when it has no participant mapping.
+
+**Response**: `200 OK`, with the same body as Create Past Meeting Participant, and an `ETag` header:
+
+```
+ETag: i7.a3
+```
+
+The `ETag` is the participant's revision, which is the revisions of its two ITX records put together: `i7.a3` for an invitee at revision 7 and an attendee at revision 3, `i7` for a participant with only an invitee, `a3` for one with only an attendee. Treat it as opaque and send it back unchanged as `If-Match` on an update. It identifies the stored records, not this representation, so it is not a cache validator and should not be used for conditional `GET`s. The header is absent when ITX returned no revision for a record the participant has, which is the case until ITX serves revisions.
+
+Returns `404 Not Found` if the participant has neither an invitee nor an attendee in `past_meeting_id`. A record that does not belong to `past_meeting_id` is treated as not existing.
+
+### ITX API Endpoints
+
+**Method (Get Past Meeting)**: `GET /v2/zoom/past_meetings/{past_meeting_id}`: used internally to load the invitee and attendee IDs of the past meeting; only the IDs are read.
+
+**Method (Get Invitee)**: `GET /v2/zoom/past-meetings/{past_meeting_id}/invitees/{invitee_id}`
+
+**Method (Get Attendee)**: `GET /v2/zoom/past-meetings/{past_meeting_id}/attendees/{attendee_id}`
+
+Each returns the record's revision as its `ETag`; the proxy combines the two.
+
+---
+
 ## Update Past Meeting Participant
 
 ### Proxy API Endpoint
@@ -207,12 +248,15 @@ Creates an attendee record when `is_attended: true`. Body includes a proxy-added
 ```
 Authorization: Bearer <jwt_token>
 Content-Type: application/json
+If-Match: i7.a3 (optional)
 ```
 
 **Path Parameters**:
 
 - `past_meeting_id` (string, required) - The past meeting ID
 - `participant_id` (string, required) - The participant ID (V2 participant ID)
+
+**`If-Match` (optional)**: the `ETag` from a `GET` of the participant. When sent, each record the update changes is written only if it is still at the revision the `ETag` names, and the update is rejected with `412 Precondition Failed` if it is not, or if a record the `ETag` names has been removed. When the update changes both records, both revisions are checked before the first write; the two writes still cannot be made atomic, so if the second fails after the first succeeded, the request fails and the first change stays. A value that is not a participant `ETag` (`*`, a weak value, an unknown part, a repeated part or a revision that is not a number) returns `400 Bad Request`. Without it, or with an empty value, the update is unconditional. Only records the update changes are checked: creating a record and deleting a record (`is_invited` or `is_attended` set to `false`) take no precondition. A successful update returns no `ETag`: read the participant again before updating it a second time.
 
 **Request Body**:
 
@@ -274,6 +318,8 @@ Content-Type: application/json
 
 Response body is identical to Create Past Meeting Participant response.
 
+**Error Responses** (in addition to the usual ones): `412 Precondition Failed` when `If-Match` is stale.
+
 ### ITX API Endpoints
 
 Updates invitee and/or attendee records through the ITX API based on the provided fields. `POST` (create) bodies include a proxy-added `created_by` field; `PUT` (update) bodies include a proxy-added `updated_by` field. See [Audit stamping](#audit-stamping).
@@ -282,15 +328,15 @@ Updates invitee and/or attendee records through the ITX API based on the provide
 
 **Method (Create Invitee)**: `POST /v2/zoom/past-meetings/{past_meeting_id}/invitees`
 
-**Method (Update Invitee)**: `PUT /v2/zoom/past-meetings/{past_meeting_id}/invitees/{invitee_id}`
+**Method (Update Invitee)**: `PUT /v2/zoom/past-meetings/{past_meeting_id}/invitees/{invitee_id}`, with `If-Match` set to the invitee's part of the participant `ETag` (`7` for `i7.a3`) when the proxy request sent one
 
 **Method (Delete Invitee)**: `DELETE /v2/zoom/past-meetings/{past_meeting_id}/invitees/{invitee_id}`
 
 **Method (Create Attendee)**: `POST /v2/zoom/past-meetings/{past_meeting_id}/attendees`
 
-**Method (Get Attendee)**: `GET /v2/zoom/past-meetings/{past_meeting_id}/attendees/{attendee_id}` — used internally by the proxy to refetch ground truth after a `204 No Content` update response; not exposed as its own proxy endpoint.
+**Method (Get Invitee)** and **Method (Get Attendee)**: `GET /v2/zoom/past-meetings/{past_meeting_id}/invitees/{invitee_id}` and `.../attendees/{attendee_id}`: serve the participant `GET`, check the revisions of both records before an update that changes both, and, for the attendee, refetch ground truth after a `204 No Content` update response.
 
-**Method (Update Attendee)**: `PUT /v2/zoom/past-meetings/{past_meeting_id}/attendees/{attendee_id}`
+**Method (Update Attendee)**: `PUT /v2/zoom/past-meetings/{past_meeting_id}/attendees/{attendee_id}`, with `If-Match` set to the attendee's part of the participant `ETag` (`3` for `i7.a3`) when the proxy request sent one
 
 **Method (Delete Attendee)**: `DELETE /v2/zoom/past-meetings/{past_meeting_id}/attendees/{attendee_id}`
 
@@ -475,6 +521,7 @@ Sessions represent individual join/leave cycles within a meeting occurrence. An 
 - `403 Forbidden` - Insufficient permissions
 - `404 Not Found` - Resource not found
 - `409 Conflict` - Resource conflict
+- `412 Precondition Failed` - `If-Match` is stale (update only)
 - `500 Internal Server Error` - Server error
 - `503 Service Unavailable` - Service temporarily unavailable
 

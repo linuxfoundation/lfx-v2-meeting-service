@@ -221,7 +221,7 @@ func TestPastMeetingParticipantService_UpdateParticipant_StampsCreatedByOnMissin
 	// service creates it. Those creation calls must stamp created_by, not
 	// updated_by, since ITX treats them as fresh records.
 
-	client := &fakeParticipantClient{}
+	client := &fakeParticipantClient{children: pastMeetingParticipantIDs(nil, nil)}
 	reader := &fakeUserMetadataReader{profile: &domain.UserProfile{Username: "carol"}}
 	svc := NewPastMeetingParticipantService(
 		client,
@@ -333,7 +333,7 @@ func TestPastMeetingParticipantService_UpdateParticipant_CarriesReconciliationFi
 	// back to creating one. Reconciliation fields set on the update request must
 	// survive that create fallback, not just a straight update.
 
-	client := &fakeParticipantClient{}
+	client := &fakeParticipantClient{children: pastMeetingParticipantIDs(nil, nil)}
 	reader := &fakeUserMetadataReader{profile: &domain.UserProfile{Username: "erin"}}
 	svc := NewPastMeetingParticipantService(
 		client,
@@ -373,7 +373,7 @@ func TestPastMeetingParticipantService_UpdateParticipant_CarriesIdentityFieldsOn
 	// Identity fields set on the update request (attaching a matched identity to
 	// an attendee that doesn't exist yet) must survive the create fallback.
 
-	client := &fakeParticipantClient{}
+	client := &fakeParticipantClient{children: pastMeetingParticipantIDs(nil, nil)}
 	reader := &fakeUserMetadataReader{profile: &domain.UserProfile{Username: "iris"}}
 	svc := NewPastMeetingParticipantService(
 		client,
@@ -569,7 +569,7 @@ func TestPastMeetingParticipantService_UpdateParticipant_ReconciliationOnlyDoesN
 	// change requested) against a participant with no existing attendee record
 	// must not implicitly create one - there's nothing to reconcile yet.
 
-	client := &fakeParticipantClient{}
+	client := &fakeParticipantClient{children: pastMeetingParticipantIDs(nil, nil)}
 	reader := &fakeUserMetadataReader{profile: &domain.UserProfile{Username: "frank"}}
 	svc := NewPastMeetingParticipantService(
 		client,
@@ -1249,4 +1249,120 @@ func TestPastMeetingParticipantService_UpdateParticipant_IfMatch(t *testing.T) {
 			assert.Empty(t, client.attendeeUpdates)
 		}
 	})
+}
+
+func TestPastMeetingParticipantService_UpdateParticipant_IfMatchNamesRemovedRecord(t *testing.T) {
+	ctx := context.Background()
+	yes, no := true, false
+	// The attendee has been deleted since the ETag was read: the past meeting only has the invitee now.
+	removedAttendee := func() *fakeParticipantClient {
+		return &fakeParticipantClient{
+			children:   pastMeetingParticipantIDs([]string{"p-1"}, nil),
+			getInvitee: &itx.InviteeResponse{UUID: "p-1", ETag: "7"},
+		}
+	}
+	mapper := participantIDMapper{inviteeExists: true, attendeeExists: false}
+
+	t.Run("updating both sides rejects before the invitee is written", func(t *testing.T) {
+		client := removedAttendee()
+		svc := NewPastMeetingParticipantService(client, mapper, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", IsInvited: &yes, IsAttended: &yes, IfMatch: "i7.a3"},
+			&itx.UpdateInviteeRequest{FirstName: "Bob", LastName: "Test"},
+			&itx.UpdateAttendeeRequest{Org: "Corp"},
+		)
+
+		assert.Equal(t, domain.ErrorTypePreconditionFailed, domain.GetErrorType(err))
+		assert.Empty(t, client.inviteeUpdates, "the invitee must not be written when the attendee is already gone")
+		assert.Nil(t, client.attendeeCreateReq)
+	})
+
+	t.Run("a reconciliation-only update is rejected, not silently dropped", func(t *testing.T) {
+		client := removedAttendee()
+		svc := NewPastMeetingParticipantService(client, mapper, nil)
+		reconciled := true
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", IfMatch: "i7.a3"},
+			nil,
+			&itx.UpdateAttendeeRequest{IsAIReconciled: &reconciled},
+		)
+
+		assert.Equal(t, domain.ErrorTypePreconditionFailed, domain.GetErrorType(err))
+	})
+
+	t.Run("deleting the removed record stays unconditional", func(t *testing.T) {
+		client := removedAttendee()
+		svc := NewPastMeetingParticipantService(client, mapper, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", IsAttended: &no, IfMatch: "i7.a3"},
+			nil, nil,
+		)
+
+		assert.NoError(t, err)
+	})
+}
+
+func TestPastMeetingParticipantService_ResolveByChildID(t *testing.T) {
+	ctx := context.Background()
+	yes := true
+	// The participant has an invitee "inv-1" and an attendee "att-1"; the path carries the raw invitee ID, which
+	// has no participant mapping, while the attendee maps to the participant "part-1".
+	mapper := childIDMapper{participantByAttendee: map[string]string{"att-1": "part-1"}, attendeeByParticipant: map[string]string{"part-1": "att-1"}, inviteeByParticipant: map[string]string{"part-1": "inv-1"}}
+	client := func() *fakeParticipantClient {
+		return &fakeParticipantClient{
+			children:    pastMeetingParticipantIDs([]string{"inv-1"}, []string{"att-1"}),
+			getInvitee:  &itx.InviteeResponse{UUID: "inv-1", ETag: "7"},
+			getAttendee: &itx.AttendeeResponse{ID: "att-1", ETag: "3"},
+		}
+	}
+
+	t.Run("GET on a raw attendee ID finds the invitee sibling", func(t *testing.T) {
+		svc := NewPastMeetingParticipantService(client(), mapper, nil)
+
+		resp, err := svc.GetParticipant(ctx, "pm-1", "att-1")
+
+		require.NoError(t, err)
+		assert.Equal(t, "i7.a3", resp.ETag)
+	})
+
+	t.Run("PUT on a raw invitee ID accepts the ETag GET returned", func(t *testing.T) {
+		c := client()
+		svc := NewPastMeetingParticipantService(c, mapper, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "inv-1", IsInvited: &yes, IfMatch: "i7.a3"},
+			&itx.UpdateInviteeRequest{FirstName: "Bob", LastName: "Test"}, nil,
+		)
+
+		require.NoError(t, err)
+		require.NotNil(t, c.inviteeUpdateReq)
+		assert.Equal(t, "7", c.inviteeUpdateReq.IfMatch)
+	})
+}
+
+// childIDMapper maps the participant "part-1" to its invitee and attendee, and the attendee back to the participant.
+// The invitee has no reverse mapping, so the raw invitee ID is not known as a participant ID.
+type childIDMapper struct {
+	noOpIDMapper
+	participantByAttendee map[string]string
+	attendeeByParticipant map[string]string
+	inviteeByParticipant  map[string]string
+}
+
+func (m childIDMapper) MapParticipantV2ToInviteeID(_ context.Context, id string) (string, error) {
+	return m.inviteeByParticipant[id], nil
+}
+
+func (m childIDMapper) MapParticipantV2ToAttendeeID(_ context.Context, id string) (string, error) {
+	return m.attendeeByParticipant[id], nil
+}
+
+func (m childIDMapper) MapAttendeeIDToParticipantV2(_ context.Context, id string) (string, error) {
+	if v, ok := m.participantByAttendee[id]; ok {
+		return v, nil
+	}
+	return id, nil
 }

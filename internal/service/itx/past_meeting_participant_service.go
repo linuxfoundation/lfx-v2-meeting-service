@@ -163,6 +163,9 @@ func (s *PastMeetingParticipantService) resolveInvitee(ctx context.Context, chil
 			"past_meeting_id", pastMeetingID)
 		exists = false
 	}
+	if !exists {
+		return s.resolveUnmappedInvitee(ctx, children, participantID)
+	}
 	return participantRecord{id: actualInviteeID, exists: exists}, nil
 }
 
@@ -183,7 +186,68 @@ func (s *PastMeetingParticipantService) resolveAttendee(ctx context.Context, chi
 			"past_meeting_id", pastMeetingID)
 		exists = false
 	}
+	if !exists {
+		return s.resolveUnmappedAttendee(ctx, children, participantID)
+	}
 	return participantRecord{id: actualAttendeeID, exists: exists}, nil
+}
+
+// resolveUnmappedInvitee finds the invitee of a participant ID that has no participant mapping to an invitee. The
+// ID can itself be the ID of one of the past meeting's invitees, or the ID of its attendee, whose participant ID
+// then leads to the invitee. Both are only taken if the record belongs to the past meeting.
+func (s *PastMeetingParticipantService) resolveUnmappedInvitee(ctx context.Context, children *pastMeetingChildren, participantID string) (participantRecord, error) {
+	if children.hasInvitee(participantID) {
+		return participantRecord{id: participantID, exists: true}, nil
+	}
+	if !children.hasAttendee(participantID) {
+		return participantRecord{id: participantID}, nil
+	}
+	mapped, err := s.idMapper.MapAttendeeIDToParticipantV2(ctx, participantID)
+	if err != nil {
+		if domain.GetErrorType(err) == domain.ErrorTypeValidation {
+			return participantRecord{id: participantID}, nil
+		}
+		return participantRecord{}, err
+	}
+	if mapped == "" || mapped == participantID {
+		return participantRecord{id: participantID}, nil
+	}
+	inviteeID, exists, err := s.checkInviteeExists(ctx, mapped)
+	if err != nil {
+		return participantRecord{}, err
+	}
+	if !exists || !children.hasInvitee(inviteeID) {
+		return participantRecord{id: participantID}, nil
+	}
+	return participantRecord{id: inviteeID, exists: true}, nil
+}
+
+// resolveUnmappedAttendee is resolveUnmappedInvitee for the attendee record.
+func (s *PastMeetingParticipantService) resolveUnmappedAttendee(ctx context.Context, children *pastMeetingChildren, participantID string) (participantRecord, error) {
+	if children.hasAttendee(participantID) {
+		return participantRecord{id: participantID, exists: true}, nil
+	}
+	if !children.hasInvitee(participantID) {
+		return participantRecord{id: participantID}, nil
+	}
+	mapped, err := s.idMapper.MapInviteeIDToParticipantV2(ctx, participantID)
+	if err != nil {
+		if domain.GetErrorType(err) == domain.ErrorTypeValidation {
+			return participantRecord{id: participantID}, nil
+		}
+		return participantRecord{}, err
+	}
+	if mapped == "" || mapped == participantID {
+		return participantRecord{id: participantID}, nil
+	}
+	attendeeID, exists, err := s.checkAttendeeExists(ctx, mapped)
+	if err != nil {
+		return participantRecord{}, err
+	}
+	if !exists || !children.hasAttendee(attendeeID) {
+		return participantRecord{id: participantID}, nil
+	}
+	return participantRecord{id: attendeeID, exists: true}, nil
 }
 
 // GetParticipant returns a participant, the merged view of its invitee and attendee records, with the participant
@@ -201,13 +265,6 @@ func (s *PastMeetingParticipantService) GetParticipant(ctx context.Context, past
 	attendee, err := s.resolveAttendee(ctx, children, pastMeetingID, participantID, "")
 	if err != nil {
 		return nil, err
-	}
-	// A participant ID that is itself the ID of one of the past meeting's records needs no mapping.
-	if !invitee.exists && children.hasInvitee(participantID) {
-		invitee = participantRecord{id: participantID, exists: true}
-	}
-	if !attendee.exists && children.hasAttendee(participantID) {
-		attendee = participantRecord{id: participantID, exists: true}
 	}
 
 	var inviteeResp *itx.InviteeResponse
@@ -312,6 +369,18 @@ func (s *PastMeetingParticipantService) UpdateParticipant(
 		}
 	}
 
+	// An ETag that names a record the request would update or keep is stale when that record is gone. Say so before
+	// either write, so that the other record is not changed first.
+	if ifMatch.present {
+		if ifMatch.hasInvitee && p.IsInvited != nil && *p.IsInvited && !invitee.exists {
+			return nil, domain.NewPreconditionFailedError("the participant changed since it was read: its invitee was removed")
+		}
+		attendeeKept := (p.IsAttended != nil || attendeeReq != nil) && (p.IsAttended == nil || *p.IsAttended)
+		if ifMatch.hasAttendee && attendeeKept && !attendee.exists {
+			return nil, domain.NewPreconditionFailedError("the participant changed since it was read: its attendee was removed")
+		}
+	}
+
 	// When the update changes both records, check both revisions before the first write. The writes are separate
 	// conditional writes to two ITX records and cannot be made atomic, so without this a stale attendee would only
 	// be found after the invitee had already been changed.
@@ -399,10 +468,6 @@ func (s *PastMeetingParticipantService) handleInviteeOperation(
 	}
 
 	if !invitee.exists && inviteeReq != nil {
-		if ifMatch.present && ifMatch.hasInvitee {
-			// The ETag was read when the participant had an invitee, which is gone now.
-			return nil, false, domain.NewPreconditionFailedError("the participant changed since it was read: its invitee was removed")
-		}
 		resp, err := s.createInviteeFromUpdate(ctx, pastMeetingID, inviteeReq, updater)
 		if err != nil {
 			return nil, false, err
@@ -455,10 +520,6 @@ func (s *PastMeetingParticipantService) handleAttendeeOperation(
 	// attendance. A reconciliation-only update (isAttended == nil) against a
 	// participant with no attendee record has nothing to reconcile yet.
 	if !attendee.exists && attendeeReq != nil && isAttended != nil && *isAttended {
-		if ifMatch.present && ifMatch.hasAttendee {
-			// The ETag was read when the participant had an attendee, which is gone now.
-			return nil, false, domain.NewPreconditionFailedError("the participant changed since it was read: its attendee was removed")
-		}
 		resp, err := s.createAttendeeFromUpdate(ctx, pastMeetingID, attendeeReq, updater)
 		if err != nil {
 			return nil, false, err
