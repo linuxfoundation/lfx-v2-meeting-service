@@ -9,6 +9,7 @@ import (
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/cmd/meeting-api/service"
 	meetingsvc "github.com/linuxfoundation/lfx-v2-meeting-service/gen/meeting_service"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/utils"
 )
 
 // CreateItxPastMeeting creates a past meeting via ITX proxy
@@ -23,17 +24,18 @@ func (s *MeetingsAPI) CreateItxPastMeeting(ctx context.Context, p *meetingsvc.Cr
 }
 
 // GetItxPastMeeting retrieves a past meeting via ITX proxy
-func (s *MeetingsAPI) GetItxPastMeeting(ctx context.Context, p *meetingsvc.GetItxPastMeetingPayload) (*meetingsvc.ITXPastZoomMeeting, error) {
+func (s *MeetingsAPI) GetItxPastMeeting(ctx context.Context, p *meetingsvc.GetItxPastMeetingPayload) (*meetingsvc.GetItxPastMeetingResult, error) {
 	resp, err := s.itxPastMeetingService.GetPastMeeting(ctx, p.PastMeetingID)
 	if err != nil {
 		return nil, handleError(ctx, err)
 	}
-	return service.ConvertPastMeetingToGoa(resp), nil
+	return &meetingsvc.GetItxPastMeetingResult{PastMeeting: service.ConvertPastMeetingToGoa(resp), Etag: utils.StringPtrOmitEmpty(resp.ETag)}, nil
 }
 
 // UpdateItxPastMeeting updates a past meeting via ITX proxy
 func (s *MeetingsAPI) UpdateItxPastMeeting(ctx context.Context, p *meetingsvc.UpdateItxPastMeetingPayload) error {
 	req := service.ConvertUpdatePastMeetingPayload(p)
+	req.IfMatch = utils.StringValue(p.IfMatch)
 	_, err := s.itxPastMeetingService.UpdatePastMeeting(ctx, p.PastMeetingID, req)
 	if err != nil {
 		return handleError(ctx, err)

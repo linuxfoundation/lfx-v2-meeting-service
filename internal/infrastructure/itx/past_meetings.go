@@ -26,7 +26,7 @@ func (c *Client) CreatePastMeeting(ctx context.Context, req *itx.CreatePastMeeti
 
 // GetPastMeeting retrieves a past meeting record via ITX proxy.
 func (c *Client) GetPastMeeting(ctx context.Context, pastMeetingID string) (*itx.PastMeetingResponse, error) {
-	return doJSONTyped[itx.PastMeetingResponse](c, ctx, apiRequest{
+	pastMeeting, header, err := doJSONTypedWithHeaders[itx.PastMeetingResponse](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/past_meetings/%s",
 		pathArgs:        []any{pastMeetingID},
@@ -36,9 +36,15 @@ func (c *Client) GetPastMeeting(ctx context.Context, pastMeetingID string) (*itx
 		debugFields:     []any{"pastMeetingID", pastMeetingID},
 		skipResponseLog: true,
 	})
+	if err != nil {
+		return nil, err
+	}
+	pastMeeting.ETag = header.Get("ETag")
+	return pastMeeting, nil
 }
 
-// UpdatePastMeeting updates a past meeting record via ITX proxy.
+// UpdatePastMeeting updates a past meeting record via ITX proxy. A non-empty req.IfMatch makes the update
+// conditional on the past meeting's revision.
 // Returns a parsed response when ITX returns 200 with JSON, or (nil, nil) on 204 No Content.
 func (c *Client) UpdatePastMeeting(ctx context.Context, pastMeetingID string, req *itx.CreatePastMeetingRequest) (*itx.PastMeetingResponse, error) {
 	return doJSONTypedOptional[itx.PastMeetingResponse](c, ctx, apiRequest{
@@ -46,6 +52,7 @@ func (c *Client) UpdatePastMeeting(ctx context.Context, pastMeetingID string, re
 		path:            "/v2/zoom/past_meetings/%s",
 		pathArgs:        []any{pastMeetingID},
 		body:            req,
+		headers:         ifMatchHeaders(req.IfMatch),
 		accept:          acceptJSON,
 		debugOp:         "UpdatePastMeeting",
 		debugFields:     []any{"pastMeetingID", pastMeetingID},
@@ -67,7 +74,7 @@ func (c *Client) DeletePastMeeting(ctx context.Context, pastMeetingID string) er
 
 // GetPastMeetingSummary retrieves a past meeting summary from ITX.
 func (c *Client) GetPastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string) (*itx.PastMeetingSummaryResponse, error) {
-	return doJSONTyped[itx.PastMeetingSummaryResponse](c, ctx, apiRequest{
+	summary, header, err := doJSONTypedWithHeaders[itx.PastMeetingSummaryResponse](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/past_meetings/%s/summaries/%s",
 		pathArgs:        []any{pastMeetingID, summaryID},
@@ -77,15 +84,22 @@ func (c *Client) GetPastMeetingSummary(ctx context.Context, pastMeetingID, summa
 		debugFields:     []any{"pastMeetingID", pastMeetingID, "summaryID", summaryID},
 		skipResponseLog: true,
 	})
+	if err != nil {
+		return nil, err
+	}
+	summary.ETag = header.Get("ETag")
+	return summary, nil
 }
 
-// UpdatePastMeetingSummary updates a past meeting summary in ITX.
+// UpdatePastMeetingSummary updates a past meeting summary in ITX. A non-empty req.IfMatch makes the update
+// conditional on the summary's revision.
 func (c *Client) UpdatePastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string, req *itx.UpdatePastMeetingSummaryRequest) (*itx.PastMeetingSummaryResponse, error) {
 	return doJSONTyped[itx.PastMeetingSummaryResponse](c, ctx, apiRequest{
 		method:          http.MethodPut,
 		path:            "/v2/zoom/past_meetings/%s/summaries/%s",
 		pathArgs:        []any{pastMeetingID, summaryID},
 		body:            req,
+		headers:         ifMatchHeaders(req.IfMatch),
 		accept:          acceptJSON,
 		parseError:      "failed to unmarshal response",
 		debugOp:         "UpdatePastMeetingSummary",

@@ -38,10 +38,18 @@ type CreatePastMeetingRequest struct {
 	// be populated on every update to keep the audit trail accurate. Leave nil on
 	// create requests.
 	UpdatedBy *User `json:"updated_by,omitempty"`
+
+	// IfMatch is sent to ITX as the If-Match request header on an update: the update only applies if the past
+	// meeting is still at this revision. It is transport metadata, not part of the request body.
+	IfMatch string `json:"-"`
 }
 
 // PastMeetingResponse represents the response from creating/retrieving a past meeting
 type PastMeetingResponse struct {
+	// ETag is the ETag response header of a GET from ITX: the past meeting's revision. It is transport metadata,
+	// not part of the resource.
+	ETag string `json:"-"`
+
 	// Identifiers
 	PastMeetingID string `json:"past_meeting_id"` // Past meeting ID (meeting_id or meeting_id-occurrence_id)
 	MeetingID     string `json:"meeting_id"`      // Zoom meeting ID

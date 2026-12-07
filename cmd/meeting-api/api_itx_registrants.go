@@ -9,6 +9,7 @@ import (
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/cmd/meeting-api/service"
 	meetingsvc "github.com/linuxfoundation/lfx-v2-meeting-service/gen/meeting_service"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/utils"
 )
 
 // CreateItxRegistrant creates a meeting registrant via ITX proxy
@@ -50,12 +51,7 @@ func (s *MeetingsAPI) GetItxRegistrant(ctx context.Context, p *meetingsvc.GetItx
 	if err != nil {
 		return nil, handleError(ctx, err)
 	}
-	result := &meetingsvc.GetItxRegistrantResult{Registrant: service.ConvertITXRegistrantToGoa(resp)}
-	if resp.ETag != "" {
-		etag := resp.ETag
-		result.Etag = &etag
-	}
-	return result, nil
+	return &meetingsvc.GetItxRegistrantResult{Registrant: service.ConvertITXRegistrantToGoa(resp), Etag: utils.StringPtrOmitEmpty(resp.ETag)}, nil
 }
 
 // UpdateItxRegistrant updates a meeting registrant via ITX proxy
