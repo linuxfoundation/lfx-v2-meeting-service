@@ -137,6 +137,27 @@ func (s *PastMeetingService) DeletePastMeeting(ctx context.Context, pastMeetingI
 	return s.pastMeetingClient.DeletePastMeeting(ctx, pastMeetingID)
 }
 
+// DeletePastMeetingRecording deletes a past meeting's recording via ITX proxy, stamping the requesting user as
+// deleted_by. Heimdall authorizes the organizer relation on the past meeting in the path, which is the key ITX
+// deletes under, so there is nothing further to bind.
+func (s *PastMeetingService) DeletePastMeetingRecording(ctx context.Context, pastMeetingID string) error {
+	req, err := s.buildDeletedBy(ctx)
+	if err != nil {
+		return err
+	}
+	return s.pastMeetingClient.DeletePastMeetingRecording(ctx, pastMeetingID, req)
+}
+
+// DeletePastMeetingTranscript deletes a past meeting's transcript via ITX proxy, stamping the requesting user as
+// deleted_by. See DeletePastMeetingRecording for the authorization.
+func (s *PastMeetingService) DeletePastMeetingTranscript(ctx context.Context, pastMeetingID string) error {
+	req, err := s.buildDeletedBy(ctx)
+	if err != nil {
+		return err
+	}
+	return s.pastMeetingClient.DeletePastMeetingTranscript(ctx, pastMeetingID, req)
+}
+
 // meetingHasCommittee reports whether the meeting's committee list contains committeeID
 // (v1 SFID space). Used to bind the committee-auth path to the actual meeting.
 func meetingHasCommittee(meeting *itx.ZoomMeetingResponse, committeeID string) bool {

@@ -580,6 +580,14 @@ var PastMeetingSummary = Type("PastMeetingSummary", func() {
 		Example("2024-01-01T00:00:00Z")
 	})
 
+	Attribute("deleted_at", String, "Deletion timestamp (RFC3339); present only when a user deleted the summary, in which case the content is empty", func() {
+		Format(FormatDateTime)
+		Example("2024-01-01T00:00:00Z")
+	})
+	Attribute("deleted_by", String, "Username of the user who deleted the summary; present only when it was deleted and the deleter is known", func() {
+		Example("jdoe")
+	})
+
 	Required("uid", "past_meeting_id", "meeting_id", "platform", "summary_data",
 		"requires_approval", "approved", "created_at", "updated_at")
 })

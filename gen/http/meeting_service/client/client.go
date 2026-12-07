@@ -115,6 +115,18 @@ type Client struct {
 	// delete-itx-past-meeting endpoint.
 	DeleteItxPastMeetingDoer goahttp.Doer
 
+	// DeleteItxPastMeetingRecording Doer is the HTTP client used to make requests
+	// to the delete-itx-past-meeting-recording endpoint.
+	DeleteItxPastMeetingRecordingDoer goahttp.Doer
+
+	// DeleteItxPastMeetingTranscript Doer is the HTTP client used to make requests
+	// to the delete-itx-past-meeting-transcript endpoint.
+	DeleteItxPastMeetingTranscriptDoer goahttp.Doer
+
+	// DeleteItxPastMeetingSummary Doer is the HTTP client used to make requests to
+	// the delete-itx-past-meeting-summary endpoint.
+	DeleteItxPastMeetingSummaryDoer goahttp.Doer
+
 	// UpdateItxPastMeeting Doer is the HTTP client used to make requests to the
 	// update-itx-past-meeting endpoint.
 	UpdateItxPastMeetingDoer goahttp.Doer
@@ -241,6 +253,9 @@ func NewClient(
 		CreateItxPastMeetingDoer:                  doer,
 		GetItxPastMeetingDoer:                     doer,
 		DeleteItxPastMeetingDoer:                  doer,
+		DeleteItxPastMeetingRecordingDoer:         doer,
+		DeleteItxPastMeetingTranscriptDoer:        doer,
+		DeleteItxPastMeetingSummaryDoer:           doer,
 		UpdateItxPastMeetingDoer:                  doer,
 		GetItxPastMeetingSummaryDoer:              doer,
 		UpdateItxPastMeetingSummaryDoer:           doer,
@@ -855,6 +870,78 @@ func (c *Client) DeleteItxPastMeeting() goa.Endpoint {
 		resp, err := c.DeleteItxPastMeetingDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("Meeting Service", "delete-itx-past-meeting", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// DeleteItxPastMeetingRecording returns an endpoint that makes HTTP requests
+// to the Meeting Service service delete-itx-past-meeting-recording server.
+func (c *Client) DeleteItxPastMeetingRecording() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeDeleteItxPastMeetingRecordingRequest(c.encoder)
+		decodeResponse = DecodeDeleteItxPastMeetingRecordingResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildDeleteItxPastMeetingRecordingRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.DeleteItxPastMeetingRecordingDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("Meeting Service", "delete-itx-past-meeting-recording", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// DeleteItxPastMeetingTranscript returns an endpoint that makes HTTP requests
+// to the Meeting Service service delete-itx-past-meeting-transcript server.
+func (c *Client) DeleteItxPastMeetingTranscript() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeDeleteItxPastMeetingTranscriptRequest(c.encoder)
+		decodeResponse = DecodeDeleteItxPastMeetingTranscriptResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildDeleteItxPastMeetingTranscriptRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.DeleteItxPastMeetingTranscriptDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("Meeting Service", "delete-itx-past-meeting-transcript", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// DeleteItxPastMeetingSummary returns an endpoint that makes HTTP requests to
+// the Meeting Service service delete-itx-past-meeting-summary server.
+func (c *Client) DeleteItxPastMeetingSummary() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeDeleteItxPastMeetingSummaryRequest(c.encoder)
+		decodeResponse = DecodeDeleteItxPastMeetingSummaryResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildDeleteItxPastMeetingSummaryRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.DeleteItxPastMeetingSummaryDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("Meeting Service", "delete-itx-past-meeting-summary", err)
 		}
 		return decodeResponse(resp)
 	}

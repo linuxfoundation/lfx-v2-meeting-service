@@ -53,3 +53,21 @@ func (s *MeetingsAPI) DeleteItxPastMeeting(ctx context.Context, p *meetingsvc.De
 	slog.InfoContext(ctx, "past meeting deleted", "past_meeting_id", p.PastMeetingID)
 	return nil
 }
+
+// DeleteItxPastMeetingRecording deletes a past meeting's recording via ITX proxy
+func (s *MeetingsAPI) DeleteItxPastMeetingRecording(ctx context.Context, p *meetingsvc.DeleteItxPastMeetingRecordingPayload) error {
+	if err := s.itxPastMeetingService.DeletePastMeetingRecording(ctx, p.PastMeetingID); err != nil {
+		return handleError(ctx, err)
+	}
+	slog.InfoContext(ctx, "past meeting recording deleted", "past_meeting_id", p.PastMeetingID)
+	return nil
+}
+
+// DeleteItxPastMeetingTranscript deletes a past meeting's transcript via ITX proxy
+func (s *MeetingsAPI) DeleteItxPastMeetingTranscript(ctx context.Context, p *meetingsvc.DeleteItxPastMeetingTranscriptPayload) error {
+	if err := s.itxPastMeetingService.DeletePastMeetingTranscript(ctx, p.PastMeetingID); err != nil {
+		return handleError(ctx, err)
+	}
+	slog.InfoContext(ctx, "past meeting transcript deleted", "past_meeting_id", p.PastMeetingID)
+	return nil
+}

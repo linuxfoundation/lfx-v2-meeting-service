@@ -40,12 +40,19 @@ type ITXPastMeetingClient interface {
 	GetPastMeeting(ctx context.Context, pastMeetingID string) (*itx.PastMeetingResponse, error)
 	UpdatePastMeeting(ctx context.Context, pastMeetingID string, req *itx.CreatePastMeetingRequest) (*itx.PastMeetingResponse, error)
 	DeletePastMeeting(ctx context.Context, pastMeetingID string) error
+	// DeletePastMeetingRecording and DeletePastMeetingTranscript delete the files from Zoom and leave a tombstone in
+	// ITX. Both succeed when the artifact is already deleted.
+	DeletePastMeetingRecording(ctx context.Context, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error
+	DeletePastMeetingTranscript(ctx context.Context, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error
 }
 
 // ITXPastMeetingSummaryClient defines the interface for ITX past meeting summary operations
 type ITXPastMeetingSummaryClient interface {
 	GetPastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string) (*itx.PastMeetingSummaryResponse, error)
 	UpdatePastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string, req *itx.UpdatePastMeetingSummaryRequest) (*itx.PastMeetingSummaryResponse, error)
+	// DeletePastMeetingSummary deletes the summary from Zoom and leaves a tombstone in ITX. It succeeds when the
+	// summary is already deleted.
+	DeletePastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string, req *itx.DeletePastMeetingArtifactRequest) error
 }
 
 // ITXInviteeClient defines the interface for ITX invitee operations

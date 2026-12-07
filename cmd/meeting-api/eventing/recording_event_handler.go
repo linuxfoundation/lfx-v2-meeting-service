@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"time"
 
 	indexerConstants "github.com/linuxfoundation/lfx-v2-indexer-service/pkg/constants"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
@@ -85,7 +86,9 @@ func (h *EventHandlers) handlePastMeetingRecordingUpdate(
 	// Only copy transcript_access from the parent when transcript files exist; the field must
 	// be omitted (omitempty) when the recording has no transcript. The raw KV snapshot may
 	// carry a stale non-empty value, so clear it explicitly when TranscriptEnabled is false.
-	if recordingData.TranscriptEnabled {
+	// A deleted transcript no longer counts as enabled, but its tombstone is still indexed (transcriptData is set)
+	// and keeps the parent's access.
+	if recordingData.TranscriptEnabled || transcriptData != nil {
 		recordingData.TranscriptAccess = parent.TranscriptAccess
 		if recordingData.TranscriptAccess == "" {
 			recordingData.TranscriptAccess = defaultArtifactAccess
@@ -286,9 +289,16 @@ func convertMapToRecordingData(
 		UpdatedBy:              rawRecording.UpdatedBy,
 	}
 
-	// Create transcript event data if transcript files are present
+	// A deleted recording or transcript stays indexed as a tombstone with when and by whom it was deleted. The
+	// files and share URLs are already gone from the record, so the document carries none.
+	if rawRecording.RecordingDeletedAt != "" {
+		recordingData.DeletedAt, recordingData.DeletedBy = deletionOf(rawRecording.RecordingDeletedAt, rawRecording.RecordingDeletedBy, updatedAt)
+	}
+	transcriptDeleted := rawRecording.TranscriptDeletedAt != ""
+
+	// Create transcript event data if transcript files are present, or the transcript was deleted
 	var transcriptData *models.TranscriptEventData
-	if hasTranscript {
+	if hasTranscript || transcriptDeleted {
 		transcriptData = &models.TranscriptEventData{
 			ID:                     rawRecording.MeetingAndOccurrenceID,
 			MeetingAndOccurrenceID: rawRecording.MeetingAndOccurrenceID,
@@ -311,7 +321,21 @@ func convertMapToRecordingData(
 			CreatedBy:              rawRecording.CreatedBy,
 			UpdatedBy:              rawRecording.UpdatedBy,
 		}
+		if transcriptDeleted {
+			transcriptData.DeletedAt, transcriptData.DeletedBy = deletionOf(rawRecording.TranscriptDeletedAt, rawRecording.TranscriptDeletedBy, updatedAt)
+		}
 	}
 
 	return recordingData, transcriptData, nil
+}
+
+// deletionOf returns the deleted_at and deleted_by of a tombstone from the v1 record's values. A timestamp that
+// does not parse falls back to fallback (the record's last modification), so a deleted artifact is never indexed as
+// if nobody had deleted it.
+func deletionOf(deletedAt string, deletedBy *v1objects.DeletedBy, fallback time.Time) (*time.Time, *models.UpdatedBy) {
+	at, err := parseTime(deletedAt)
+	if err != nil || at.IsZero() {
+		at = fallback
+	}
+	return &at, deletedBy.ToUpdatedBy()
 }

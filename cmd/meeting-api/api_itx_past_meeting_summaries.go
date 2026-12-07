@@ -32,3 +32,12 @@ func (s *MeetingsAPI) UpdateItxPastMeetingSummary(ctx context.Context, p *meetin
 	slog.InfoContext(ctx, "past meeting summary updated", "past_meeting_id", p.PastMeetingID, "summary_uid", p.SummaryUID)
 	return service.ConvertPastMeetingSummaryToGoa(resp), nil
 }
+
+// DeleteItxPastMeetingSummary deletes a past meeting summary via ITX proxy
+func (s *MeetingsAPI) DeleteItxPastMeetingSummary(ctx context.Context, p *meetingsvc.DeleteItxPastMeetingSummaryPayload) error {
+	if err := s.itxPastMeetingSummaryService.DeletePastMeetingSummary(ctx, p.PastMeetingID, p.SummaryUID); err != nil {
+		return handleError(ctx, err)
+	}
+	slog.InfoContext(ctx, "past meeting summary deleted", "past_meeting_id", p.PastMeetingID, "summary_uid", p.SummaryUID)
+	return nil
+}

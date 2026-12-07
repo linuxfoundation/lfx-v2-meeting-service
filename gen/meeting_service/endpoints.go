@@ -42,6 +42,9 @@ type Endpoints struct {
 	CreateItxPastMeeting                  goa.Endpoint
 	GetItxPastMeeting                     goa.Endpoint
 	DeleteItxPastMeeting                  goa.Endpoint
+	DeleteItxPastMeetingRecording         goa.Endpoint
+	DeleteItxPastMeetingTranscript        goa.Endpoint
+	DeleteItxPastMeetingSummary           goa.Endpoint
 	UpdateItxPastMeeting                  goa.Endpoint
 	GetItxPastMeetingSummary              goa.Endpoint
 	UpdateItxPastMeetingSummary           goa.Endpoint
@@ -113,6 +116,9 @@ func NewEndpoints(s Service) *Endpoints {
 		CreateItxPastMeeting:                  NewCreateItxPastMeetingEndpoint(s, a.JWTAuth),
 		GetItxPastMeeting:                     NewGetItxPastMeetingEndpoint(s, a.JWTAuth),
 		DeleteItxPastMeeting:                  NewDeleteItxPastMeetingEndpoint(s, a.JWTAuth),
+		DeleteItxPastMeetingRecording:         NewDeleteItxPastMeetingRecordingEndpoint(s, a.JWTAuth),
+		DeleteItxPastMeetingTranscript:        NewDeleteItxPastMeetingTranscriptEndpoint(s, a.JWTAuth),
+		DeleteItxPastMeetingSummary:           NewDeleteItxPastMeetingSummaryEndpoint(s, a.JWTAuth),
 		UpdateItxPastMeeting:                  NewUpdateItxPastMeetingEndpoint(s, a.JWTAuth),
 		GetItxPastMeetingSummary:              NewGetItxPastMeetingSummaryEndpoint(s, a.JWTAuth),
 		UpdateItxPastMeetingSummary:           NewUpdateItxPastMeetingSummaryEndpoint(s, a.JWTAuth),
@@ -164,6 +170,9 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.CreateItxPastMeeting = m(e.CreateItxPastMeeting)
 	e.GetItxPastMeeting = m(e.GetItxPastMeeting)
 	e.DeleteItxPastMeeting = m(e.DeleteItxPastMeeting)
+	e.DeleteItxPastMeetingRecording = m(e.DeleteItxPastMeetingRecording)
+	e.DeleteItxPastMeetingTranscript = m(e.DeleteItxPastMeetingTranscript)
+	e.DeleteItxPastMeetingSummary = m(e.DeleteItxPastMeetingSummary)
 	e.UpdateItxPastMeeting = m(e.UpdateItxPastMeeting)
 	e.GetItxPastMeetingSummary = m(e.GetItxPastMeetingSummary)
 	e.UpdateItxPastMeetingSummary = m(e.UpdateItxPastMeetingSummary)
@@ -732,6 +741,78 @@ func NewDeleteItxPastMeetingEndpoint(s Service, authJWTFn security.AuthJWTFunc) 
 			return nil, err
 		}
 		return nil, s.DeleteItxPastMeeting(ctx, p)
+	}
+}
+
+// NewDeleteItxPastMeetingRecordingEndpoint returns an endpoint function that
+// calls the method "delete-itx-past-meeting-recording" of service "Meeting
+// Service".
+func NewDeleteItxPastMeetingRecordingEndpoint(s Service, authJWTFn security.AuthJWTFunc) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*DeleteItxPastMeetingRecordingPayload)
+		var err error
+		sc := security.JWTScheme{
+			Name:           "jwt",
+			Scopes:         []string{},
+			RequiredScopes: []string{},
+		}
+		var token string
+		if p.BearerToken != nil {
+			token = string(*p.BearerToken)
+		}
+		ctx, err = authJWTFn(ctx, token, &sc)
+		if err != nil {
+			return nil, err
+		}
+		return nil, s.DeleteItxPastMeetingRecording(ctx, p)
+	}
+}
+
+// NewDeleteItxPastMeetingTranscriptEndpoint returns an endpoint function that
+// calls the method "delete-itx-past-meeting-transcript" of service "Meeting
+// Service".
+func NewDeleteItxPastMeetingTranscriptEndpoint(s Service, authJWTFn security.AuthJWTFunc) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*DeleteItxPastMeetingTranscriptPayload)
+		var err error
+		sc := security.JWTScheme{
+			Name:           "jwt",
+			Scopes:         []string{},
+			RequiredScopes: []string{},
+		}
+		var token string
+		if p.BearerToken != nil {
+			token = string(*p.BearerToken)
+		}
+		ctx, err = authJWTFn(ctx, token, &sc)
+		if err != nil {
+			return nil, err
+		}
+		return nil, s.DeleteItxPastMeetingTranscript(ctx, p)
+	}
+}
+
+// NewDeleteItxPastMeetingSummaryEndpoint returns an endpoint function that
+// calls the method "delete-itx-past-meeting-summary" of service "Meeting
+// Service".
+func NewDeleteItxPastMeetingSummaryEndpoint(s Service, authJWTFn security.AuthJWTFunc) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*DeleteItxPastMeetingSummaryPayload)
+		var err error
+		sc := security.JWTScheme{
+			Name:           "jwt",
+			Scopes:         []string{},
+			RequiredScopes: []string{},
+		}
+		var token string
+		if p.BearerToken != nil {
+			token = string(*p.BearerToken)
+		}
+		ctx, err = authJWTFn(ctx, token, &sc)
+		if err != nil {
+			return nil, err
+		}
+		return nil, s.DeleteItxPastMeetingSummary(ctx, p)
 	}
 }
 

@@ -899,6 +899,12 @@ type UpdateItxPastMeetingSummaryResponseBody struct {
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
 	// Update timestamp (RFC3339)
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Deletion timestamp (RFC3339); present only when a user deleted the summary,
+	// in which case the content is empty
+	DeletedAt *string `form:"deleted_at,omitempty" json:"deleted_at,omitempty" xml:"deleted_at,omitempty"`
+	// Username of the user who deleted the summary; present only when it was
+	// deleted and the deleter is known
+	DeletedBy *string `form:"deleted_by,omitempty" json:"deleted_by,omitempty" xml:"deleted_by,omitempty"`
 }
 
 // GetItxPastMeetingChatResponseBody is the type of the "Meeting Service"
@@ -2808,6 +2814,186 @@ type DeleteItxPastMeetingUnauthorizedResponseBody struct {
 	Message string `form:"message" json:"message" xml:"message"`
 }
 
+// DeleteItxPastMeetingRecordingBadRequestResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-recording" endpoint HTTP
+// response body for the "BadRequest" error.
+type DeleteItxPastMeetingRecordingBadRequestResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingRecordingForbiddenResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-recording" endpoint HTTP
+// response body for the "Forbidden" error.
+type DeleteItxPastMeetingRecordingForbiddenResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingRecordingInternalServerErrorResponseBody is the type of
+// the "Meeting Service" service "delete-itx-past-meeting-recording" endpoint
+// HTTP response body for the "InternalServerError" error.
+type DeleteItxPastMeetingRecordingInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingRecordingNotFoundResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-recording" endpoint HTTP
+// response body for the "NotFound" error.
+type DeleteItxPastMeetingRecordingNotFoundResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingRecordingServiceUnavailableResponseBody is the type of
+// the "Meeting Service" service "delete-itx-past-meeting-recording" endpoint
+// HTTP response body for the "ServiceUnavailable" error.
+type DeleteItxPastMeetingRecordingServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingRecordingUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-recording" endpoint HTTP
+// response body for the "Unauthorized" error.
+type DeleteItxPastMeetingRecordingUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingTranscriptBadRequestResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "BadRequest" error.
+type DeleteItxPastMeetingTranscriptBadRequestResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingTranscriptForbiddenResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "Forbidden" error.
+type DeleteItxPastMeetingTranscriptForbiddenResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingTranscriptInternalServerErrorResponseBody is the type of
+// the "Meeting Service" service "delete-itx-past-meeting-transcript" endpoint
+// HTTP response body for the "InternalServerError" error.
+type DeleteItxPastMeetingTranscriptInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingTranscriptNotFoundResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "NotFound" error.
+type DeleteItxPastMeetingTranscriptNotFoundResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingTranscriptServiceUnavailableResponseBody is the type of
+// the "Meeting Service" service "delete-itx-past-meeting-transcript" endpoint
+// HTTP response body for the "ServiceUnavailable" error.
+type DeleteItxPastMeetingTranscriptServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingTranscriptUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "Unauthorized" error.
+type DeleteItxPastMeetingTranscriptUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingSummaryBadRequestResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-summary" endpoint HTTP
+// response body for the "BadRequest" error.
+type DeleteItxPastMeetingSummaryBadRequestResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingSummaryForbiddenResponseBody is the type of the "Meeting
+// Service" service "delete-itx-past-meeting-summary" endpoint HTTP response
+// body for the "Forbidden" error.
+type DeleteItxPastMeetingSummaryForbiddenResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingSummaryInternalServerErrorResponseBody is the type of
+// the "Meeting Service" service "delete-itx-past-meeting-summary" endpoint
+// HTTP response body for the "InternalServerError" error.
+type DeleteItxPastMeetingSummaryInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingSummaryNotFoundResponseBody is the type of the "Meeting
+// Service" service "delete-itx-past-meeting-summary" endpoint HTTP response
+// body for the "NotFound" error.
+type DeleteItxPastMeetingSummaryNotFoundResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingSummaryServiceUnavailableResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-summary" endpoint HTTP
+// response body for the "ServiceUnavailable" error.
+type DeleteItxPastMeetingSummaryServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxPastMeetingSummaryUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-summary" endpoint HTTP
+// response body for the "Unauthorized" error.
+type DeleteItxPastMeetingSummaryUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
 // UpdateItxPastMeetingBadRequestResponseBody is the type of the "Meeting
 // Service" service "update-itx-past-meeting" endpoint HTTP response body for
 // the "BadRequest" error.
@@ -4305,6 +4491,12 @@ type PastMeetingSummaryResponseBody struct {
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
 	// Update timestamp (RFC3339)
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Deletion timestamp (RFC3339); present only when a user deleted the summary,
+	// in which case the content is empty
+	DeletedAt *string `form:"deleted_at,omitempty" json:"deleted_at,omitempty" xml:"deleted_at,omitempty"`
+	// Username of the user who deleted the summary; present only when it was
+	// deleted and the deleter is known
+	DeletedBy *string `form:"deleted_by,omitempty" json:"deleted_by,omitempty" xml:"deleted_by,omitempty"`
 }
 
 // PastMeetingSummaryZoomConfigResponseBody is used to define fields on
@@ -4861,6 +5053,8 @@ func NewGetItxPastMeetingSummaryResponseBody(res *meetingservice.GetItxPastMeeti
 		EmailSent:        res.Summary.EmailSent,
 		CreatedAt:        res.Summary.CreatedAt,
 		UpdatedAt:        res.Summary.UpdatedAt,
+		DeletedAt:        res.Summary.DeletedAt,
+		DeletedBy:        res.Summary.DeletedBy,
 	}
 	if res.Summary.ZoomConfig != nil {
 		body.ZoomConfig = marshalMeetingservicePastMeetingSummaryZoomConfigToPastMeetingSummaryZoomConfigResponseBody(res.Summary.ZoomConfig)
@@ -4886,6 +5080,8 @@ func NewUpdateItxPastMeetingSummaryResponseBody(res *meetingservice.PastMeetingS
 		EmailSent:        res.EmailSent,
 		CreatedAt:        res.CreatedAt,
 		UpdatedAt:        res.UpdatedAt,
+		DeletedAt:        res.DeletedAt,
+		DeletedBy:        res.DeletedBy,
 	}
 	if res.ZoomConfig != nil {
 		body.ZoomConfig = marshalMeetingservicePastMeetingSummaryZoomConfigToPastMeetingSummaryZoomConfigResponseBody(res.ZoomConfig)
@@ -6870,6 +7066,208 @@ func NewDeleteItxPastMeetingUnauthorizedResponseBody(res *meetingservice.Unautho
 	return body
 }
 
+// NewDeleteItxPastMeetingRecordingBadRequestResponseBody builds the HTTP
+// response body from the result of the "delete-itx-past-meeting-recording"
+// endpoint of the "Meeting Service" service.
+func NewDeleteItxPastMeetingRecordingBadRequestResponseBody(res *meetingservice.BadRequestError) *DeleteItxPastMeetingRecordingBadRequestResponseBody {
+	body := &DeleteItxPastMeetingRecordingBadRequestResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingRecordingForbiddenResponseBody builds the HTTP
+// response body from the result of the "delete-itx-past-meeting-recording"
+// endpoint of the "Meeting Service" service.
+func NewDeleteItxPastMeetingRecordingForbiddenResponseBody(res *meetingservice.ForbiddenError) *DeleteItxPastMeetingRecordingForbiddenResponseBody {
+	body := &DeleteItxPastMeetingRecordingForbiddenResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingRecordingInternalServerErrorResponseBody builds the
+// HTTP response body from the result of the
+// "delete-itx-past-meeting-recording" endpoint of the "Meeting Service"
+// service.
+func NewDeleteItxPastMeetingRecordingInternalServerErrorResponseBody(res *meetingservice.InternalServerError) *DeleteItxPastMeetingRecordingInternalServerErrorResponseBody {
+	body := &DeleteItxPastMeetingRecordingInternalServerErrorResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingRecordingNotFoundResponseBody builds the HTTP
+// response body from the result of the "delete-itx-past-meeting-recording"
+// endpoint of the "Meeting Service" service.
+func NewDeleteItxPastMeetingRecordingNotFoundResponseBody(res *meetingservice.NotFoundError) *DeleteItxPastMeetingRecordingNotFoundResponseBody {
+	body := &DeleteItxPastMeetingRecordingNotFoundResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingRecordingServiceUnavailableResponseBody builds the
+// HTTP response body from the result of the
+// "delete-itx-past-meeting-recording" endpoint of the "Meeting Service"
+// service.
+func NewDeleteItxPastMeetingRecordingServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *DeleteItxPastMeetingRecordingServiceUnavailableResponseBody {
+	body := &DeleteItxPastMeetingRecordingServiceUnavailableResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingRecordingUnauthorizedResponseBody builds the HTTP
+// response body from the result of the "delete-itx-past-meeting-recording"
+// endpoint of the "Meeting Service" service.
+func NewDeleteItxPastMeetingRecordingUnauthorizedResponseBody(res *meetingservice.UnauthorizedError) *DeleteItxPastMeetingRecordingUnauthorizedResponseBody {
+	body := &DeleteItxPastMeetingRecordingUnauthorizedResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingTranscriptBadRequestResponseBody builds the HTTP
+// response body from the result of the "delete-itx-past-meeting-transcript"
+// endpoint of the "Meeting Service" service.
+func NewDeleteItxPastMeetingTranscriptBadRequestResponseBody(res *meetingservice.BadRequestError) *DeleteItxPastMeetingTranscriptBadRequestResponseBody {
+	body := &DeleteItxPastMeetingTranscriptBadRequestResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingTranscriptForbiddenResponseBody builds the HTTP
+// response body from the result of the "delete-itx-past-meeting-transcript"
+// endpoint of the "Meeting Service" service.
+func NewDeleteItxPastMeetingTranscriptForbiddenResponseBody(res *meetingservice.ForbiddenError) *DeleteItxPastMeetingTranscriptForbiddenResponseBody {
+	body := &DeleteItxPastMeetingTranscriptForbiddenResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingTranscriptInternalServerErrorResponseBody builds the
+// HTTP response body from the result of the
+// "delete-itx-past-meeting-transcript" endpoint of the "Meeting Service"
+// service.
+func NewDeleteItxPastMeetingTranscriptInternalServerErrorResponseBody(res *meetingservice.InternalServerError) *DeleteItxPastMeetingTranscriptInternalServerErrorResponseBody {
+	body := &DeleteItxPastMeetingTranscriptInternalServerErrorResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingTranscriptNotFoundResponseBody builds the HTTP
+// response body from the result of the "delete-itx-past-meeting-transcript"
+// endpoint of the "Meeting Service" service.
+func NewDeleteItxPastMeetingTranscriptNotFoundResponseBody(res *meetingservice.NotFoundError) *DeleteItxPastMeetingTranscriptNotFoundResponseBody {
+	body := &DeleteItxPastMeetingTranscriptNotFoundResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingTranscriptServiceUnavailableResponseBody builds the
+// HTTP response body from the result of the
+// "delete-itx-past-meeting-transcript" endpoint of the "Meeting Service"
+// service.
+func NewDeleteItxPastMeetingTranscriptServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *DeleteItxPastMeetingTranscriptServiceUnavailableResponseBody {
+	body := &DeleteItxPastMeetingTranscriptServiceUnavailableResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingTranscriptUnauthorizedResponseBody builds the HTTP
+// response body from the result of the "delete-itx-past-meeting-transcript"
+// endpoint of the "Meeting Service" service.
+func NewDeleteItxPastMeetingTranscriptUnauthorizedResponseBody(res *meetingservice.UnauthorizedError) *DeleteItxPastMeetingTranscriptUnauthorizedResponseBody {
+	body := &DeleteItxPastMeetingTranscriptUnauthorizedResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingSummaryBadRequestResponseBody builds the HTTP
+// response body from the result of the "delete-itx-past-meeting-summary"
+// endpoint of the "Meeting Service" service.
+func NewDeleteItxPastMeetingSummaryBadRequestResponseBody(res *meetingservice.BadRequestError) *DeleteItxPastMeetingSummaryBadRequestResponseBody {
+	body := &DeleteItxPastMeetingSummaryBadRequestResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingSummaryForbiddenResponseBody builds the HTTP response
+// body from the result of the "delete-itx-past-meeting-summary" endpoint of
+// the "Meeting Service" service.
+func NewDeleteItxPastMeetingSummaryForbiddenResponseBody(res *meetingservice.ForbiddenError) *DeleteItxPastMeetingSummaryForbiddenResponseBody {
+	body := &DeleteItxPastMeetingSummaryForbiddenResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingSummaryInternalServerErrorResponseBody builds the
+// HTTP response body from the result of the "delete-itx-past-meeting-summary"
+// endpoint of the "Meeting Service" service.
+func NewDeleteItxPastMeetingSummaryInternalServerErrorResponseBody(res *meetingservice.InternalServerError) *DeleteItxPastMeetingSummaryInternalServerErrorResponseBody {
+	body := &DeleteItxPastMeetingSummaryInternalServerErrorResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingSummaryNotFoundResponseBody builds the HTTP response
+// body from the result of the "delete-itx-past-meeting-summary" endpoint of
+// the "Meeting Service" service.
+func NewDeleteItxPastMeetingSummaryNotFoundResponseBody(res *meetingservice.NotFoundError) *DeleteItxPastMeetingSummaryNotFoundResponseBody {
+	body := &DeleteItxPastMeetingSummaryNotFoundResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingSummaryServiceUnavailableResponseBody builds the HTTP
+// response body from the result of the "delete-itx-past-meeting-summary"
+// endpoint of the "Meeting Service" service.
+func NewDeleteItxPastMeetingSummaryServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *DeleteItxPastMeetingSummaryServiceUnavailableResponseBody {
+	body := &DeleteItxPastMeetingSummaryServiceUnavailableResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxPastMeetingSummaryUnauthorizedResponseBody builds the HTTP
+// response body from the result of the "delete-itx-past-meeting-summary"
+// endpoint of the "Meeting Service" service.
+func NewDeleteItxPastMeetingSummaryUnauthorizedResponseBody(res *meetingservice.UnauthorizedError) *DeleteItxPastMeetingSummaryUnauthorizedResponseBody {
+	body := &DeleteItxPastMeetingSummaryUnauthorizedResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
 // NewUpdateItxPastMeetingBadRequestResponseBody builds the HTTP response body
 // from the result of the "update-itx-past-meeting" endpoint of the "Meeting
 // Service" service.
@@ -8685,6 +9083,40 @@ func NewGetItxPastMeetingPayload(pastMeetingID string, version *string, bearerTo
 func NewDeleteItxPastMeetingPayload(pastMeetingID string, version *string, bearerToken *string) *meetingservice.DeleteItxPastMeetingPayload {
 	v := &meetingservice.DeleteItxPastMeetingPayload{}
 	v.PastMeetingID = pastMeetingID
+	v.Version = version
+	v.BearerToken = bearerToken
+
+	return v
+}
+
+// NewDeleteItxPastMeetingRecordingPayload builds a Meeting Service service
+// delete-itx-past-meeting-recording endpoint payload.
+func NewDeleteItxPastMeetingRecordingPayload(pastMeetingID string, version *string, bearerToken *string) *meetingservice.DeleteItxPastMeetingRecordingPayload {
+	v := &meetingservice.DeleteItxPastMeetingRecordingPayload{}
+	v.PastMeetingID = pastMeetingID
+	v.Version = version
+	v.BearerToken = bearerToken
+
+	return v
+}
+
+// NewDeleteItxPastMeetingTranscriptPayload builds a Meeting Service service
+// delete-itx-past-meeting-transcript endpoint payload.
+func NewDeleteItxPastMeetingTranscriptPayload(pastMeetingID string, version *string, bearerToken *string) *meetingservice.DeleteItxPastMeetingTranscriptPayload {
+	v := &meetingservice.DeleteItxPastMeetingTranscriptPayload{}
+	v.PastMeetingID = pastMeetingID
+	v.Version = version
+	v.BearerToken = bearerToken
+
+	return v
+}
+
+// NewDeleteItxPastMeetingSummaryPayload builds a Meeting Service service
+// delete-itx-past-meeting-summary endpoint payload.
+func NewDeleteItxPastMeetingSummaryPayload(pastMeetingID string, summaryUID string, version *string, bearerToken *string) *meetingservice.DeleteItxPastMeetingSummaryPayload {
+	v := &meetingservice.DeleteItxPastMeetingSummaryPayload{}
+	v.PastMeetingID = pastMeetingID
+	v.SummaryUID = summaryUID
 	v.Version = version
 	v.BearerToken = bearerToken
 

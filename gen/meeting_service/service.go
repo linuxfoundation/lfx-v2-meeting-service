@@ -89,6 +89,17 @@ type Service interface {
 	GetItxPastMeeting(context.Context, *GetItxPastMeetingPayload) (res *GetItxPastMeetingResult, err error)
 	// Delete a past meeting through ITX API proxy
 	DeleteItxPastMeeting(context.Context, *DeleteItxPastMeetingPayload) (err error)
+	// Delete a past meeting's recording (the video, audio and chat files) through
+	// ITX API proxy. The files are permanently deleted from Zoom. Deleting twice
+	// succeeds.
+	DeleteItxPastMeetingRecording(context.Context, *DeleteItxPastMeetingRecordingPayload) (err error)
+	// Delete a past meeting's transcript through ITX API proxy. The transcript
+	// files are permanently deleted from Zoom. Deleting twice succeeds.
+	DeleteItxPastMeetingTranscript(context.Context, *DeleteItxPastMeetingTranscriptPayload) (err error)
+	// Delete a past meeting's AI summary through ITX API proxy. The summary is
+	// deleted from Zoom and its content is cleared from the record. Deleting twice
+	// succeeds.
+	DeleteItxPastMeetingSummary(context.Context, *DeleteItxPastMeetingSummaryPayload) (err error)
 	// Update a past meeting through ITX API proxy. An optional If-Match header
 	// (the ETag from a GET) makes the update fail with 412 if it changed since it
 	// was read.
@@ -165,7 +176,7 @@ const ServiceName = "Meeting Service"
 // MethodNames lists the service method names as defined in the design. These
 // are the same values that are set in the endpoint request contexts under the
 // MethodKey key.
-var MethodNames = [45]string{"readyz", "livez", "create-itx-meeting", "get-itx-meeting", "delete-itx-meeting", "update-itx-meeting", "get-itx-meeting-count", "create-itx-registrant", "self-register-itx-meeting", "self-unregister-itx-meeting", "get-itx-registrant", "update-itx-registrant", "delete-itx-registrant", "get-itx-join-link", "get-itx-registrant-ics", "resend-itx-registrant-invitation", "self-resend-itx-registrant-invitation", "resend-itx-meeting-invitations", "register-itx-committee-members", "update-itx-occurrence", "delete-itx-occurrence", "submit-itx-meeting-response", "create-itx-past-meeting", "get-itx-past-meeting", "delete-itx-past-meeting", "update-itx-past-meeting", "get-itx-past-meeting-summary", "update-itx-past-meeting-summary", "get-itx-past-meeting-chat", "create-itx-past-meeting-participant", "update-itx-past-meeting-participant", "delete-itx-past-meeting-participant", "get-itx-meeting-attachments", "create-itx-meeting-attachment", "get-itx-meeting-attachment", "update-itx-meeting-attachment", "delete-itx-meeting-attachment", "create-itx-meeting-attachment-presign", "get-itx-meeting-attachment-download", "create-itx-past-meeting-attachment", "get-itx-past-meeting-attachment", "update-itx-past-meeting-attachment", "delete-itx-past-meeting-attachment", "create-itx-past-meeting-attachment-presign", "get-itx-past-meeting-attachment-download"}
+var MethodNames = [48]string{"readyz", "livez", "create-itx-meeting", "get-itx-meeting", "delete-itx-meeting", "update-itx-meeting", "get-itx-meeting-count", "create-itx-registrant", "self-register-itx-meeting", "self-unregister-itx-meeting", "get-itx-registrant", "update-itx-registrant", "delete-itx-registrant", "get-itx-join-link", "get-itx-registrant-ics", "resend-itx-registrant-invitation", "self-resend-itx-registrant-invitation", "resend-itx-meeting-invitations", "register-itx-committee-members", "update-itx-occurrence", "delete-itx-occurrence", "submit-itx-meeting-response", "create-itx-past-meeting", "get-itx-past-meeting", "delete-itx-past-meeting", "delete-itx-past-meeting-recording", "delete-itx-past-meeting-transcript", "delete-itx-past-meeting-summary", "update-itx-past-meeting", "get-itx-past-meeting-summary", "update-itx-past-meeting-summary", "get-itx-past-meeting-chat", "create-itx-past-meeting-participant", "update-itx-past-meeting-participant", "delete-itx-past-meeting-participant", "get-itx-meeting-attachments", "create-itx-meeting-attachment", "get-itx-meeting-attachment", "update-itx-meeting-attachment", "delete-itx-meeting-attachment", "create-itx-meeting-attachment-presign", "get-itx-meeting-attachment-download", "create-itx-past-meeting-attachment", "get-itx-past-meeting-attachment", "update-itx-past-meeting-attachment", "delete-itx-past-meeting-attachment", "create-itx-past-meeting-attachment-presign", "get-itx-past-meeting-attachment-download"}
 
 // Voting status filter for committee members
 type AllowedVotingStatus string
@@ -574,6 +585,41 @@ type DeleteItxPastMeetingPayload struct {
 	// Version of the API
 	Version *string
 	// Past meeting ID (meeting_id or meeting_id-occurrence_id)
+	PastMeetingID string
+}
+
+// DeleteItxPastMeetingRecordingPayload is the payload type of the Meeting
+// Service service delete-itx-past-meeting-recording method.
+type DeleteItxPastMeetingRecordingPayload struct {
+	// JWT token issued by Heimdall
+	BearerToken *string
+	// Version of the API
+	Version *string
+	// Past meeting ID (meeting_id-occurrence_id)
+	PastMeetingID string
+}
+
+// DeleteItxPastMeetingSummaryPayload is the payload type of the Meeting
+// Service service delete-itx-past-meeting-summary method.
+type DeleteItxPastMeetingSummaryPayload struct {
+	// JWT token issued by Heimdall
+	BearerToken *string
+	// Version of the API
+	Version *string
+	// Past meeting ID (meeting_id-occurrence_id)
+	PastMeetingID string
+	// Summary UID
+	SummaryUID string
+}
+
+// DeleteItxPastMeetingTranscriptPayload is the payload type of the Meeting
+// Service service delete-itx-past-meeting-transcript method.
+type DeleteItxPastMeetingTranscriptPayload struct {
+	// JWT token issued by Heimdall
+	BearerToken *string
+	// Version of the API
+	Version *string
+	// Past meeting ID (meeting_id-occurrence_id)
 	PastMeetingID string
 }
 
@@ -1406,6 +1452,12 @@ type PastMeetingSummary struct {
 	CreatedAt string
 	// Update timestamp (RFC3339)
 	UpdatedAt string
+	// Deletion timestamp (RFC3339); present only when a user deleted the summary,
+	// in which case the content is empty
+	DeletedAt *string
+	// Username of the user who deleted the summary; present only when it was
+	// deleted and the deleter is known
+	DeletedBy *string
 }
 
 // Zoom-specific configuration for a past meeting summary

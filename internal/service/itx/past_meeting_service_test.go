@@ -24,6 +24,29 @@ type fakePastMeetingClient struct {
 	lastUpdateReq   *itx.CreatePastMeetingRequest
 	storedMeetingID string
 	storedProjectID string
+
+	// deleted records the artifact delete requests: "recording" or "transcript" mapped to the request sent.
+	deleted     map[string]*itx.DeletePastMeetingArtifactRequest
+	deletedIDs  map[string]string
+	deleteErr   error
+	deleteCalls int
+}
+
+func (f *fakePastMeetingClient) recordDelete(artifact, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error {
+	f.deleteCalls++
+	if f.deleted == nil {
+		f.deleted, f.deletedIDs = map[string]*itx.DeletePastMeetingArtifactRequest{}, map[string]string{}
+	}
+	f.deleted[artifact], f.deletedIDs[artifact] = req, pastMeetingID
+	return f.deleteErr
+}
+
+func (f *fakePastMeetingClient) DeletePastMeetingRecording(_ context.Context, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error {
+	return f.recordDelete("recording", pastMeetingID, req)
+}
+
+func (f *fakePastMeetingClient) DeletePastMeetingTranscript(_ context.Context, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error {
+	return f.recordDelete("transcript", pastMeetingID, req)
 }
 
 func (f *fakePastMeetingClient) CreatePastMeeting(_ context.Context, req *itx.CreatePastMeetingRequest) (*itx.PastMeetingResponse, error) {
@@ -357,4 +380,51 @@ func TestPastMeetingService_UpdatePastMeeting_StampsUpdatedByNotCreatedBy(t *tes
 		assert.Equal(t, "bob@example.com", client.lastUpdateReq.UpdatedBy.Email)
 		assert.Nil(t, client.lastUpdateReq.CreatedBy, "update must not overwrite original creator")
 	})
+}
+
+func TestPastMeetingService_DeletePastMeetingArtifacts(t *testing.T) {
+	for _, artifact := range []string{"recording", "transcript"} {
+		del := func(svc *PastMeetingService, ctx context.Context) error {
+			if artifact == "recording" {
+				return svc.DeletePastMeetingRecording(ctx, "pm-1")
+			}
+			return svc.DeletePastMeetingTranscript(ctx, "pm-1")
+		}
+
+		t.Run(artifact+": deletes it and stamps the requesting user as deleted_by", func(t *testing.T) {
+			client := &fakePastMeetingClient{}
+			reader := &fakeUserMetadataReader{profile: &domain.UserProfile{
+				Username: "alice", Name: "Alice Example", Email: "alice@example.com",
+			}}
+			svc := newPastMeetingSvc(client, "proj-1", reader)
+
+			require.NoError(t, del(svc, ctxWithPrincipal("alice", "")))
+
+			assert.Equal(t, "pm-1", client.deletedIDs[artifact])
+			require.NotNil(t, client.deleted[artifact])
+			require.NotNil(t, client.deleted[artifact].DeletedBy)
+			assert.Equal(t, "alice", client.deleted[artifact].DeletedBy.Username)
+			assert.Equal(t, "Alice Example", client.deleted[artifact].DeletedBy.Name)
+			assert.Len(t, client.deleted, 1, "only the requested artifact is deleted")
+		})
+
+		t.Run(artifact+": without an authenticated user ITX is not called", func(t *testing.T) {
+			client := &fakePastMeetingClient{}
+			svc := newPastMeetingSvc(client, "proj-1", nil)
+
+			err := del(svc, context.Background())
+
+			assert.Equal(t, domain.ErrorTypeForbidden, domain.GetErrorType(err))
+			assert.Zero(t, client.deleteCalls)
+		})
+
+		t.Run(artifact+": an error from ITX is returned", func(t *testing.T) {
+			client := &fakePastMeetingClient{deleteErr: domain.NewNotFoundError("not found")}
+			svc := newPastMeetingSvc(client, "proj-1", nil)
+
+			err := del(svc, ctxWithPrincipal("alice", ""))
+
+			assert.Equal(t, domain.ErrorTypeNotFound, domain.GetErrorType(err))
+		})
+	}
 }

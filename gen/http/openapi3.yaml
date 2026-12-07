@@ -5341,7 +5341,190 @@ paths:
                                 message: The service is unavailable.
             security:
                 - jwt_header_Authorization: []
+    /itx/past_meetings/{past_meeting_id}/recording:
+        delete:
+            tags:
+                - Meeting Service
+            summary: delete-itx-past-meeting-recording Meeting Service
+            description: Delete a past meeting's recording (the video, audio and chat files) through ITX API proxy. The files are permanently deleted from Zoom. Deleting twice succeeds.
+            operationId: Meeting Service#delete-itx-past-meeting-recording
+            parameters:
+                - name: v
+                  in: query
+                  description: Version of the API
+                  allowEmptyValue: true
+                  schema:
+                    type: string
+                    description: Version of the API
+                    example: "1"
+                    enum:
+                        - "1"
+                  example: "1"
+                - name: past_meeting_id
+                  in: path
+                  description: Past meeting ID (meeting_id-occurrence_id)
+                  required: true
+                  schema:
+                    type: string
+                    description: Past meeting ID (meeting_id-occurrence_id)
+                    example: 12343245463-1630560600000
+                  example: 12343245463-1630560600000
+            responses:
+                "204":
+                    description: No Content response.
+                "400":
+                    description: 'BadRequest: Bad request'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BadRequestError'
+                            example:
+                                code: "400"
+                                message: The request was invalid.
+                "401":
+                    description: 'Unauthorized: Unauthorized'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UnauthorizedError'
+                            example:
+                                code: "401"
+                                message: Unauthorized request.
+                "403":
+                    description: 'Forbidden: Forbidden'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ForbiddenError'
+                            example:
+                                code: "403"
+                                message: Access forbidden.
+                "404":
+                    description: 'NotFound: Past meeting or recording not found'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/NotFoundError'
+                            example:
+                                code: "404"
+                                message: The resource was not found.
+                "500":
+                    description: 'InternalServerError: Internal server error'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/InternalServerError'
+                            example:
+                                code: "500"
+                                message: An internal server error occurred.
+                "503":
+                    description: 'ServiceUnavailable: Service unavailable'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ServiceUnavailableError'
+                            example:
+                                code: "503"
+                                message: The service is unavailable.
+            security:
+                - jwt_header_Authorization: []
     /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}:
+        delete:
+            tags:
+                - Meeting Service
+            summary: delete-itx-past-meeting-summary Meeting Service
+            description: Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and its content is cleared from the record. Deleting twice succeeds.
+            operationId: Meeting Service#delete-itx-past-meeting-summary
+            parameters:
+                - name: v
+                  in: query
+                  description: Version of the API
+                  allowEmptyValue: true
+                  schema:
+                    type: string
+                    description: Version of the API
+                    example: "1"
+                    enum:
+                        - "1"
+                  example: "1"
+                - name: past_meeting_id
+                  in: path
+                  description: Past meeting ID (meeting_id-occurrence_id)
+                  required: true
+                  schema:
+                    type: string
+                    description: Past meeting ID (meeting_id-occurrence_id)
+                    example: 12343245463-1630560600000
+                  example: 12343245463-1630560600000
+                - name: summary_uid
+                  in: path
+                  description: Summary UID
+                  required: true
+                  schema:
+                    type: string
+                    description: Summary UID
+                    example: 456e7890-e89b-12d3-a456-426614174000
+                    format: uuid
+                  example: 456e7890-e89b-12d3-a456-426614174000
+            responses:
+                "204":
+                    description: No Content response.
+                "400":
+                    description: 'BadRequest: Bad request'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BadRequestError'
+                            example:
+                                code: "400"
+                                message: The request was invalid.
+                "401":
+                    description: 'Unauthorized: Unauthorized'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UnauthorizedError'
+                            example:
+                                code: "401"
+                                message: Unauthorized request.
+                "403":
+                    description: 'Forbidden: Forbidden'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ForbiddenError'
+                            example:
+                                code: "403"
+                                message: Access forbidden.
+                "404":
+                    description: 'NotFound: Summary not found'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/NotFoundError'
+                            example:
+                                code: "404"
+                                message: The resource was not found.
+                "500":
+                    description: 'InternalServerError: Internal server error'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/InternalServerError'
+                            example:
+                                code: "500"
+                                message: An internal server error occurred.
+                "503":
+                    description: 'ServiceUnavailable: Service unavailable'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ServiceUnavailableError'
+                            example:
+                                code: "503"
+                                message: The service is unavailable.
+            security:
+                - jwt_header_Authorization: []
         get:
             tags:
                 - Meeting Service
@@ -5397,6 +5580,8 @@ paths:
                             example:
                                 approved: true
                                 created_at: "2024-01-01T00:00:00Z"
+                                deleted_at: "2024-01-01T00:00:00Z"
+                                deleted_by: jdoe
                                 email_sent: true
                                 meeting_id: "12343245463"
                                 password: abc123
@@ -5563,6 +5748,8 @@ paths:
                             example:
                                 approved: true
                                 created_at: "2024-01-01T00:00:00Z"
+                                deleted_at: "2024-01-01T00:00:00Z"
+                                deleted_by: jdoe
                                 email_sent: true
                                 meeting_id: "12343245463"
                                 password: abc123
@@ -5644,6 +5831,93 @@ paths:
                             example:
                                 code: "412"
                                 message: The resource has been modified since it was read; fetch it again and retry.
+                "500":
+                    description: 'InternalServerError: Internal server error'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/InternalServerError'
+                            example:
+                                code: "500"
+                                message: An internal server error occurred.
+                "503":
+                    description: 'ServiceUnavailable: Service unavailable'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ServiceUnavailableError'
+                            example:
+                                code: "503"
+                                message: The service is unavailable.
+            security:
+                - jwt_header_Authorization: []
+    /itx/past_meetings/{past_meeting_id}/transcript:
+        delete:
+            tags:
+                - Meeting Service
+            summary: delete-itx-past-meeting-transcript Meeting Service
+            description: Delete a past meeting's transcript through ITX API proxy. The transcript files are permanently deleted from Zoom. Deleting twice succeeds.
+            operationId: Meeting Service#delete-itx-past-meeting-transcript
+            parameters:
+                - name: v
+                  in: query
+                  description: Version of the API
+                  allowEmptyValue: true
+                  schema:
+                    type: string
+                    description: Version of the API
+                    example: "1"
+                    enum:
+                        - "1"
+                  example: "1"
+                - name: past_meeting_id
+                  in: path
+                  description: Past meeting ID (meeting_id-occurrence_id)
+                  required: true
+                  schema:
+                    type: string
+                    description: Past meeting ID (meeting_id-occurrence_id)
+                    example: 12343245463-1630560600000
+                  example: 12343245463-1630560600000
+            responses:
+                "204":
+                    description: No Content response.
+                "400":
+                    description: 'BadRequest: Bad request'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BadRequestError'
+                            example:
+                                code: "400"
+                                message: The request was invalid.
+                "401":
+                    description: 'Unauthorized: Unauthorized'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UnauthorizedError'
+                            example:
+                                code: "401"
+                                message: Unauthorized request.
+                "403":
+                    description: 'Forbidden: Forbidden'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ForbiddenError'
+                            example:
+                                code: "403"
+                                message: Access forbidden.
+                "404":
+                    description: 'NotFound: Past meeting or transcript not found'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/NotFoundError'
+                            example:
+                                code: "404"
+                                message: The resource was not found.
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -8256,6 +8530,15 @@ components:
                     description: Creation timestamp (RFC3339)
                     example: "2024-01-01T00:00:00Z"
                     format: date-time
+                deleted_at:
+                    type: string
+                    description: Deletion timestamp (RFC3339); present only when a user deleted the summary, in which case the content is empty
+                    example: "2024-01-01T00:00:00Z"
+                    format: date-time
+                deleted_by:
+                    type: string
+                    description: Username of the user who deleted the summary; present only when it was deleted and the deleter is known
+                    example: jdoe
                 email_sent:
                     type: boolean
                     description: Whether a summary notification e-mail has been sent; present only when the upstream provides it
@@ -8303,6 +8586,8 @@ components:
             example:
                 approved: true
                 created_at: "2024-01-01T00:00:00Z"
+                deleted_at: "2024-01-01T00:00:00Z"
+                deleted_by: jdoe
                 email_sent: true
                 meeting_id: "12343245463"
                 password: abc123
