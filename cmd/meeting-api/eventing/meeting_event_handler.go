@@ -595,6 +595,7 @@ func convertMapToMeetingData(
 			Title:        occurrence.Title,
 			Description:  occurrence.Description,
 			Recurrence:   occurrence.Recurrence,
+			Overridden:   occurrence.Overridden,
 			// TODO: do we need to determine the response counts before we index the data
 			ResponseCountYes: 0,
 			ResponseCountNo:  0,

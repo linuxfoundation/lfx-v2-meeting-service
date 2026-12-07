@@ -332,6 +332,7 @@ func (c *OccurrenceCalculator) CalculateOccurrences(
 			Title:        title,
 			Description:  description,
 			Recurrence:   nil, // Single updates never start a new recurrence series
+			Overridden:   occurrenceOverrideInfo(ctx, uo, c.logger),
 		}
 		if slices.Contains(meeting.CancelledOccurrences, uo.NewOccurrenceID) {
 			if !includeCancelled {
@@ -774,4 +775,20 @@ func parseByDay(days string) (string, error) {
 		hasWritten = true
 	}
 	return weekdays.String(), nil
+}
+
+// occurrenceOverrideInfo resolves a single-occurrence override's OldOccurrenceID into the
+// frontend-facing shape, or nil if it can't be parsed -- a decorative field, so a malformed
+// OldOccurrenceID shouldn't fail the occurrence itself, just go without this annotation.
+func occurrenceOverrideInfo(ctx context.Context, uo models.UpdatedOccurrence, logger *slog.Logger) *models.OccurrenceOverrideInfo {
+	oldUnix, err := strconv.ParseInt(uo.OldOccurrenceID, 10, 64)
+	if err != nil {
+		logger.DebugContext(ctx, "failed to parse OldOccurrenceID for override info, omitting",
+			"old_occurrence_id", uo.OldOccurrenceID)
+		return nil
+	}
+	return &models.OccurrenceOverrideInfo{
+		OriginalOccurrenceID: uo.OldOccurrenceID,
+		OriginalStartTime:    time.Unix(oldUnix, 0).UTC().Format(time.RFC3339),
+	}
 }

@@ -135,6 +135,27 @@ type ZoomMeetingOccurrence struct {
 
 	// RegistrantCount is the number of registrants for the occurrence
 	RegistrantCount int `json:"registrant_count"`
+
+	// Overridden is set when this occurrence's effective time comes from a single-occurrence
+	// override (a non all-following entry in UpdatedOccurrences) rather than the series' base
+	// recurrence pattern -- i.e. this occurrence was individually moved. nil for every other
+	// occurrence, including the anchor of an all-following segment (that's a visible schedule
+	// change, not a silent one). Mirrors itx-service-zoom's ZoomMeetingOccurrence.Overridden
+	// (linuxfoundation-it/itx-service-zoom#1118, linuxfoundation/lfx-self-serve-ops#2143).
+	Overridden *OccurrenceOverrideInfo `json:"overridden,omitempty"`
+}
+
+// OccurrenceOverrideInfo describes a single-occurrence override's original (pre-move) time, so a
+// caller can show "this occurrence was moved from <original> to <current>" without resolving
+// UpdatedOccurrence.OldOccurrenceID (a raw unix-timestamp-as-string) itself.
+type OccurrenceOverrideInfo struct {
+	// OriginalOccurrenceID is UpdatedOccurrence.OldOccurrenceID -- the occurrence ID (unix
+	// timestamp as string) this override replaced.
+	OriginalOccurrenceID string `json:"original_occurrence_id"`
+
+	// OriginalStartTime is OriginalOccurrenceID resolved to RFC3339, for a caller that wants the
+	// original date without parsing the occurrence ID itself.
+	OriginalStartTime string `json:"original_start_time"`
 }
 
 // MeetingEventData represents a meeting event for indexing and access control
@@ -456,13 +477,14 @@ func (c *MeetingHostCredentialsEventData) ParentRefs() []string {
 
 // Occurrence represents a single meeting occurrence
 type Occurrence struct {
-	OccurrenceID string                 `json:"occurrence_id"`
-	StartTime    time.Time              `json:"start_time"`
-	Duration     int                    `json:"duration"`
-	IsCancelled  bool                   `json:"is_cancelled"`
-	Title        string                 `json:"title"`
-	Description  string                 `json:"description"`
-	Recurrence   *ZoomMeetingRecurrence `json:"recurrence,omitempty"`
+	OccurrenceID string                  `json:"occurrence_id"`
+	StartTime    time.Time               `json:"start_time"`
+	Duration     int                     `json:"duration"`
+	IsCancelled  bool                    `json:"is_cancelled"`
+	Title        string                  `json:"title"`
+	Description  string                  `json:"description"`
+	Recurrence   *ZoomMeetingRecurrence  `json:"recurrence,omitempty"`
+	Overridden   *OccurrenceOverrideInfo `json:"overridden,omitempty"`
 }
 
 // RegistrantEventData represents a registrant event for indexing and access control
