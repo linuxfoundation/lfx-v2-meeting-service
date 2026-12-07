@@ -472,6 +472,32 @@ func TestConvertITXMeetingResponseToGoa_Occurrences(t *testing.T) {
 		g := ConvertITXMeetingResponseToGoa(&itx.ZoomMeetingResponse{})
 		assert.Nil(t, g.Occurrences)
 	})
+
+	t.Run("maps overridden info for a moved occurrence", func(t *testing.T) {
+		resp := &itx.ZoomMeetingResponse{
+			Occurrences: []itx.Occurrence{
+				{
+					OccurrenceID: "occ-moved",
+					StartTime:    "2026-06-08T10:00:00Z",
+					Duration:     60,
+					Status:       itx.OccurrenceStatusAvailable,
+					Overridden: &itx.OccurrenceOverrideInfo{
+						OriginalOccurrenceID: "occ-1",
+						OriginalStartTime:    "2026-06-01T10:00:00Z",
+					},
+				},
+				{OccurrenceID: "occ-untouched", StartTime: "2026-06-15T10:00:00Z", Duration: 60, Status: itx.OccurrenceStatusAvailable},
+			},
+		}
+
+		g := ConvertITXMeetingResponseToGoa(resp)
+
+		require.Len(t, g.Occurrences, 2)
+		require.NotNil(t, g.Occurrences[0].Overridden)
+		assert.Equal(t, "occ-1", utils.StringValue(g.Occurrences[0].Overridden.OriginalOccurrenceID))
+		assert.Equal(t, "2026-06-01T10:00:00Z", utils.StringValue(g.Occurrences[0].Overridden.OriginalStartTime))
+		assert.Nil(t, g.Occurrences[1].Overridden, "an untouched occurrence should carry no override info")
+	})
 }
 
 func TestConvertITXMeetingResponseToGoa_ArtifactVisibilityCoalesce(t *testing.T) {

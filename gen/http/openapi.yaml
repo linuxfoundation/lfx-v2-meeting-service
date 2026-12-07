@@ -3917,6 +3917,8 @@ definitions:
                 type: string
                 description: Unix timestamp
                 example: "1640995200"
+            overridden:
+                $ref: '#/definitions/ITXOccurrenceOverrideInfo'
             registrant_count:
                 type: integer
                 description: Number of registrants for this occurrence
@@ -3943,10 +3945,30 @@ definitions:
             description: Eos voluptatem cupiditate dignissimos quia consequatur.
             duration: 2607262732633339212
             occurrence_id: "1640995200"
+            overridden:
+                original_occurrence_id: "1640995200"
+                original_start_time: "2021-01-01T10:00:00Z"
             registrant_count: 6482720618991026082
             start_time: "2021-01-01T10:00:00Z"
             status: available
             title: Eos sit reiciendis quo.
+    ITXOccurrenceOverrideInfo:
+        title: ITXOccurrenceOverrideInfo
+        type: object
+        properties:
+            original_occurrence_id:
+                type: string
+                description: The occurrence ID (Unix timestamp) this override replaced
+                example: "1640995200"
+            original_start_time:
+                type: string
+                description: original_occurrence_id resolved to RFC3339
+                example: "2021-01-01T10:00:00Z"
+                format: date-time
+        description: A moved occurrence's original time, before the override
+        example:
+            original_occurrence_id: "1640995200"
+            original_start_time: "2021-01-01T10:00:00Z"
     ITXPastMeetingAttachment:
         title: ITXPastMeetingAttachment
         type: object
@@ -4869,6 +4891,9 @@ definitions:
                     - description: Eos voluptatem cupiditate dignissimos quia consequatur.
                       duration: 2607262732633339212
                       occurrence_id: "1640995200"
+                      overridden:
+                        original_occurrence_id: "1640995200"
+                        original_start_time: "2021-01-01T10:00:00Z"
                       registrant_count: 6482720618991026082
                       start_time: "2021-01-01T10:00:00Z"
                       status: available
@@ -4876,6 +4901,9 @@ definitions:
                     - description: Eos voluptatem cupiditate dignissimos quia consequatur.
                       duration: 2607262732633339212
                       occurrence_id: "1640995200"
+                      overridden:
+                        original_occurrence_id: "1640995200"
+                        original_start_time: "2021-01-01T10:00:00Z"
                       registrant_count: 6482720618991026082
                       start_time: "2021-01-01T10:00:00Z"
                       status: available
@@ -5002,6 +5030,9 @@ definitions:
                 - description: Eos voluptatem cupiditate dignissimos quia consequatur.
                   duration: 2607262732633339212
                   occurrence_id: "1640995200"
+                  overridden:
+                    original_occurrence_id: "1640995200"
+                    original_start_time: "2021-01-01T10:00:00Z"
                   registrant_count: 6482720618991026082
                   start_time: "2021-01-01T10:00:00Z"
                   status: available
@@ -5009,6 +5040,9 @@ definitions:
                 - description: Eos voluptatem cupiditate dignissimos quia consequatur.
                   duration: 2607262732633339212
                   occurrence_id: "1640995200"
+                  overridden:
+                    original_occurrence_id: "1640995200"
+                    original_start_time: "2021-01-01T10:00:00Z"
                   registrant_count: 6482720618991026082
                   start_time: "2021-01-01T10:00:00Z"
                   status: available

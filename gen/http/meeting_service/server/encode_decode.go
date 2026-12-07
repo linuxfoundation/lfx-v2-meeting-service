@@ -7214,6 +7214,21 @@ func marshalMeetingserviceITXOccurrenceToITXOccurrenceResponseBody(v *meetingser
 		Title:           v.Title,
 		Description:     v.Description,
 	}
+	if v.Overridden != nil {
+		res.Overridden = marshalMeetingserviceITXOccurrenceOverrideInfoToITXOccurrenceOverrideInfoResponseBody(v.Overridden)
+	}
+
+	return res
+}
+
+// marshalMeetingserviceITXOccurrenceOverrideInfoToITXOccurrenceOverrideInfoResponseBody
+// builds a value of type *ITXOccurrenceOverrideInfoResponseBody from a value
+// of type *meetingservice.ITXOccurrenceOverrideInfo.
+func marshalMeetingserviceITXOccurrenceOverrideInfoToITXOccurrenceOverrideInfoResponseBody(v *meetingservice.ITXOccurrenceOverrideInfo) *ITXOccurrenceOverrideInfoResponseBody {
+	res := &ITXOccurrenceOverrideInfoResponseBody{
+		OriginalOccurrenceID: v.OriginalOccurrenceID,
+		OriginalStartTime:    v.OriginalStartTime,
+	}
 
 	return res
 }

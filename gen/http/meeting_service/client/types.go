@@ -4128,6 +4128,18 @@ type ITXOccurrenceResponseBody struct {
 	// Agenda of this occurrence (ITX agenda); may differ from the series
 	// description
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// Set only when this occurrence was individually moved by a single-occurrence
+	// (non all-following) override; omitted otherwise
+	Overridden *ITXOccurrenceOverrideInfoResponseBody `form:"overridden,omitempty" json:"overridden,omitempty" xml:"overridden,omitempty"`
+}
+
+// ITXOccurrenceOverrideInfoResponseBody is used to define fields on response
+// body types.
+type ITXOccurrenceOverrideInfoResponseBody struct {
+	// The occurrence ID (Unix timestamp) this override replaced
+	OriginalOccurrenceID *string `form:"original_occurrence_id,omitempty" json:"original_occurrence_id,omitempty" xml:"original_occurrence_id,omitempty"`
+	// original_occurrence_id resolved to RFC3339
+	OriginalStartTime *string `form:"original_start_time,omitempty" json:"original_start_time,omitempty" xml:"original_start_time,omitempty"`
 }
 
 // ITXZoomMeetingResponseResponseBody is used to define fields on response body
@@ -12964,6 +12976,11 @@ func ValidateITXOccurrenceResponseBody(body *ITXOccurrenceResponseBody) (err err
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.status", *body.Status, []any{"available", "cancel"}))
 		}
 	}
+	if body.Overridden != nil {
+		if err2 := validateITXOccurrenceOverrideInfoResponseBody(body.Overridden, "body.overridden"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
 	return
 }
 
@@ -12977,6 +12994,30 @@ func validateITXOccurrenceResponseBody(body *ITXOccurrenceResponseBody, path str
 		if !(*body.Status == "available" || *body.Status == "cancel") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".status", *body.Status, []any{"available", "cancel"}))
 		}
+	}
+	if body.Overridden != nil {
+		if err2 := validateITXOccurrenceOverrideInfoResponseBody(body.Overridden, path+".overridden"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
+// ValidateITXOccurrenceOverrideInfoResponseBody runs the validations defined
+// on ITXOccurrenceOverrideInfo
+func ValidateITXOccurrenceOverrideInfoResponseBody(body *ITXOccurrenceOverrideInfoResponseBody) (err error) {
+	if body.OriginalStartTime != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.original_start_time", *body.OriginalStartTime, goa.FormatDateTime))
+	}
+	return
+}
+
+// validateITXOccurrenceOverrideInfoResponseBody checks
+// ITXOccurrenceOverrideInfo and reports errors using the path supplied by its
+// caller
+func validateITXOccurrenceOverrideInfoResponseBody(body *ITXOccurrenceOverrideInfoResponseBody, path string) (err error) {
+	if body.OriginalStartTime != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".original_start_time", *body.OriginalStartTime, goa.FormatDateTime))
 	}
 	return
 }

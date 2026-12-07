@@ -303,6 +303,19 @@ var ITXOccurrence = Type("ITXOccurrence", func() {
 	Attribute("registrant_count", Int, "Number of registrants for this occurrence")
 	Attribute("title", String, "Title of this occurrence (ITX topic); may differ from the series title")
 	Attribute("description", String, "Agenda of this occurrence (ITX agenda); may differ from the series description")
+	Attribute("overridden", ITXOccurrenceOverrideInfo, "Set only when this occurrence was individually moved by a single-occurrence (non all-following) override; omitted otherwise")
+})
+
+// ITXOccurrenceOverrideInfo describes a single-occurrence override's original (pre-move) time.
+var ITXOccurrenceOverrideInfo = Type("ITXOccurrenceOverrideInfo", func() {
+	Description("A moved occurrence's original time, before the override")
+	Attribute("original_occurrence_id", String, "The occurrence ID (Unix timestamp) this override replaced", func() {
+		Example("1640995200")
+	})
+	Attribute("original_start_time", String, "original_occurrence_id resolved to RFC3339", func() {
+		Example("2021-01-01T10:00:00Z")
+		Format(FormatDateTime)
+	})
 })
 
 // ITXMeetingCountResponse represents the response from getting meeting count via ITX proxy

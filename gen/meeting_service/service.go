@@ -924,6 +924,17 @@ type ITXOccurrence struct {
 	// Agenda of this occurrence (ITX agenda); may differ from the series
 	// description
 	Description *string
+	// Set only when this occurrence was individually moved by a single-occurrence
+	// (non all-following) override; omitted otherwise
+	Overridden *ITXOccurrenceOverrideInfo
+}
+
+// A moved occurrence's original time, before the override
+type ITXOccurrenceOverrideInfo struct {
+	// The occurrence ID (Unix timestamp) this override replaced
+	OriginalOccurrenceID *string
+	// original_occurrence_id resolved to RFC3339
+	OriginalStartTime *string
 }
 
 // ITXPastMeetingAttachment is the result type of the Meeting Service service

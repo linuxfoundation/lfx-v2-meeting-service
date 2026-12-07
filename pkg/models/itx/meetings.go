@@ -232,13 +232,22 @@ const (
 
 // Occurrence represents a single occurrence of a recurring meeting
 type Occurrence struct {
-	OccurrenceID    string           `json:"occurrence_id"` // Unix timestamp
-	StartTime       string           `json:"start_time"`    // RFC3339
-	Duration        int              `json:"duration"`      // Minutes
-	Status          OccurrenceStatus `json:"status"`
-	RegistrantCount int              `json:"registrant_count,omitempty"`
-	Topic           string           `json:"topic,omitempty"`
-	Agenda          string           `json:"agenda,omitempty"`
+	OccurrenceID    string                  `json:"occurrence_id"` // Unix timestamp
+	StartTime       string                  `json:"start_time"`    // RFC3339
+	Duration        int                     `json:"duration"`      // Minutes
+	Status          OccurrenceStatus        `json:"status"`
+	RegistrantCount int                     `json:"registrant_count,omitempty"`
+	Topic           string                  `json:"topic,omitempty"`
+	Agenda          string                  `json:"agenda,omitempty"`
+	Overridden      *OccurrenceOverrideInfo `json:"overridden,omitempty"`
+}
+
+// OccurrenceOverrideInfo describes a single-occurrence override's original (pre-move) time.
+// Set only when ITX's effective time for this occurrence comes from a single-occurrence
+// override rather than the series' base recurrence pattern (linuxfoundation-it/itx-service-zoom#1118).
+type OccurrenceOverrideInfo struct {
+	OriginalOccurrenceID string `json:"original_occurrence_id"`
+	OriginalStartTime    string `json:"original_start_time"`
 }
 
 // MeetingCountResponse represents the meeting count response from ITX

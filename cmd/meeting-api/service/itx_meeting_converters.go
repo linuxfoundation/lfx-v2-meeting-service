@@ -163,11 +163,26 @@ func ConvertITXMeetingResponseToGoa(resp *itx.ZoomMeetingResponse) *meetingservi
 				RegistrantCount: utils.IntPtrOmitZero(resp.Occurrences[i].RegistrantCount),
 				Title:           utils.StringPtrOmitEmpty(resp.Occurrences[i].Topic),
 				Description:     utils.StringPtrOmitEmpty(resp.Occurrences[i].Agenda),
+				Overridden:      convertITXOccurrenceOverrideInfo(resp.Occurrences[i].Overridden),
 			}
 		}
 	}
 
 	return goaResp
+}
+
+// convertITXOccurrenceOverrideInfo converts ITX's override info onto the Goa response type, or
+// nil when the occurrence carries none (the common case -- most occurrences are never moved).
+func convertITXOccurrenceOverrideInfo(info *itx.OccurrenceOverrideInfo) *meetingservice.ITXOccurrenceOverrideInfo {
+	if info == nil {
+		return nil
+	}
+	originalOccurrenceID := info.OriginalOccurrenceID
+	originalStartTime := info.OriginalStartTime
+	return &meetingservice.ITXOccurrenceOverrideInfo{
+		OriginalOccurrenceID: &originalOccurrenceID,
+		OriginalStartTime:    &originalStartTime,
+	}
 }
 
 // ConvertGetJoinLinkPayloadToITX converts Goa payload to ITX join link request

@@ -4132,6 +4132,18 @@ type ITXOccurrenceResponseBody struct {
 	// Agenda of this occurrence (ITX agenda); may differ from the series
 	// description
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// Set only when this occurrence was individually moved by a single-occurrence
+	// (non all-following) override; omitted otherwise
+	Overridden *ITXOccurrenceOverrideInfoResponseBody `form:"overridden,omitempty" json:"overridden,omitempty" xml:"overridden,omitempty"`
+}
+
+// ITXOccurrenceOverrideInfoResponseBody is used to define fields on response
+// body types.
+type ITXOccurrenceOverrideInfoResponseBody struct {
+	// The occurrence ID (Unix timestamp) this override replaced
+	OriginalOccurrenceID *string `form:"original_occurrence_id,omitempty" json:"original_occurrence_id,omitempty" xml:"original_occurrence_id,omitempty"`
+	// original_occurrence_id resolved to RFC3339
+	OriginalStartTime *string `form:"original_start_time,omitempty" json:"original_start_time,omitempty" xml:"original_start_time,omitempty"`
 }
 
 // ITXZoomMeetingResponseResponseBody is used to define fields on response body

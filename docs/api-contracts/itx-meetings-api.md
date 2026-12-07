@@ -770,9 +770,16 @@ x-scope: manage:zoom
   "start_time": "2024-01-15T10:00:00Z",
   "duration": 60,
   "status": "available",
-  "registrant_count": 0
+  "registrant_count": 0,
+  "overridden": {
+    "original_occurrence_id": "1640908800",
+    "original_start_time": "2024-01-14T10:00:00Z"
+  }
 }
 ```
+
+`overridden` is present only when this occurrence was individually moved by a single-occurrence
+(non all-following) override; omitted otherwise (linuxfoundation-it/itx-service-zoom#1118).
 
 ---
 

@@ -8651,6 +8651,21 @@ func unmarshalITXOccurrenceResponseBodyToMeetingserviceITXOccurrence(v *ITXOccur
 		Title:           v.Title,
 		Description:     v.Description,
 	}
+	if v.Overridden != nil {
+		res.Overridden = unmarshalITXOccurrenceOverrideInfoResponseBodyToMeetingserviceITXOccurrenceOverrideInfo(v.Overridden)
+	}
+
+	return res
+}
+
+// unmarshalITXOccurrenceOverrideInfoResponseBodyToMeetingserviceITXOccurrenceOverrideInfo
+// builds a value of type *meetingservice.ITXOccurrenceOverrideInfo from a
+// value of type *ITXOccurrenceOverrideInfoResponseBody.
+func unmarshalITXOccurrenceOverrideInfoResponseBodyToMeetingserviceITXOccurrenceOverrideInfo(v *ITXOccurrenceOverrideInfoResponseBody) *meetingservice.ITXOccurrenceOverrideInfo {
+	res := &meetingservice.ITXOccurrenceOverrideInfo{
+		OriginalOccurrenceID: v.OriginalOccurrenceID,
+		OriginalStartTime:    v.OriginalStartTime,
+	}
 
 	return res
 }
