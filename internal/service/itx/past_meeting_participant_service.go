@@ -339,14 +339,14 @@ func (s *PastMeetingParticipantService) UpdateParticipant(
 	// Reject a body-supplied ID outside the past meeting before either operation
 	// writes, so a rejected request leaves no partial change behind. The checks
 	// mirror when handleInviteeOperation / handleAttendeeOperation use the ID.
-	if p.InviteeID != "" && p.IsInvited != nil && !children.hasInvitee(p.InviteeID) {
+	if !ifMatch.present && p.InviteeID != "" && p.IsInvited != nil && !children.hasInvitee(p.InviteeID) {
 		slog.WarnContext(ctx, "invitee does not belong to the past meeting; rejecting",
 			"participant_id", p.ParticipantID,
 			"invitee_id", p.InviteeID,
 			"past_meeting_id", p.PastMeetingID)
 		return nil, domain.NewNotFoundError("invitee not found in past meeting")
 	}
-	if p.AttendeeID != "" && (p.IsAttended != nil || attendeeReq != nil) && !children.hasAttendee(p.AttendeeID) {
+	if !ifMatch.present && p.AttendeeID != "" && (p.IsAttended != nil || attendeeReq != nil) && !children.hasAttendee(p.AttendeeID) {
 		slog.WarnContext(ctx, "attendee does not belong to the past meeting; rejecting",
 			"participant_id", p.ParticipantID,
 			"attendee_id", p.AttendeeID,
@@ -356,14 +356,23 @@ func (s *PastMeetingParticipantService) UpdateParticipant(
 
 	// The ETag was read for the participant in the path. A record ID in the body only stands in for the lookup, so
 	// with an If-Match it has to be the record that participant resolves to; otherwise the precondition would be
-	// compared against a record the client never read.
+	// compared against a record the client never read. This also stands in for the membership checks above: an ID
+	// that is not a record of the past meeting is the record the ETag read when it has been removed since, which
+	// is a stale precondition, and a record of another participant otherwise.
 	if ifMatch.present {
 		if p.InviteeID != "" && p.IsInvited != nil {
 			path, err := s.resolveInvitee(ctx, children, p.PastMeetingID, p.ParticipantID, "")
 			if err != nil {
 				return nil, fmt.Errorf("failed to update invitee: %w", err)
 			}
-			if !path.exists || path.id != p.InviteeID {
+			switch {
+			case path.exists && path.id == p.InviteeID:
+			case !path.exists && !children.hasInvitee(p.InviteeID):
+				if ifMatch.hasInvitee && *p.IsInvited {
+					return nil, domain.NewPreconditionFailedError("the participant changed since it was read: its invitee was removed")
+				}
+				return nil, domain.NewNotFoundError("invitee not found in past meeting")
+			default:
 				return nil, domain.NewValidationError("invitee_id is not the invitee of the participant; it cannot be combined with If-Match")
 			}
 		}
@@ -372,7 +381,14 @@ func (s *PastMeetingParticipantService) UpdateParticipant(
 			if err != nil {
 				return nil, fmt.Errorf("failed to update attendee: %w", err)
 			}
-			if !path.exists || path.id != p.AttendeeID {
+			switch {
+			case path.exists && path.id == p.AttendeeID:
+			case !path.exists && !children.hasAttendee(p.AttendeeID):
+				if ifMatch.hasAttendee && (p.IsAttended == nil || *p.IsAttended) {
+					return nil, domain.NewPreconditionFailedError("the participant changed since it was read: its attendee was removed")
+				}
+				return nil, domain.NewNotFoundError("attendee not found in past meeting")
+			default:
 				return nil, domain.NewValidationError("attendee_id is not the attendee of the participant; it cannot be combined with If-Match")
 			}
 		}

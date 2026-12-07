@@ -1570,3 +1570,88 @@ func TestPastMeetingParticipantService_ResolveByRawInviteeID(t *testing.T) {
 	assert.Equal(t, "7", client.inviteeUpdateReq.IfMatch)
 	assert.Equal(t, "3", client.attendeeUpdateReq.IfMatch)
 }
+
+func TestPastMeetingParticipantService_UpdateParticipant_IfMatchBodyIDOfRemovedRecord(t *testing.T) {
+	ctx := context.Background()
+	yes, no := true, false
+	// Both records were removed since the ETag was read; the body still carries the IDs the GET returned.
+	gone := func() *fakeParticipantClient {
+		return &fakeParticipantClient{children: pastMeetingParticipantIDs(nil, nil)}
+	}
+	mapper := participantIDMapper{inviteeExists: false, attendeeExists: false}
+
+	t.Run("a removed invitee the update keeps is a precondition failure, not a 404", func(t *testing.T) {
+		c := gone()
+		svc := NewPastMeetingParticipantService(c, mapper, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", InviteeID: "p-1", IsInvited: &yes, IfMatch: "i7"},
+			&itx.UpdateInviteeRequest{FirstName: "Bob", LastName: "Test"}, nil,
+		)
+
+		assert.Equal(t, domain.ErrorTypePreconditionFailed, domain.GetErrorType(err))
+		assert.Nil(t, c.inviteeCreateReq)
+	})
+
+	t.Run("a removed attendee the update keeps is a precondition failure, not a 404", func(t *testing.T) {
+		c := gone()
+		svc := NewPastMeetingParticipantService(c, mapper, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", AttendeeID: "p-1", IsAttended: &yes, IfMatch: "a3"},
+			nil, &itx.UpdateAttendeeRequest{Org: "Corp"},
+		)
+
+		assert.Equal(t, domain.ErrorTypePreconditionFailed, domain.GetErrorType(err))
+		assert.Nil(t, c.attendeeCreateReq)
+	})
+
+	t.Run("a removed record the update deletes stays not found", func(t *testing.T) {
+		c := gone()
+		svc := NewPastMeetingParticipantService(c, mapper, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", AttendeeID: "p-1", IsAttended: &no, IfMatch: "a3"},
+			nil, nil,
+		)
+
+		assert.Equal(t, domain.ErrorTypeNotFound, domain.GetErrorType(err))
+	})
+
+	t.Run("an ID the ETag does not name stays not found", func(t *testing.T) {
+		c := gone()
+		svc := NewPastMeetingParticipantService(c, mapper, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", InviteeID: "stranger", IsInvited: &yes, IfMatch: "a3"},
+			&itx.UpdateInviteeRequest{FirstName: "Bob", LastName: "Test"}, nil,
+		)
+
+		assert.Equal(t, domain.ErrorTypeNotFound, domain.GetErrorType(err))
+	})
+
+	t.Run("an ID of another record of the past meeting is rejected", func(t *testing.T) {
+		c := &fakeParticipantClient{children: pastMeetingParticipantIDs([]string{"other-inv"}, nil)}
+		svc := NewPastMeetingParticipantService(c, mapper, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", InviteeID: "other-inv", IsInvited: &yes, IfMatch: "i7"},
+			&itx.UpdateInviteeRequest{FirstName: "Bob", LastName: "Test"}, nil,
+		)
+
+		assert.Equal(t, domain.ErrorTypeValidation, domain.GetErrorType(err))
+		assert.Empty(t, c.inviteeUpdates)
+	})
+
+	t.Run("without If-Match an ID outside the past meeting is still not found", func(t *testing.T) {
+		c := gone()
+		svc := NewPastMeetingParticipantService(c, mapper, nil)
+
+		_, err := svc.UpdateParticipant(ctx,
+			&models.UpdatePastMeetingParticipant{PastMeetingID: "pm-1", ParticipantID: "p-1", InviteeID: "p-1", IsInvited: &yes},
+			&itx.UpdateInviteeRequest{FirstName: "Bob", LastName: "Test"}, nil,
+		)
+
+		assert.Equal(t, domain.ErrorTypeNotFound, domain.GetErrorType(err))
+	})
+}
