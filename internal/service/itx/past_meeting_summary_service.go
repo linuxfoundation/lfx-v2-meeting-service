@@ -111,26 +111,13 @@ func (s *PastMeetingSummaryService) UpdatePastMeetingSummary(ctx context.Context
 }
 
 // DeletePastMeetingSummary deletes a past meeting summary via ITX proxy, stamping the requesting user as deleted_by.
-// Heimdall authorizes the organizer relation on the past meeting ID in the path, not on the summary ID, so the
-// summary is bound to that meeting before the delete is forwarded to ITX. A summary that was already deleted still
-// belongs to its meeting, so deleting twice succeeds.
+// Heimdall authorizes the organizer relation on the past meeting ID in the path, not on the summary ID. ITX answers 404
+// for a summary that belongs to another past meeting, so the summary is bound to that meeting there. A summary that is
+// already gone is not an error, so deleting twice succeeds.
 func (s *PastMeetingSummaryService) DeletePastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string) error {
 	req, err := s.buildDeletedBy(ctx)
 	if err != nil {
 		return err
-	}
-
-	summary, err := s.summaryClient.GetPastMeetingSummary(ctx, pastMeetingID, summaryID)
-	if err != nil {
-		return err
-	}
-	if summary == nil {
-		return domain.NewNotFoundError("summary not found")
-	}
-	if summary.MeetingAndOccurrenceID != pastMeetingID {
-		slog.WarnContext(ctx, "summary does not belong to the requested past meeting; rejecting delete",
-			"past_meeting_id", pastMeetingID)
-		return domain.NewForbiddenError("summary does not belong to the requested past meeting")
 	}
 
 	return s.summaryClient.DeletePastMeetingSummary(ctx, pastMeetingID, summaryID, req)

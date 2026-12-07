@@ -815,7 +815,7 @@ The `public` flag is derived from `transcript_access`, which is sourced from the
 
 **Indexed on:** create, update, delete of an AI-generated past meeting summary.
 
-**Deleted summary:** when a user deletes a summary (`DELETE /itx/past_meetings/{id}/summaries/{summary_uid}`), ITX clears its content and sets `deleted_at` and `deleted_by` on the record, and the summary is indexed as usual: it stays in the index with empty `content` and `edited_content` and the deletion in `deleted_at` and `deleted_by`. Its access relation and `public` flag follow the same rules as a live summary. A `deleted_at` that does not parse falls back to `updated_at`.
+**Deleted summary:** when a user deletes a summary (`DELETE /itx/past_meetings/{id}/summaries/{summary_uid}`), ITX deletes it from Zoom and deletes the record, so it is removed from the index like any deleted record. A Zoom webhook that is delivered again creates the summary again.
 
 ### Data Schema
 
@@ -848,8 +848,6 @@ The `public` flag is derived from `transcript_access`, which is sourced from the
 | `updated_at` | string (RFC3339) | Last update time |
 | `created_by` | object | User who created the record (see [User Reference schema](#user-reference-schema)) |
 | `updated_by` | object | User who last updated the record (see [User Reference schema](#user-reference-schema)) |
-| `deleted_at` | string (RFC3339, optional) | Set when a user deleted this artifact. The document is then a tombstone: see **Deleted summary** in [V1 Past Meeting Summary](#v1-past-meeting-summary) |
-| `deleted_by` | object (optional) | User who deleted it (see [User Reference schema](#user-reference-schema)); only `user_id`, `username` and `name` are indexed, never the email or profile picture; omitted when the record does not name one |
 
 The summary document does not carry `ai_summary_access`. That attribute belongs to the parent past meeting (see [V1 Past Meeting](#v1-past-meeting)). It only decides the summary's `public` flag below, and only once the summary is approved or does not require approval; the access relation follows the summary's approval state. Readers that need it should read the parent `v1_past_meeting` document, not the summary's `data`.
 

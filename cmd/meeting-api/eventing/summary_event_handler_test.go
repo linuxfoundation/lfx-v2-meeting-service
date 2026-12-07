@@ -225,48 +225,6 @@ func TestConvertMapToSummaryData_Content(t *testing.T) {
 	})
 }
 
-// TestConvertMapToSummaryData_Deleted verifies that a summary a user deleted is converted with when and by whom it
-// was deleted, so it stays indexed as a tombstone.
-func TestConvertMapToSummaryData_Deleted(t *testing.T) {
-	base := func() map[string]any {
-		return map[string]any{"id": testSummaryID, "meeting_and_occurrence_id": testSummaryMeetOcc, "modified_at": "2026-12-07T12:00:00Z"}
-	}
-
-	t.Run("a deleted summary carries deleted_at and deleted_by and no content", func(t *testing.T) {
-		data := base()
-		data["deleted_at"] = "2026-12-07T10:00:00Z"
-		data["deleted_by"] = map[string]any{"id": "user-1", "username": "alice", "name": "Alice Example"}
-
-		got, err := convertMapToSummaryData(context.Background(), data, slog.Default())
-		require.NoError(t, err)
-		require.NotNil(t, got.DeletedAt)
-		assert.Equal(t, "2026-12-07T10:00:00Z", got.DeletedAt.UTC().Format("2006-01-02T15:04:05Z"))
-		require.NotNil(t, got.DeletedBy)
-		assert.Equal(t, "user-1", got.DeletedBy.UserID)
-		assert.Equal(t, "alice", got.DeletedBy.Username)
-		assert.Empty(t, got.Content)
-		assert.Empty(t, got.EditedContent)
-	})
-
-	t.Run("a deleted_at that does not parse falls back to the last modification", func(t *testing.T) {
-		data := base()
-		data["deleted_at"] = "not a time"
-
-		got, err := convertMapToSummaryData(context.Background(), data, slog.Default())
-		require.NoError(t, err)
-		require.NotNil(t, got.DeletedAt)
-		assert.Equal(t, got.UpdatedAt, *got.DeletedAt)
-		assert.Nil(t, got.DeletedBy)
-	})
-
-	t.Run("a summary nobody deleted has no tombstone fields", func(t *testing.T) {
-		got, err := convertMapToSummaryData(context.Background(), base(), slog.Default())
-		require.NoError(t, err)
-		assert.Nil(t, got.DeletedAt)
-		assert.Nil(t, got.DeletedBy)
-	})
-}
-
 // TestRecordPastMeetingSummary verifies that summaries are recorded under their past meeting
 // without losing entries to concurrent writers: a lost entry would leave that summary's public
 // flag unrevoked when the past meeting's ai_summary_access is tightened.

@@ -43,10 +43,6 @@ type PastMeetingSummaryResponse struct {
 	CreatedBy  *User  `json:"created_by,omitempty"`  // Creator user info
 	ModifiedAt string `json:"modified_at,omitempty"` // Last modified timestamp (RFC3339)
 	ModifiedBy *User  `json:"modified_by,omitempty"` // Last modifier user info
-
-	// Tombstone: set when a user deleted the summary, in which case its content is empty
-	DeletedAt string `json:"deleted_at,omitempty"` // Deletion timestamp (RFC3339)
-	DeletedBy *User  `json:"deleted_by,omitempty"` // User who deleted the summary
 }
 
 // ZoomMeetingSummaryDetails represents a section of the meeting summary

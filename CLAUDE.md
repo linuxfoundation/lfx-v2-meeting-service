@@ -139,7 +139,7 @@ The service follows a clean architecture pattern with:
 - **ITX Registrant Operations**: Complete registrant management via ITX API
 - **ITX Past Meeting Operations**: Full CRUD operations for past meeting records via ITX API
 - **ITX Past Meeting Summary Operations**: Retrieve and update AI-generated meeting summaries
-- **ITX Past Meeting Artifact Deletion**: Delete a past meeting's recording, transcript or AI summary (`organizer` on the past meeting). ITX deletes the asset from Zoom and keeps a tombstone (`deleted_at` / `deleted_by`); the service stamps `deleted_by` from the principal and the event pipeline indexes the tombstone with no files, URLs or content (see [Recording and Transcript Deletion](docs/api-contracts/itx-past-meeting-recordings-api.md), [Summary Deletion](docs/api-contracts/itx-past-meeting-summaries-api.md))
+- **ITX Past Meeting Artifact Deletion**: Delete a past meeting's recording, transcript or AI summary (`organizer` on the past meeting). ITX deletes the asset from Zoom. A recording or transcript is kept as a tombstone (`deleted_at` / `deleted_by`) that the event pipeline indexes with no files or URLs; a summary record is deleted, so it is removed from the index. The service stamps `deleted_by` from the principal (see [Recording and Transcript Deletion](docs/api-contracts/itx-past-meeting-recordings-api.md), [Summary Deletion](docs/api-contracts/itx-past-meeting-summaries-api.md))
 - **Past Meeting Chat**: Returns the chat saved with a past meeting's recording as parsed text. Not an ITX proxy: the service reads the recording record from the `v1-objects` KV bucket, fetches the `CHAT` file(s) from the provider server side (15 s, 5 MB, `text/*` or `application/octet-stream`, HTML refused by label and by content), returns only messages sent to everyone, and never returns or logs the provider link (see [Past Meeting Chat API contract](docs/api-contracts/itx-past-meeting-chat-api.md))
 - **ITX Attachment Operations**: Create, read, update, delete, presign, and download attachments on both active meetings and past meetings, and list the attachments of an active meeting. A meeting attachment applies to all occurrences or, through an optional `occurrence_id`, to one single occurrence
 - **Event Processing**: NATS JetStream KV bucket watching for v1→v2 data sync (see [Event Processing Documentation](docs/event-processing.md))
@@ -687,7 +687,7 @@ All V2 functionality has been removed. The service is now a lightweight stateles
 
 - `GET /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Get past meeting summary (returns an `ETag`)
 - `PUT /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Update past meeting summary (optional `If-Match`, `412` if stale)
-- `DELETE /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Delete past meeting summary (`organizer`); ITX keeps a tombstone
+- `DELETE /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Delete past meeting summary (`organizer`); the record is deleted
 
 ### Past Meeting Chat Operations
 

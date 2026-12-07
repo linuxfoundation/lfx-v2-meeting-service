@@ -439,7 +439,7 @@ Access the live docs when the service is running:
 |----------|--------|-------------|
 | `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | GET | Get AI-generated summary; returns an `ETag` |
 | `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | PUT | Update summary; optional `If-Match` (`412` if stale) |
-| `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | DELETE | Delete summary (`organizer`); deleted from Zoom, kept as a tombstone |
+| `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | DELETE | Delete summary (`organizer`); deleted from Zoom and from the record, and removed from the index |
 
 #### ITX Past Meeting Chat Operations
 

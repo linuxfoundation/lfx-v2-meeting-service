@@ -5580,8 +5580,6 @@ paths:
                             example:
                                 approved: true
                                 created_at: "2024-01-01T00:00:00Z"
-                                deleted_at: "2024-01-01T00:00:00Z"
-                                deleted_by: jdoe
                                 email_sent: true
                                 meeting_id: "12343245463"
                                 password: abc123
@@ -5748,8 +5746,6 @@ paths:
                             example:
                                 approved: true
                                 created_at: "2024-01-01T00:00:00Z"
-                                deleted_at: "2024-01-01T00:00:00Z"
-                                deleted_by: jdoe
                                 email_sent: true
                                 meeting_id: "12343245463"
                                 password: abc123
@@ -8530,15 +8526,6 @@ components:
                     description: Creation timestamp (RFC3339)
                     example: "2024-01-01T00:00:00Z"
                     format: date-time
-                deleted_at:
-                    type: string
-                    description: Deletion timestamp (RFC3339); present only when a user deleted the summary, in which case the content is empty
-                    example: "2024-01-01T00:00:00Z"
-                    format: date-time
-                deleted_by:
-                    type: string
-                    description: Username of the user who deleted the summary; present only when it was deleted and the deleter is known
-                    example: jdoe
                 email_sent:
                     type: boolean
                     description: Whether a summary notification e-mail has been sent; present only when the upstream provides it
@@ -8586,8 +8573,6 @@ components:
             example:
                 approved: true
                 created_at: "2024-01-01T00:00:00Z"
-                deleted_at: "2024-01-01T00:00:00Z"
-                deleted_by: jdoe
                 email_sent: true
                 meeting_id: "12343245463"
                 password: abc123

@@ -73,7 +73,7 @@ If-Match: 7 (optional)
 
 ### Delete Past Meeting Summary
 
-Deletes an AI-generated summary: ITX deletes it from Zoom and clears its content. The record is kept as a tombstone with `deleted_at` and `deleted_by`, so the summary shows as deleted instead of vanishing, and a replayed Zoom webhook cannot create it again.
+Deletes an AI-generated summary: ITX deletes it from Zoom and then deletes the summary record, so it is removed from the search index too. Like a deleted attendee it is gone: a Zoom webhook that is delivered again creates the summary again.
 
 **Proxy Endpoint**: `DELETE /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}`
 
@@ -87,11 +87,11 @@ Deletes an AI-generated summary: ITX deletes it from Zoom and clears its content
 
 **Request Body**: none. The proxy sends ITX `{"deleted_by": {...}}` itself, taken from the authenticated principal (username, name and email; the V2 API has no user ID to send). It is never read from the client. A request without an authenticated user is refused with `403` before ITX is called.
 
-**Response**: `204 No Content`. Deleting a summary that is already deleted also returns `204`.
+**Response**: `204 No Content`. Deleting a summary that is already gone also returns `204`.
 
 **Behavior**:
-- Heimdall authorizes the past meeting in the path, not the summary, so the proxy reads the summary first and answers `403` if it belongs to another past meeting.
-- `404` when the summary does not exist.
+- Heimdall authorizes the past meeting in the path, not the summary. ITX answers `404` for a summary that belongs to another past meeting, so it cannot be deleted through a meeting the caller organizes.
+- A summary that is already deleted is not an error: ITX returns `204`.
 
 ---
 
@@ -187,7 +187,7 @@ of the upstream record.
 
 ### Summary Response
 
-**Proxy API**: the `PastMeetingSummary` shape of the OpenAPI spec (`uid`, `past_meeting_id`, `meeting_id`, `platform`, `zoom_config`, `summary_data`, `requires_approval`, `approved`, `created_at`, `updated_at`, `email_sent` when ITX provides it, and `deleted_at` / `deleted_by` (username) once the summary was deleted). `summary_data.content` renders ITX's `summary_overview`, `summary_details` and `next_steps` in the [summary markdown](#summary-markdown); `summary_data.edited_content` renders the three `edited_*` fields the same way. Either is omitted when its parts are all empty.
+**Proxy API**: the `PastMeetingSummary` shape of the OpenAPI spec (`uid`, `past_meeting_id`, `meeting_id`, `platform`, `zoom_config`, `summary_data`, `requires_approval`, `approved`, `created_at`, `updated_at`, and `email_sent` when ITX provides it). `summary_data.content` renders ITX's `summary_overview`, `summary_details` and `next_steps` in the [summary markdown](#summary-markdown); `summary_data.edited_content` renders the three `edited_*` fields the same way. Either is omitted when its parts are all empty.
 
 ```json
 {
