@@ -354,6 +354,30 @@ func (s *PastMeetingParticipantService) UpdateParticipant(
 		return nil, domain.NewNotFoundError("attendee not found in past meeting")
 	}
 
+	// The ETag was read for the participant in the path. A record ID in the body only stands in for the lookup, so
+	// with an If-Match it has to be the record that participant resolves to; otherwise the precondition would be
+	// compared against a record the client never read.
+	if ifMatch.present {
+		if p.InviteeID != "" && p.IsInvited != nil {
+			path, err := s.resolveInvitee(ctx, children, p.PastMeetingID, p.ParticipantID, "")
+			if err != nil {
+				return nil, fmt.Errorf("failed to update invitee: %w", err)
+			}
+			if !path.exists || path.id != p.InviteeID {
+				return nil, domain.NewValidationError("invitee_id is not the invitee of the participant; it cannot be combined with If-Match")
+			}
+		}
+		if p.AttendeeID != "" && (p.IsAttended != nil || attendeeReq != nil) {
+			path, err := s.resolveAttendee(ctx, children, p.PastMeetingID, p.ParticipantID, "")
+			if err != nil {
+				return nil, fmt.Errorf("failed to update attendee: %w", err)
+			}
+			if !path.exists || path.id != p.AttendeeID {
+				return nil, domain.NewValidationError("attendee_id is not the attendee of the participant; it cannot be combined with If-Match")
+			}
+		}
+	}
+
 	// Resolve the records once, so the precondition below and the operations act on the same ones.
 	var invitee, attendee participantRecord
 	if p.IsInvited != nil {
@@ -389,7 +413,8 @@ func (s *PastMeetingParticipantService) UpdateParticipant(
 	attendeeKept := (p.IsAttended != nil || attendeeReq != nil) && (p.IsAttended == nil || *p.IsAttended)
 	updatesAttendee := attendeeKept && attendee.exists && attendeeReq != nil
 	writesInvitee := p.IsInvited != nil && ((!*p.IsInvited && invitee.exists) || (*p.IsInvited && inviteeReq != nil))
-	writesAttendee := (p.IsAttended != nil && !*p.IsAttended && attendee.exists) || (attendeeKept && attendeeReq != nil)
+	writesAttendee := (p.IsAttended != nil && !*p.IsAttended && attendee.exists) ||
+		(attendeeKept && attendeeReq != nil && (attendee.exists || (p.IsAttended != nil && *p.IsAttended)))
 	if ifMatch.present && writesInvitee && writesAttendee && (updatesInvitee || updatesAttendee) {
 		var inviteeID, attendeeID string
 		if updatesInvitee {

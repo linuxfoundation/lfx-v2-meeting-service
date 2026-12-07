@@ -227,9 +227,9 @@ Returns `404 Not Found` if the participant has neither an invitee nor an attende
 
 **Method (Get Past Meeting)**: `GET /v2/zoom/past_meetings/{past_meeting_id}`: used internally to load the invitee and attendee IDs of the past meeting; only the IDs are read.
 
-**Method (Get Invitee)**: `GET /v2/zoom/past-meetings/{past_meeting_id}/invitees/{invitee_id}`
+**Method (Get Invitee)**: `GET /v2/zoom/past_meetings/{past_meeting_id}/invitees/{invitee_id}`
 
-**Method (Get Attendee)**: `GET /v2/zoom/past-meetings/{past_meeting_id}/attendees/{attendee_id}`
+**Method (Get Attendee)**: `GET /v2/zoom/past_meetings/{past_meeting_id}/attendees/{attendee_id}`
 
 Each returns the record's revision as its `ETag`; the proxy combines the two.
 
@@ -256,7 +256,7 @@ If-Match: i7.a3 (optional)
 - `past_meeting_id` (string, required) - The past meeting ID
 - `participant_id` (string, required) - The participant ID (V2 participant ID)
 
-**`If-Match` (optional)**: the `ETag` from a `GET` of the participant. When sent, each record the update changes is written only if it is still at the revision the `ETag` names, and the update is rejected with `412 Precondition Failed` if it is not, or if a record the `ETag` names has been removed. When the update changes both records, both revisions are checked before the first write; the two writes still cannot be made atomic, so if the second fails after the first succeeded, the request fails and the first change stays. A value that is not a participant `ETag` (`*`, a weak value, an unknown part, a repeated part or a revision that is not a number) returns `400 Bad Request`. Without it, or with an empty value, the update is unconditional. Only records the update changes are checked: creating a record and deleting a record (`is_invited` or `is_attended` set to `false`) take no precondition. A successful update returns no `ETag`: read the participant again before updating it a second time.
+**`If-Match` (optional)**: the `ETag` from a `GET` of the participant. When sent, each record the update changes is written only if it is still at the revision the `ETag` names, and the update is rejected with `412 Precondition Failed` if it is not, or if a record the `ETag` names has been removed. When the update changes both records, both revisions are checked before the first write; the two writes still cannot be made atomic, so if the second fails after the first succeeded, the request fails and the first change stays. A value that is not a participant `ETag` (`*`, a weak value, an unknown part, a repeated part or a revision that is not a number) returns `400 Bad Request`. With an `If-Match`, `invitee_id` and `attendee_id` in the body must be the records of the participant in the path, or the request returns `400 Bad Request`. Without it, or with an empty value, the update is unconditional. Only records the update changes are checked: creating a record and deleting a record (`is_invited` or `is_attended` set to `false`) take no precondition. A successful update returns no `ETag`: read the participant again before updating it a second time.
 
 **Request Body**:
 
@@ -328,15 +328,15 @@ Updates invitee and/or attendee records through the ITX API based on the provide
 
 **Method (Create Invitee)**: `POST /v2/zoom/past-meetings/{past_meeting_id}/invitees`
 
-**Method (Update Invitee)**: `PUT /v2/zoom/past-meetings/{past_meeting_id}/invitees/{invitee_id}`, with `If-Match` set to the invitee's part of the participant `ETag` (`7` for `i7.a3`) when the proxy request sent one
+**Method (Update Invitee)**: `PUT /v2/zoom/past_meetings/{past_meeting_id}/invitees/{invitee_id}`, with `If-Match` set to the invitee's part of the participant `ETag` (`7` for `i7.a3`) when the proxy request sent one
 
 **Method (Delete Invitee)**: `DELETE /v2/zoom/past-meetings/{past_meeting_id}/invitees/{invitee_id}`
 
 **Method (Create Attendee)**: `POST /v2/zoom/past-meetings/{past_meeting_id}/attendees`
 
-**Method (Get Invitee)** and **Method (Get Attendee)**: `GET /v2/zoom/past-meetings/{past_meeting_id}/invitees/{invitee_id}` and `.../attendees/{attendee_id}`: serve the participant `GET`, check the revisions of both records before an update that changes both, and, for the attendee, refetch ground truth after a `204 No Content` update response.
+**Method (Get Invitee)** and **Method (Get Attendee)**: `GET /v2/zoom/past_meetings/{past_meeting_id}/invitees/{invitee_id}` and `.../attendees/{attendee_id}`: serve the participant `GET`, check the revisions of the records an update changes before the first write when it writes both records, and, for the attendee, refetch ground truth after a `204 No Content` update response.
 
-**Method (Update Attendee)**: `PUT /v2/zoom/past-meetings/{past_meeting_id}/attendees/{attendee_id}`, with `If-Match` set to the attendee's part of the participant `ETag` (`3` for `i7.a3`) when the proxy request sent one
+**Method (Update Attendee)**: `PUT /v2/zoom/past_meetings/{past_meeting_id}/attendees/{attendee_id}`, with `If-Match` set to the attendee's part of the participant `ETag` (`3` for `i7.a3`) when the proxy request sent one
 
 **Method (Delete Attendee)**: `DELETE /v2/zoom/past-meetings/{past_meeting_id}/attendees/{attendee_id}`
 
