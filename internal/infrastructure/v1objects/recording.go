@@ -92,47 +92,6 @@ type Recording struct {
 
 	// UpdatedBy is the user who last updated the recording record in this system.
 	UpdatedBy models.UpdatedBy `json:"updated_by"`
-
-	// RecordingDeletedAt is when a user deleted the recording (RFC3339), empty if nobody did. The record is then a
-	// tombstone: the recording files and share URLs are gone.
-	RecordingDeletedAt string `json:"recording_deleted_at"`
-
-	// RecordingDeletedBy is the user who deleted the recording.
-	RecordingDeletedBy *DeletedBy `json:"recording_deleted_by"`
-
-	// TranscriptDeletedAt is when a user deleted the transcript (RFC3339), empty if nobody did.
-	TranscriptDeletedAt string `json:"transcript_deleted_at"`
-
-	// TranscriptDeletedBy is the user who deleted the transcript.
-	TranscriptDeletedBy *DeletedBy `json:"transcript_deleted_by"`
-}
-
-// DeletedBy is the user who deleted a recording, transcript or summary, as the v1 record stores it. ITX writes the
-// user's ID as "id" and the sync may rename it "user_id" like the other audit users, so both are read.
-type DeletedBy struct {
-	ID             string `json:"id"`
-	UserID         string `json:"user_id"`
-	Username       string `json:"username"`
-	Email          string `json:"email"`
-	Name           string `json:"name"`
-	ProfilePicture string `json:"profile_picture"`
-}
-
-// ToUpdatedBy returns the user in the shape the indexed documents use. It returns nil for a missing user. The
-// email and profile picture are left out: a tombstone can be public, and who deleted it needs no contact details.
-func (d *DeletedBy) ToUpdatedBy() *models.UpdatedBy {
-	if d == nil {
-		return nil
-	}
-	userID := d.UserID
-	if userID == "" {
-		userID = d.ID
-	}
-	return &models.UpdatedBy{
-		UserID:   userID,
-		Username: d.Username,
-		Name:     d.Name,
-	}
 }
 
 // UnmarshalJSON implements custom unmarshaling to handle both string and number inputs for numeric fields.

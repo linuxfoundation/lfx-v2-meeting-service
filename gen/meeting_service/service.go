@@ -90,11 +90,10 @@ type Service interface {
 	// Delete a past meeting through ITX API proxy
 	DeleteItxPastMeeting(context.Context, *DeleteItxPastMeetingPayload) (err error)
 	// Delete a past meeting's recording (the video, audio and chat files) through
-	// ITX API proxy. The files are permanently deleted from Zoom. Deleting twice
-	// succeeds.
+	// ITX API proxy. The files are moved to Zoom's trash. Deleting twice succeeds.
 	DeleteItxPastMeetingRecording(context.Context, *DeleteItxPastMeetingRecordingPayload) (err error)
 	// Delete a past meeting's transcript through ITX API proxy. The transcript
-	// files are permanently deleted from Zoom. Deleting twice succeeds.
+	// files are moved to Zoom's trash. Deleting twice succeeds.
 	DeleteItxPastMeetingTranscript(context.Context, *DeleteItxPastMeetingTranscriptPayload) (err error)
 	// Delete a past meeting's AI summary through ITX API proxy. The summary is
 	// deleted from Zoom and its content is cleared from the record. Deleting twice

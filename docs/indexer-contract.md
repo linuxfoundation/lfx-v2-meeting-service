@@ -606,7 +606,7 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 
 **Indexed on:** every create or update of the recording record. Deleting the record sends a `deleted` message for this document and for the transcript document. The record is skipped (not indexed) when its `proj_id` is empty or has no v2 project mapping.
 
-**Deleted recording:** when a user deletes the recording (`DELETE /itx/past_meetings/{id}/recording`), ITX removes the recording files and clears the share URLs on the record and sets `recording_deleted_at` and `recording_deleted_by`. The record is indexed as usual, so the document stays: `recording_files` is empty, every session's share URL is empty, and `deleted_at` and `deleted_by` carry the deletion. The `public` flag and access relation are unchanged. A `deleted_at` that does not parse falls back to `updated_at`, so a deleted recording is never indexed as live.
+**Deleted recording:** when a user deletes the recording (`DELETE /itx/past_meetings/{id}/recording`), ITX removes the recording files and share URLs from the record. If transcript files remain the record is still updated, and the recording document is deleted instead of indexed with no files. When the record itself is deleted (nothing is left), both documents are deleted by the usual KV-delete path.
 
 **File split:** each entry in the record's `recording_files` goes to exactly one document, by its Zoom `file_type`:
 
@@ -644,8 +644,6 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 | `updated_at` | string (RFC3339) | Last update time (from the record's `modified_at`) |
 | `created_by` | object | User who created the record (see [User Reference schema](#user-reference-schema)) |
 | `updated_by` | object | User who last updated the record (see [User Reference schema](#user-reference-schema)) |
-| `deleted_at` | string (RFC3339, optional) | Set when a user deleted this artifact. The document is then a tombstone: see **Deleted recording** in [V1 Past Meeting Recording](#v1-past-meeting-recording) |
-| `deleted_by` | object (optional) | User who deleted it (see [User Reference schema](#user-reference-schema)); only `user_id`, `username` and `name` are indexed, never the email or profile picture; omitted when the record does not name one |
 
 #### Recording File Schema
 
@@ -732,7 +730,7 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 
 **Indexed on:** every create or update of the recording record that has at least one `TRANSCRIPT` or `TIMELINE` file, or whose transcript was deleted by a user (see **Deleted transcript**). A create or update of a record with neither sends a `deleted` message for this document instead, as does deleting the recording record.
 
-**Deleted transcript:** when a user deletes the transcript (`DELETE /itx/past_meetings/{id}/transcript`), ITX removes the transcript files and sets `transcript_deleted_at` and `transcript_deleted_by` on the record. The transcript document is then kept as a tombstone instead of being deleted: `recording_files` is empty and `deleted_at` and `deleted_by` carry the deletion. It keeps the parent's `transcript_access`, so the same people see the tombstone as saw the transcript.
+**Deleted transcript:** when a user deletes the transcript (`DELETE /itx/past_meetings/{id}/transcript`), ITX removes the transcript files from the record. The next update has no transcript files, so the transcript document is deleted, as it always is for a record without transcript files.
 
 ### Data Schema
 
@@ -759,8 +757,6 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 | `updated_at` | string (RFC3339) | Last update time (from the record's `modified_at`) |
 | `created_by` | object | User who created the record (see [User Reference schema](#user-reference-schema)) |
 | `updated_by` | object | User who last updated the record (see [User Reference schema](#user-reference-schema)) |
-| `deleted_at` | string (RFC3339, optional) | Set when a user deleted this artifact. The document is then a tombstone: see **Deleted transcript** in [V1 Past Meeting Transcript](#v1-past-meeting-transcript) |
-| `deleted_by` | object (optional) | User who deleted it (see [User Reference schema](#user-reference-schema)); only `user_id`, `username` and `name` are indexed, never the email or profile picture; omitted when the record does not name one |
 
 ### Tags
 

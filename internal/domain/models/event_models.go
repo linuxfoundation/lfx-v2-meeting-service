@@ -1039,11 +1039,6 @@ type RecordingEventData struct {
 	UpdatedAt              time.Time          `json:"updated_at"`
 	CreatedBy              CreatedBy          `json:"created_by"`
 	UpdatedBy              UpdatedBy          `json:"updated_by"`
-
-	// DeletedAt and DeletedBy are set when a user deleted this artifact. The record is kept as a tombstone: its
-	// files, URLs and content are cleared, and clients show who deleted it and when instead of the artifact.
-	DeletedAt *time.Time `json:"deleted_at,omitempty"`
-	DeletedBy *UpdatedBy `json:"deleted_by,omitempty"`
 }
 
 // SortName returns the primary sort name for this recording.
@@ -1159,11 +1154,6 @@ type TranscriptEventData struct {
 	UpdatedAt              time.Time          `json:"updated_at"`
 	CreatedBy              CreatedBy          `json:"created_by"`
 	UpdatedBy              UpdatedBy          `json:"updated_by"`
-
-	// DeletedAt and DeletedBy are set when a user deleted this artifact. The record is kept as a tombstone: its
-	// files, URLs and content are cleared, and clients show who deleted it and when instead of the artifact.
-	DeletedAt *time.Time `json:"deleted_at,omitempty"`
-	DeletedBy *UpdatedBy `json:"deleted_by,omitempty"`
 }
 
 // SortName returns the primary sort name for this transcript.

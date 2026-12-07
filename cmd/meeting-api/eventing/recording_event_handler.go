@@ -8,7 +8,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"time"
 
 	indexerConstants "github.com/linuxfoundation/lfx-v2-indexer-service/pkg/constants"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
@@ -86,8 +85,6 @@ func (h *EventHandlers) handlePastMeetingRecordingUpdate(
 	// Only copy transcript_access from the parent when transcript files exist; the field must
 	// be omitted (omitempty) when the recording has no transcript. The raw KV snapshot may
 	// carry a stale non-empty value, so clear it explicitly when TranscriptEnabled is false.
-	// A deleted transcript no longer counts as enabled, but its tombstone is still indexed (transcriptData is set)
-	// and keeps the parent's access.
 	if recordingData.TranscriptEnabled || transcriptData != nil {
 		recordingData.TranscriptAccess = parent.TranscriptAccess
 		if recordingData.TranscriptAccess == "" {
@@ -109,8 +106,15 @@ func (h *EventHandlers) handlePastMeetingRecordingUpdate(
 		indexerAction = indexerConstants.ActionUpdated
 	}
 
-	// Publish recording event to the indexer (recordings send no FGA message)
-	if err := h.publisher.PublishPastMeetingRecordingEvent(ctx, string(indexerAction), recordingData); err != nil {
+	if len(recordingData.RecordingFiles) == 0 && transcriptData != nil {
+		// Only the transcript is left (the recording was deleted). Remove the recording document an earlier
+		// publish left behind instead of indexing a recording with no files.
+		if err := h.publisher.PublishIndexerDelete(ctx, eventing.IndexV1PastMeetingRecordingSubject, recordingData.ID); err != nil {
+			funcLogger.With(logging.ErrKey, err).ErrorContext(ctx, "failed to delete stale recording document")
+			return isTransientError(err)
+		}
+	} else if err := h.publisher.PublishPastMeetingRecordingEvent(ctx, string(indexerAction), recordingData); err != nil {
+		// Publish recording event to the indexer (recordings send no FGA message)
 		funcLogger.With(logging.ErrKey, err).ErrorContext(ctx, "failed to publish recording event")
 		return isTransientError(err)
 	}
@@ -289,19 +293,9 @@ func convertMapToRecordingData(
 		UpdatedBy:              rawRecording.UpdatedBy,
 	}
 
-	// A deleted recording or transcript stays indexed as a tombstone with when and by whom it was deleted. ITX has
-	// already removed the files and share URLs from the record; they are dropped here too, so the index never
-	// depends on the order ITX wrote them in.
-	if rawRecording.RecordingDeletedAt != "" {
-		recordingData.RecordingFiles = nil
-		recordingData.Sessions = sessionsWithoutShareURLs(recordingData.Sessions)
-		recordingData.DeletedAt, recordingData.DeletedBy = deletionOf(rawRecording.RecordingDeletedAt, rawRecording.RecordingDeletedBy, updatedAt)
-	}
-	transcriptDeleted := rawRecording.TranscriptDeletedAt != ""
-
-	// Create transcript event data if transcript files are present, or the transcript was deleted
+	// Create transcript event data if transcript files are present
 	var transcriptData *models.TranscriptEventData
-	if hasTranscript || transcriptDeleted {
+	if hasTranscript {
 		transcriptData = &models.TranscriptEventData{
 			ID:                     rawRecording.MeetingAndOccurrenceID,
 			MeetingAndOccurrenceID: rawRecording.MeetingAndOccurrenceID,
@@ -324,36 +318,7 @@ func convertMapToRecordingData(
 			CreatedBy:              rawRecording.CreatedBy,
 			UpdatedBy:              rawRecording.UpdatedBy,
 		}
-		if transcriptDeleted {
-			transcriptData.RecordingFiles = nil
-			transcriptData.Sessions = sessionsWithoutShareURLs(transcriptData.Sessions)
-			transcriptData.DeletedAt, transcriptData.DeletedBy = deletionOf(rawRecording.TranscriptDeletedAt, rawRecording.TranscriptDeletedBy, updatedAt)
-		}
 	}
 
 	return recordingData, transcriptData, nil
-}
-
-// sessionsWithoutShareURLs returns a copy of the sessions with every share URL cleared.
-func sessionsWithoutShareURLs(sessions []models.RecordingSession) []models.RecordingSession {
-	if sessions == nil {
-		return nil
-	}
-	out := make([]models.RecordingSession, len(sessions))
-	for i, session := range sessions {
-		session.ShareURL = ""
-		out[i] = session
-	}
-	return out
-}
-
-// deletionOf returns the deleted_at and deleted_by of a tombstone from the v1 record's values. A timestamp that
-// does not parse falls back to fallback (the record's last modification), so a deleted artifact is never indexed as
-// if nobody had deleted it.
-func deletionOf(deletedAt string, deletedBy *v1objects.DeletedBy, fallback time.Time) (*time.Time, *models.UpdatedBy) {
-	at, err := parseTime(deletedAt)
-	if err != nil || at.IsZero() {
-		at = fallback
-	}
-	return &at, deletedBy.ToUpdatedBy()
 }
