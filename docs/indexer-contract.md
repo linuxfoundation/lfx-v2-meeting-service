@@ -144,6 +144,14 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 | `response_count_yes` | int | Accepted RSVP count |
 | `response_count_no` | int | Declined RSVP count |
 | `registrant_count` | int | Registrant count |
+| `overridden` | object (optional) | Set only when this occurrence was individually moved by a single-occurrence (non all-following) override; omitted otherwise |
+
+#### Occurrence Override Info Schema
+
+| Field | Type | Description |
+|---|---|---|
+| `original_occurrence_id` | string | The occurrence ID (Unix timestamp) this override replaced |
+| `original_start_time` | string | `original_occurrence_id` resolved to RFC3339 |
 
 #### Updated Occurrence Schema
 

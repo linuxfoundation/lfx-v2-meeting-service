@@ -996,3 +996,50 @@ func TestOccurrenceCalculator_SingleOccurrenceOverrideInfo(t *testing.T) {
 	require.NotNil(t, untouched, "the series' first occurrence should still be present")
 	assert.Nil(t, untouched.Overridden, "an untouched occurrence should carry no override info")
 }
+
+func TestOccurrenceCalculator_SingleOccurrenceEditWithoutMoveCarriesNoOverrideInfo(t *testing.T) {
+	calc := NewOccurrenceCalculator(slog.Default())
+	// Start on Monday, Jan 15, 2024
+	startTime := time.Date(2024, 1, 15, 10, 0, 0, 0, time.UTC)
+	// The 2nd weekly occurrence (Jan 22), title-only edit -- same ID, never moved.
+	sameOccurrenceID := strconv.FormatInt(startTime.AddDate(0, 0, 7).Unix(), 10)
+
+	meeting := models.MeetingEventData{
+		ID:          "test-meeting-retitled-not-moved",
+		Title:       "Test Meeting",
+		Description: "Test Description",
+		StartTime:   startTime.Format(time.RFC3339),
+		Timezone:    "UTC",
+		Duration:    60,
+		Recurrence: &models.ZoomMeetingRecurrence{
+			Type:           2, // Weekly
+			RepeatInterval: 1,
+			WeeklyDays:     strconv.Itoa(int(startTime.Weekday()) + 1),
+			EndTimes:       4,
+		},
+		CancelledOccurrences: []string{},
+		UpdatedOccurrences: []models.UpdatedOccurrence{
+			{
+				AllFollowing:    false,
+				Duration:        60,
+				OldOccurrenceID: sameOccurrenceID,
+				NewOccurrenceID: sameOccurrenceID,
+				Title:           "Retitled, same time",
+			},
+		},
+	}
+
+	occurrences, err := calc.CalculateOccurrences(context.Background(), meeting, true, false, 100)
+	require.NoError(t, err)
+
+	var retitled *models.Occurrence
+	for i := range occurrences {
+		if occurrences[i].OccurrenceID == sameOccurrenceID {
+			retitled = &occurrences[i]
+		}
+	}
+
+	require.NotNil(t, retitled, "the retitled occurrence should be present")
+	assert.Equal(t, "Retitled, same time", retitled.Title)
+	assert.Nil(t, retitled.Overridden, "an edit that never changed the occurrence's time should carry no override info")
+}
