@@ -368,7 +368,8 @@ func TestHandlePastMeetingRecordingUpdate_Tombstones(t *testing.T) {
 		pub := publishRecordingUpdate(t, meetingAndOccID, true, recordingMap(map[string]any{
 			"recording_deleted_at": "2026-12-07T10:00:00Z",
 			"recording_deleted_by": deletedBy,
-		}))
+			"sessions":             []any{map[string]any{"uuid": "session-1", "share_url": "https://zoom.example/rec/share/abc"}},
+		}, "MP4"))
 
 		require.NotNil(t, pub.recordingData)
 		require.NotNil(t, pub.recordingData.DeletedAt)
@@ -376,6 +377,7 @@ func TestHandlePastMeetingRecordingUpdate_Tombstones(t *testing.T) {
 		require.NotNil(t, pub.recordingData.DeletedBy)
 		assert.Equal(t, "user-1", pub.recordingData.DeletedBy.UserID, "ITX stores the user ID as id")
 		assert.Equal(t, "alice", pub.recordingData.DeletedBy.Username)
+		assert.Empty(t, pub.recordingData.DeletedBy.Email, "the deleter's email is not indexed")
 		assert.Empty(t, pub.recordingData.RecordingFiles)
 		for _, session := range pub.recordingData.Sessions {
 			assert.Empty(t, session.ShareURL)
@@ -386,7 +388,7 @@ func TestHandlePastMeetingRecordingUpdate_Tombstones(t *testing.T) {
 		pub := publishRecordingUpdate(t, meetingAndOccID, true, recordingMap(map[string]any{
 			"transcript_deleted_at": "2026-12-07T11:00:00Z",
 			"transcript_deleted_by": map[string]any{"user_id": "user-2", "username": "bob"},
-		}, "MP4"))
+		}, "MP4", "TRANSCRIPT"))
 
 		require.NotNil(t, pub.transcriptData, "the tombstone is published, so the transcript does not silently vanish")
 		assert.Empty(t, pub.indexerDeletes, "the transcript document is not deleted")

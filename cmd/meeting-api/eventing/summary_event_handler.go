@@ -407,8 +407,10 @@ func convertMapToSummaryData(
 		UpdatedBy: models.UpdatedBy(rawSummary.ModifiedBy),
 	}
 	// A deleted summary stays indexed as a tombstone with when and by whom it was deleted. ITX has cleared its
-	// content, so the document carries none.
+	// content; it is dropped here too, so the document never carries any.
 	if rawSummary.DeletedAt != "" {
+		summary.Content = ""
+		summary.EditedContent = ""
 		summary.DeletedAt, summary.DeletedBy = deletionOf(rawSummary.DeletedAt, rawSummary.DeletedBy, updatedAt)
 	}
 	return summary, nil

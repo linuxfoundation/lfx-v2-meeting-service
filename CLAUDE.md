@@ -392,11 +392,11 @@ func TestRegistrantService_CreateRegistrant(t *testing.T) {
 
 ### Audit Stamping
 
-Every ITX write request that supports `created_by`/`updated_by` must carry a stamped `*itx.User`. The `auditStamper` in `internal/service/itx/audit.go` is embedded by all ITX services. Call `buildRequestingUser(ctx)` to resolve the principal from context. It degrades gracefully: full profile on happy path (via UserMetadataReader NATS round-trip), `{username, email}` only when NATS is unavailable or returns an error, and `nil` when there is no principal on ctx. Never fail the caller's request due to audit resolution errors.
+Every ITX write request that supports `created_by`/`updated_by` must carry a stamped `*itx.User`. The `auditStamper` in `internal/service/itx/audit.go` is embedded by all ITX services. Call `buildRequestingUser(ctx)` to resolve the principal from context. It degrades gracefully: full profile on happy path (via UserMetadataReader NATS round-trip), `{username, email}` only when NATS is unavailable or returns an error, and `nil` when there is no principal on ctx. Never fail the caller's request due to audit resolution errors. The one exception is `buildDeletedBy` (deletion tombstones), which refuses with `403` when ctx has no principal, because a deletion nobody can be held to must not happen.
 
 ### PII Redaction in Logs
 
-User-identity fields (`created_by`, `updated_by`, `modified_by`, `file_uploaded_by`) must never appear in plaintext in debug logs:
+User-identity fields (`created_by`, `updated_by`, `modified_by`, `deleted_by`, `file_uploaded_by`) must never appear in plaintext in debug logs:
 
 - `itx.User` and `itx.CreatedUpdatedBy` implement `slog.LogValuer` and emit only `username` when logged as a slog attribute value
 - `requestJSONForLog(req)` and `responseJSONForLog(respBody)` in `internal/infrastructure/proxy/logredact.go` handle the harder case of audit fields nested inside a JSON-encoded body — use these when passing bodies to `slog.DebugContext`
@@ -582,7 +582,7 @@ Converters in `cmd/meeting-api/service/`:
 ### 3. Missing audit stamp on a write request
 
 **Problem**: An ITX write request goes out without `created_by` or `updated_by`, so audit fields in ITX are empty.  
-**Solution**: Every write service method must embed `auditStamper` and call `buildRequestingUser(ctx)` (for full User shape) or `buildRequestingCreatedUpdatedBy(ctx)` (for attachment endpoints that use `CreatedUpdatedBy`). The stamper degrades gracefully — it never fails the request.
+**Solution**: Every write service method must embed `auditStamper` and call `buildRequestingUser(ctx)` (for full User shape) or `buildRequestingCreatedUpdatedBy(ctx)` (for attachment endpoints that use `CreatedUpdatedBy`). The stamper degrades gracefully — it never fails the request (except `buildDeletedBy`, which returns `403` when there is no principal).
 
 ### 4. PII leaking into debug logs
 
@@ -680,11 +680,14 @@ All V2 functionality has been removed. The service is now a lightweight stateles
 - `GET /itx/past_meetings/{past_meeting_id}` - Get past meeting (returns an `ETag`)
 - `PUT /itx/past_meetings/{past_meeting_id}` - Update past meeting (optional `If-Match`, `412` if stale)
 - `DELETE /itx/past_meetings/{past_meeting_id}` - Delete past meeting
+- `DELETE /itx/past_meetings/{past_meeting_id}/recording` - Delete the recording (`organizer`); ITX keeps a tombstone
+- `DELETE /itx/past_meetings/{past_meeting_id}/transcript` - Delete the transcript (`organizer`); ITX keeps a tombstone
 
 ### ITX Past Meeting Summary Operations
 
 - `GET /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Get past meeting summary (returns an `ETag`)
 - `PUT /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Update past meeting summary (optional `If-Match`, `412` if stale)
+- `DELETE /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Delete past meeting summary (`organizer`); ITX keeps a tombstone
 
 ### Past Meeting Chat Operations
 

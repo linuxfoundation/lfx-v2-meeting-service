@@ -289,9 +289,12 @@ func convertMapToRecordingData(
 		UpdatedBy:              rawRecording.UpdatedBy,
 	}
 
-	// A deleted recording or transcript stays indexed as a tombstone with when and by whom it was deleted. The
-	// files and share URLs are already gone from the record, so the document carries none.
+	// A deleted recording or transcript stays indexed as a tombstone with when and by whom it was deleted. ITX has
+	// already removed the files and share URLs from the record; they are dropped here too, so the index never
+	// depends on the order ITX wrote them in.
 	if rawRecording.RecordingDeletedAt != "" {
+		recordingData.RecordingFiles = nil
+		recordingData.Sessions = sessionsWithoutShareURLs(recordingData.Sessions)
 		recordingData.DeletedAt, recordingData.DeletedBy = deletionOf(rawRecording.RecordingDeletedAt, rawRecording.RecordingDeletedBy, updatedAt)
 	}
 	transcriptDeleted := rawRecording.TranscriptDeletedAt != ""
@@ -322,11 +325,26 @@ func convertMapToRecordingData(
 			UpdatedBy:              rawRecording.UpdatedBy,
 		}
 		if transcriptDeleted {
+			transcriptData.RecordingFiles = nil
+			transcriptData.Sessions = sessionsWithoutShareURLs(transcriptData.Sessions)
 			transcriptData.DeletedAt, transcriptData.DeletedBy = deletionOf(rawRecording.TranscriptDeletedAt, rawRecording.TranscriptDeletedBy, updatedAt)
 		}
 	}
 
 	return recordingData, transcriptData, nil
+}
+
+// sessionsWithoutShareURLs returns a copy of the sessions with every share URL cleared.
+func sessionsWithoutShareURLs(sessions []models.RecordingSession) []models.RecordingSession {
+	if sessions == nil {
+		return nil
+	}
+	out := make([]models.RecordingSession, len(sessions))
+	for i, session := range sessions {
+		session.ShareURL = ""
+		out[i] = session
+	}
+	return out
 }
 
 // deletionOf returns the deleted_at and deleted_by of a tombstone from the v1 record's values. A timestamp that

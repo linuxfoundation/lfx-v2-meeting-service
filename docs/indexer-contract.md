@@ -645,7 +645,7 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 | `created_by` | object | User who created the record (see [User Reference schema](#user-reference-schema)) |
 | `updated_by` | object | User who last updated the record (see [User Reference schema](#user-reference-schema)) |
 | `deleted_at` | string (RFC3339, optional) | Set when a user deleted this artifact. The document is then a tombstone: see **Deleted recording** in [V1 Past Meeting Recording](#v1-past-meeting-recording) |
-| `deleted_by` | object (optional) | User who deleted it (see [User Reference schema](#user-reference-schema)); omitted when the record does not name one |
+| `deleted_by` | object (optional) | User who deleted it (see [User Reference schema](#user-reference-schema)); only `user_id`, `username` and `name` are indexed, never the email or profile picture; omitted when the record does not name one |
 
 #### Recording File Schema
 
@@ -760,7 +760,7 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 | `created_by` | object | User who created the record (see [User Reference schema](#user-reference-schema)) |
 | `updated_by` | object | User who last updated the record (see [User Reference schema](#user-reference-schema)) |
 | `deleted_at` | string (RFC3339, optional) | Set when a user deleted this artifact. The document is then a tombstone: see **Deleted transcript** in [V1 Past Meeting Transcript](#v1-past-meeting-transcript) |
-| `deleted_by` | object (optional) | User who deleted it (see [User Reference schema](#user-reference-schema)); omitted when the record does not name one |
+| `deleted_by` | object (optional) | User who deleted it (see [User Reference schema](#user-reference-schema)); only `user_id`, `username` and `name` are indexed, never the email or profile picture; omitted when the record does not name one |
 
 ### Tags
 
@@ -849,7 +849,7 @@ The `public` flag is derived from `transcript_access`, which is sourced from the
 | `created_by` | object | User who created the record (see [User Reference schema](#user-reference-schema)) |
 | `updated_by` | object | User who last updated the record (see [User Reference schema](#user-reference-schema)) |
 | `deleted_at` | string (RFC3339, optional) | Set when a user deleted this artifact. The document is then a tombstone: see **Deleted summary** in [V1 Past Meeting Summary](#v1-past-meeting-summary) |
-| `deleted_by` | object (optional) | User who deleted it (see [User Reference schema](#user-reference-schema)); omitted when the record does not name one |
+| `deleted_by` | object (optional) | User who deleted it (see [User Reference schema](#user-reference-schema)); only `user_id`, `username` and `name` are indexed, never the email or profile picture; omitted when the record does not name one |
 
 The summary document does not carry `ai_summary_access`. That attribute belongs to the parent past meeting (see [V1 Past Meeting](#v1-past-meeting)). It only decides the summary's `public` flag below, and only once the summary is approved or does not require approval; the access relation follows the summary's approval state. Readers that need it should read the parent `v1_past_meeting` document, not the summary's `data`.
 

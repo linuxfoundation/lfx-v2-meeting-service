@@ -118,7 +118,8 @@ type DeletedBy struct {
 	ProfilePicture string `json:"profile_picture"`
 }
 
-// ToUpdatedBy returns the user in the shape the indexed documents use. It returns nil for a missing user.
+// ToUpdatedBy returns the user in the shape the indexed documents use. It returns nil for a missing user. The
+// email and profile picture are left out: a tombstone can be public, and who deleted it needs no contact details.
 func (d *DeletedBy) ToUpdatedBy() *models.UpdatedBy {
 	if d == nil {
 		return nil
@@ -128,11 +129,9 @@ func (d *DeletedBy) ToUpdatedBy() *models.UpdatedBy {
 		userID = d.ID
 	}
 	return &models.UpdatedBy{
-		UserID:         userID,
-		Username:       d.Username,
-		Email:          d.Email,
-		Name:           d.Name,
-		ProfilePicture: d.ProfilePicture,
+		UserID:   userID,
+		Username: d.Username,
+		Name:     d.Name,
 	}
 }
 
