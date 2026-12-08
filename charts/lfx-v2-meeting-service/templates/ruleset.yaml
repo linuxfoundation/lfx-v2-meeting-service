@@ -879,6 +879,10 @@ spec:
             values:
               aud: {{ .Values.app.audience }}
 
+    # A participant carries an email, an LF user ID and attendance sessions. Unlike
+    # the other rules this one has no anonymous_authenticator fallback: a public
+    # past meeting's wildcard viewer tuple would otherwise admit an unsigned-in
+    # caller, and participant data is for signed-in users only.
     - id: "rule:lfx:lfx-v2-meeting-service:itx:past_meeting_participants:get"
       match:
         methods:
@@ -888,7 +892,6 @@ spec:
       allow_encoded_slashes: "off"
       execute:
         - authenticator: oidc
-        - authenticator: anonymous_authenticator
         {{- if .Values.app.use_oidc_contextualizer }}
         - contextualizer: oidc_contextualizer
         {{- end }}
