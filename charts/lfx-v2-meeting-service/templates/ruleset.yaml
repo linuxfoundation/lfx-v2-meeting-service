@@ -843,7 +843,8 @@ spec:
               aud: {{ .Values.app.audience }}
 
     # Deleting a recording, transcript or summary needs organizer on the past meeting, like deleting the past
-    # meeting itself. The summary rule authorizes the past meeting in the path; the service binds the summary to it.
+    # meeting itself. The summary rule authorizes the past meeting in the path; ITX binds the summary to that past
+    # meeting and answers 404 for a summary of another one.
     - id: "rule:lfx:lfx-v2-meeting-service:itx:past_meetings:delete_recording"
       match:
         methods:
