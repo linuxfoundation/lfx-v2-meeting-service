@@ -200,7 +200,7 @@ Creates an attendee record when `is_attended: true`. Body includes a proxy-added
 
 **Method**: `GET /itx/past_meetings/{past_meeting_id}/participants/{participant_id}?v=1`
 
-**Authorization**: Requires `viewer` permission on the past meeting
+**Authorization**: Requires `viewer` permission on the past meeting and a signed-in caller. Anonymous access is not allowed, even for a public past meeting, because a participant carries an email, an LF user ID and attendance sessions (`401 Unauthorized` without a valid token).
 
 **Request Headers**:
 
