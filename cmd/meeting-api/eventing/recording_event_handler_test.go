@@ -400,6 +400,21 @@ func TestHandlePastMeetingRecordingUpdate_Tombstones(t *testing.T) {
 		assert.Nil(t, pub.recordingData.DeletedAt, "deleting the transcript does not mark the recording deleted")
 	})
 
+	t.Run("a deleted transcript with no transcript files left is still indexed as a tombstone", func(t *testing.T) {
+		// This is the state ITX leaves after a transcript delete: the transcript files are gone from the record.
+		pub := publishRecordingUpdate(t, meetingAndOccID, true, recordingMap(map[string]any{
+			"transcript_deleted_at": "2026-12-07T11:00:00Z",
+			"transcript_deleted_by": map[string]any{"user_id": "user-2", "username": "bob"},
+		}, "MP4"))
+
+		require.NotNil(t, pub.transcriptData, "the tombstone is published even though no transcript file is left")
+		assert.Empty(t, pub.indexerDeletes, "no indexer delete is sent for the transcript")
+		require.NotNil(t, pub.transcriptData.DeletedAt)
+		assert.Equal(t, "meeting_hosts", pub.transcriptData.TranscriptAccess, "the tombstone keeps the parent's access")
+		assert.Empty(t, pub.transcriptData.RecordingFiles)
+		assert.False(t, pub.recordingData.TranscriptEnabled, "the recording no longer advertises a transcript")
+	})
+
 	t.Run("a deleted_at that does not parse still marks the artifact deleted", func(t *testing.T) {
 		pub := publishRecordingUpdate(t, meetingAndOccID, true, recordingMap(map[string]any{
 			"recording_deleted_at": "not a time",

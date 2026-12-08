@@ -236,6 +236,11 @@ func TestConvertMapToSummaryData_Deleted(t *testing.T) {
 		data := base()
 		data["deleted_at"] = "2026-12-07T10:00:00Z"
 		data["deleted_by"] = map[string]any{"id": "user-1", "username": "alice", "name": "Alice Example"}
+		// A record that still carries its content must come out stripped.
+		data["summary_overview"] = "original overview"
+		data["edited_summary_overview"] = "edited overview"
+		data["next_steps"] = []any{"original step"}
+		data["edited_next_steps"] = []any{"edited step"}
 
 		got, err := convertMapToSummaryData(context.Background(), data, slog.Default())
 		require.NoError(t, err)

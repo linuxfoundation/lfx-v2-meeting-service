@@ -750,7 +750,7 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 | `transcript_access` | string | Sourced from the **parent past meeting record** (authoritative); falls back to `"meeting_hosts"` when empty. The recording record's own snapshot is overridden at index time |
 | `title` | string | Meeting topic (from the record's `topic`) |
 | `visibility` | string | The record's `visibility`, copied as is. It does not drive the `public` flag |
-| `recording_files` | []object | The record's `TRANSCRIPT` and `TIMELINE` files only (see [Recording File schema](#recording-file-schema)); never empty |
+| `recording_files` | []object | The record's `TRANSCRIPT` and `TIMELINE` files only (see [Recording File schema](#recording-file-schema)); never empty for a live transcript, and `null` on a deleted transcript (tombstone) |
 | `sessions` | []object | Recording sessions, the same list as on the recording document (see [Recording Session schema](#recording-session-schema)) |
 | `start_time` | string (RFC3339) | Recording start time |
 | `total_size` | int64 | The record's `total_size` in bytes, copied as is (covers all source files, not only the transcript files) |
