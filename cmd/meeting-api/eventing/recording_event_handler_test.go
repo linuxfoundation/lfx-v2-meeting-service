@@ -384,6 +384,22 @@ func TestHandlePastMeetingRecordingUpdate_Tombstones(t *testing.T) {
 		}
 	})
 
+	t.Run("a deleted recording's share URLs are not indexed on a surviving transcript document", func(t *testing.T) {
+		pub := publishRecordingUpdate(t, meetingAndOccID, true, recordingMap(map[string]any{
+			"recording_deleted_at": "2026-12-07T10:00:00Z",
+			"sessions":             []any{map[string]any{"uuid": "session-1", "share_url": "https://zoom.example/rec/share/abc"}},
+		}, "TRANSCRIPT"))
+
+		require.NotNil(t, pub.transcriptData, "the transcript is still indexed")
+		require.NotEmpty(t, pub.transcriptData.Sessions)
+		for _, session := range pub.transcriptData.Sessions {
+			assert.Empty(t, session.ShareURL, "the deleted recording's share URL must not reach the transcript document")
+		}
+		for _, session := range pub.recordingData.Sessions {
+			assert.Empty(t, session.ShareURL)
+		}
+	})
+
 	t.Run("a deleted transcript is indexed as a tombstone instead of being removed", func(t *testing.T) {
 		pub := publishRecordingUpdate(t, meetingAndOccID, true, recordingMap(map[string]any{
 			"transcript_deleted_at": "2026-12-07T11:00:00Z",

@@ -294,7 +294,9 @@ func convertMapToRecordingData(
 	// depends on the order ITX wrote them in.
 	if rawRecording.RecordingDeletedAt != "" {
 		recordingData.RecordingFiles = nil
-		recordingData.Sessions = sessionsWithoutShareURLs(recordingData.Sessions)
+		// The share URLs play the whole recording, so a surviving transcript document must not carry them either.
+		sessions = sessionsWithoutShareURLs(sessions)
+		recordingData.Sessions = sessions
 		recordingData.DeletedAt, recordingData.DeletedBy = deletionOf(rawRecording.RecordingDeletedAt, rawRecording.RecordingDeletedBy, updatedAt)
 	}
 	transcriptDeleted := rawRecording.TranscriptDeletedAt != ""
