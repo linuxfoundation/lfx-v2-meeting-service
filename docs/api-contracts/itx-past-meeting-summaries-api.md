@@ -90,8 +90,8 @@ Deletes an AI-generated summary: ITX deletes it from Zoom and clears its content
 **Response**: `204 No Content`. Deleting a summary that is already deleted also returns `204`.
 
 **Behavior**:
-- Heimdall authorizes the past meeting in the path, not the summary, so the proxy reads the summary first and answers `403` if it belongs to another past meeting.
-- `404` when the summary does not exist.
+- Heimdall authorizes the past meeting in the path, not the summary, so ITX binds the summary to that past meeting and answers `404` if it belongs to another one. The proxy does no lookup of its own: ITX hides a deleted summary from its GET, so a lookup would turn a repeated delete into a `404` before ITX could finish clearing its cache.
+- `404` when the summary does not exist or belongs to another past meeting.
 
 ---
 
