@@ -6,7 +6,7 @@ This document details the endpoints that delete a past meeting's recording or tr
 
 ### Delete Past Meeting Recording
 
-Deletes the recording of a past meeting: every file that is not a transcript (video, audio, chat and so on). ITX permanently deletes the files from Zoom and clears the recording's share URLs. The record is kept as a tombstone with `recording_deleted_at` and `recording_deleted_by`, so the recording shows as deleted instead of vanishing, and a late Zoom `recording.completed` or `recording.transcript_completed` event cannot bring it back.
+Deletes the recording of a past meeting: every file that is not a transcript (video, audio, chat and so on). ITX moves the files to Zoom's trash, where Zoom keeps them recoverable for 30 days, and clears the recording's share URLs. The record is kept as a tombstone with `recording_deleted_at` and `recording_deleted_by`, so the recording shows as deleted instead of vanishing, and a late Zoom `recording.completed` or `recording.transcript_completed` event cannot bring it back.
 
 **Proxy Endpoint**: `DELETE /itx/past_meetings/{past_meeting_id}/recording`
 
@@ -14,7 +14,7 @@ Deletes the recording of a past meeting: every file that is not a transcript (vi
 
 ### Delete Past Meeting Transcript
 
-Deletes the transcript of a past meeting. ITX permanently deletes the transcript files from Zoom. The record is kept as a tombstone with `transcript_deleted_at` and `transcript_deleted_by`, and a late Zoom event cannot bring the transcript back. Deleting the transcript does not touch the recording, and the other way round.
+Deletes the transcript of a past meeting. ITX moves the transcript files to Zoom's trash, where Zoom keeps them recoverable for 30 days. The record is kept as a tombstone with `transcript_deleted_at` and `transcript_deleted_by`, and a late Zoom event cannot bring the transcript back. Deleting the transcript does not touch the recording, and the other way round.
 
 **Proxy Endpoint**: `DELETE /itx/past_meetings/{past_meeting_id}/transcript`
 

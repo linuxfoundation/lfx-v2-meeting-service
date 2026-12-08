@@ -3313,7 +3313,7 @@ paths:
             tags:
                 - Meeting Service
             summary: delete-itx-past-meeting-recording Meeting Service
-            description: Delete a past meeting's recording (the video, audio and chat files) through ITX API proxy. The files are permanently deleted from Zoom. Deleting twice succeeds.
+            description: Delete a past meeting's recording (the video, audio and chat files) through ITX API proxy. The files are moved to Zoom's trash. Deleting twice succeeds.
             operationId: Meeting Service#delete-itx-past-meeting-recording
             parameters:
                 - name: v
@@ -3650,7 +3650,7 @@ paths:
             tags:
                 - Meeting Service
             summary: delete-itx-past-meeting-transcript Meeting Service
-            description: Delete a past meeting's transcript through ITX API proxy. The transcript files are permanently deleted from Zoom. Deleting twice succeeds.
+            description: Delete a past meeting's transcript through ITX API proxy. The transcript files are moved to Zoom's trash. Deleting twice succeeds.
             operationId: Meeting Service#delete-itx-past-meeting-transcript
             parameters:
                 - name: v
