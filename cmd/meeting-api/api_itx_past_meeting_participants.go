@@ -10,6 +10,7 @@ import (
 	"github.com/linuxfoundation/lfx-v2-meeting-service/cmd/meeting-api/service"
 	meetingsvc "github.com/linuxfoundation/lfx-v2-meeting-service/gen/meeting_service"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain/models"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/utils"
 )
 
 // CreateItxPastMeetingParticipant creates a past meeting participant via ITX proxy
@@ -25,6 +26,17 @@ func (s *MeetingsAPI) CreateItxPastMeetingParticipant(ctx context.Context, p *me
 	return service.ConvertParticipantResponseToGoa(resp), nil
 }
 
+// GetItxPastMeetingParticipant returns a past meeting participant via ITX proxy. The ETag combines the revisions of
+// its invitee and attendee records and is sent back as If-Match on update.
+func (s *MeetingsAPI) GetItxPastMeetingParticipant(ctx context.Context, p *meetingsvc.GetItxPastMeetingParticipantPayload) (*meetingsvc.GetItxPastMeetingParticipantResult, error) {
+	resp, err := s.itxPastMeetingParticipantService.GetParticipant(ctx, p.PastMeetingID, p.ParticipantID)
+	if err != nil {
+		return nil, handleError(ctx, err)
+	}
+	return &meetingsvc.GetItxPastMeetingParticipantResult{Participant: service.ConvertParticipantResponseToGoa(resp), Etag: utils.StringPtrOmitEmpty(resp.ETag)}, nil
+}
+
+// UpdateItxPastMeetingParticipant updates a past meeting participant via ITX proxy
 func (s *MeetingsAPI) UpdateItxPastMeetingParticipant(ctx context.Context, p *meetingsvc.UpdateItxPastMeetingParticipantPayload) (*meetingsvc.ITXPastMeetingParticipant, error) {
 	inviteeReq, attendeeReq := service.ConvertUpdateParticipantPayload(p)
 
@@ -37,6 +49,7 @@ func (s *MeetingsAPI) UpdateItxPastMeetingParticipant(ctx context.Context, p *me
 	}
 
 	resp, err := s.itxPastMeetingParticipantService.UpdateParticipant(ctx, &models.UpdatePastMeetingParticipant{
+		IfMatch:       utils.StringValue(p.IfMatch),
 		PastMeetingID: p.PastMeetingID,
 		ParticipantID: p.ParticipantID,
 		InviteeID:     inviteeID,

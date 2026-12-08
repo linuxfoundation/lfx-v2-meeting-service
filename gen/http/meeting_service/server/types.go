@@ -984,6 +984,11 @@ type CreateItxPastMeetingParticipantResponseBody struct {
 	ModifiedBy *ITXUser `form:"modified_by,omitempty" json:"modified_by,omitempty" xml:"modified_by,omitempty"`
 }
 
+// GetItxPastMeetingParticipantResponseBody is the type of the "Meeting
+// Service" service "get-itx-past-meeting-participant" endpoint HTTP response
+// body.
+type GetItxPastMeetingParticipantResponseBody ITXPastMeetingParticipantResponseBody
+
 // UpdateItxPastMeetingParticipantResponseBody is the type of the "Meeting
 // Service" service "update-itx-past-meeting-participant" endpoint HTTP
 // response body.
@@ -3128,6 +3133,66 @@ type CreateItxPastMeetingParticipantUnauthorizedResponseBody struct {
 	Message string `form:"message" json:"message" xml:"message"`
 }
 
+// GetItxPastMeetingParticipantBadRequestResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-participant" endpoint HTTP
+// response body for the "BadRequest" error.
+type GetItxPastMeetingParticipantBadRequestResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingParticipantForbiddenResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-participant" endpoint HTTP
+// response body for the "Forbidden" error.
+type GetItxPastMeetingParticipantForbiddenResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingParticipantInternalServerErrorResponseBody is the type of
+// the "Meeting Service" service "get-itx-past-meeting-participant" endpoint
+// HTTP response body for the "InternalServerError" error.
+type GetItxPastMeetingParticipantInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingParticipantNotFoundResponseBody is the type of the "Meeting
+// Service" service "get-itx-past-meeting-participant" endpoint HTTP response
+// body for the "NotFound" error.
+type GetItxPastMeetingParticipantNotFoundResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingParticipantServiceUnavailableResponseBody is the type of
+// the "Meeting Service" service "get-itx-past-meeting-participant" endpoint
+// HTTP response body for the "ServiceUnavailable" error.
+type GetItxPastMeetingParticipantServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingParticipantUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-participant" endpoint HTTP
+// response body for the "Unauthorized" error.
+type GetItxPastMeetingParticipantUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
 // UpdateItxPastMeetingParticipantBadRequestResponseBody is the type of the
 // "Meeting Service" service "update-itx-past-meeting-participant" endpoint
 // HTTP response body for the "BadRequest" error.
@@ -3162,6 +3227,16 @@ type UpdateItxPastMeetingParticipantInternalServerErrorResponseBody struct {
 // "Meeting Service" service "update-itx-past-meeting-participant" endpoint
 // HTTP response body for the "NotFound" error.
 type UpdateItxPastMeetingParticipantNotFoundResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// UpdateItxPastMeetingParticipantPreconditionFailedResponseBody is the type of
+// the "Meeting Service" service "update-itx-past-meeting-participant" endpoint
+// HTTP response body for the "PreconditionFailed" error.
+type UpdateItxPastMeetingParticipantPreconditionFailedResponseBody struct {
 	// HTTP status code
 	Code string `form:"code" json:"code" xml:"code"`
 	// Error message
@@ -4384,6 +4459,79 @@ type ParticipantSessionResponseBody struct {
 	LeaveReason *string `form:"leave_reason,omitempty" json:"leave_reason,omitempty" xml:"leave_reason,omitempty"`
 }
 
+// ITXPastMeetingParticipantResponseBody is used to define fields on response
+// body types.
+type ITXPastMeetingParticipantResponseBody struct {
+	// Participant identifier (invitee_id or attendee_id or both)
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Invitee record UUID (if is_invited=true)
+	InviteeID *string `form:"invitee_id,omitempty" json:"invitee_id,omitempty" xml:"invitee_id,omitempty"`
+	// Attendee record UUID (if is_attended=true)
+	AttendeeID *string `form:"attendee_id,omitempty" json:"attendee_id,omitempty" xml:"attendee_id,omitempty"`
+	// Past meeting ID (meeting_id-occurrence_id)
+	PastMeetingID *string `form:"past_meeting_id,omitempty" json:"past_meeting_id,omitempty" xml:"past_meeting_id,omitempty"`
+	// Meeting ID
+	MeetingID *string `form:"meeting_id,omitempty" json:"meeting_id,omitempty" xml:"meeting_id,omitempty"`
+	// Primary email address
+	Email *string `form:"email,omitempty" json:"email,omitempty" xml:"email,omitempty"`
+	// First name
+	FirstName *string `form:"first_name,omitempty" json:"first_name,omitempty" xml:"first_name,omitempty"`
+	// Last name
+	LastName *string `form:"last_name,omitempty" json:"last_name,omitempty" xml:"last_name,omitempty"`
+	// LF SSO username
+	Username *string `form:"username,omitempty" json:"username,omitempty" xml:"username,omitempty"`
+	// LF user ID (Salesforce ID)
+	LfUserID *string `form:"lf_user_id,omitempty" json:"lf_user_id,omitempty" xml:"lf_user_id,omitempty"`
+	// Organization name
+	OrgName *string `form:"org_name,omitempty" json:"org_name,omitempty" xml:"org_name,omitempty"`
+	// Job title
+	JobTitle *string `form:"job_title,omitempty" json:"job_title,omitempty" xml:"job_title,omitempty"`
+	// Whether org has LF membership
+	OrgIsMember *bool `form:"org_is_member,omitempty" json:"org_is_member,omitempty" xml:"org_is_member,omitempty"`
+	// Whether org has project membership
+	OrgIsProjectMember *bool `form:"org_is_project_member,omitempty" json:"org_is_project_member,omitempty" xml:"org_is_project_member,omitempty"`
+	// Associated committee UUID
+	CommitteeID *string `form:"committee_id,omitempty" json:"committee_id,omitempty" xml:"committee_id,omitempty"`
+	// Role within committee
+	CommitteeRole *string `form:"committee_role,omitempty" json:"committee_role,omitempty" xml:"committee_role,omitempty"`
+	// Whether participant is a committee member
+	IsCommitteeMember *bool `form:"is_committee_member,omitempty" json:"is_committee_member,omitempty" xml:"is_committee_member,omitempty"`
+	// Voting status in committee
+	CommitteeVotingStatus *string `form:"committee_voting_status,omitempty" json:"committee_voting_status,omitempty" xml:"committee_voting_status,omitempty"`
+	// URL to profile picture
+	AvatarURL *string `form:"avatar_url,omitempty" json:"avatar_url,omitempty" xml:"avatar_url,omitempty"`
+	// Whether the participant was invited/registered to this past meeting
+	IsInvited *bool `form:"is_invited,omitempty" json:"is_invited,omitempty" xml:"is_invited,omitempty"`
+	// Whether the participant attended this past meeting
+	IsAttended *bool `form:"is_attended,omitempty" json:"is_attended,omitempty" xml:"is_attended,omitempty"`
+	// Whether the attendee has been verified (attendees only)
+	IsVerified *bool `form:"is_verified,omitempty" json:"is_verified,omitempty" xml:"is_verified,omitempty"`
+	// Whether attendee is marked as unknown (attendees only)
+	IsUnknown *bool `form:"is_unknown,omitempty" json:"is_unknown,omitempty" xml:"is_unknown,omitempty"`
+	// Whether the attendee record was updated via AI reconciliation (attendees
+	// only)
+	IsAiReconciled *bool `form:"is_ai_reconciled,omitempty" json:"is_ai_reconciled,omitempty" xml:"is_ai_reconciled,omitempty"`
+	// Whether the attendee name was auto-matched to a registrant's email
+	// (attendees only)
+	IsAutoMatched *bool `form:"is_auto_matched,omitempty" json:"is_auto_matched,omitempty" xml:"is_auto_matched,omitempty"`
+	// Zoom display name of the attendee (attendees only)
+	ZoomUserName *string `form:"zoom_user_name,omitempty" json:"zoom_user_name,omitempty" xml:"zoom_user_name,omitempty"`
+	// Full name of the invitee the attendee was matched to (attendees only)
+	MappedInviteeName *string `form:"mapped_invitee_name,omitempty" json:"mapped_invitee_name,omitempty" xml:"mapped_invitee_name,omitempty"`
+	// Array of session objects with join/leave times (attendees only)
+	Sessions []*ParticipantSessionResponseBody `form:"sessions,omitempty" json:"sessions,omitempty" xml:"sessions,omitempty"`
+	// Average attendance percentage (attendees only, calculated)
+	AverageAttendance *int `form:"average_attendance,omitempty" json:"average_attendance,omitempty" xml:"average_attendance,omitempty"`
+	// Creation timestamp (RFC3339)
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// Creator user info
+	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
+	// Last modified timestamp (RFC3339)
+	ModifiedAt *string `form:"modified_at,omitempty" json:"modified_at,omitempty" xml:"modified_at,omitempty"`
+	// Last modifier user info
+	ModifiedBy *ITXUser `form:"modified_by,omitempty" json:"modified_by,omitempty" xml:"modified_by,omitempty"`
+}
+
 // ITXMeetingAttachmentResponse is used to define fields on response body types.
 type ITXMeetingAttachmentResponse struct {
 	// Attachment ID
@@ -4969,6 +5117,61 @@ func NewCreateItxPastMeetingParticipantResponseBody(res *meetingservice.ITXPastM
 	}
 	if res.ModifiedBy != nil {
 		body.ModifiedBy = marshalMeetingserviceITXUserToITXUser(res.ModifiedBy)
+	}
+	return body
+}
+
+// NewGetItxPastMeetingParticipantResponseBody builds the HTTP response body
+// from the result of the "get-itx-past-meeting-participant" endpoint of the
+// "Meeting Service" service.
+func NewGetItxPastMeetingParticipantResponseBody(res *meetingservice.GetItxPastMeetingParticipantResult) *GetItxPastMeetingParticipantResponseBody {
+	body := &GetItxPastMeetingParticipantResponseBody{
+		ID:                    res.Participant.ID,
+		InviteeID:             res.Participant.InviteeID,
+		AttendeeID:            res.Participant.AttendeeID,
+		PastMeetingID:         res.Participant.PastMeetingID,
+		MeetingID:             res.Participant.MeetingID,
+		Email:                 res.Participant.Email,
+		FirstName:             res.Participant.FirstName,
+		LastName:              res.Participant.LastName,
+		Username:              res.Participant.Username,
+		LfUserID:              res.Participant.LfUserID,
+		OrgName:               res.Participant.OrgName,
+		JobTitle:              res.Participant.JobTitle,
+		OrgIsMember:           res.Participant.OrgIsMember,
+		OrgIsProjectMember:    res.Participant.OrgIsProjectMember,
+		CommitteeID:           res.Participant.CommitteeID,
+		CommitteeRole:         res.Participant.CommitteeRole,
+		IsCommitteeMember:     res.Participant.IsCommitteeMember,
+		CommitteeVotingStatus: res.Participant.CommitteeVotingStatus,
+		AvatarURL:             res.Participant.AvatarURL,
+		IsInvited:             res.Participant.IsInvited,
+		IsAttended:            res.Participant.IsAttended,
+		IsVerified:            res.Participant.IsVerified,
+		IsUnknown:             res.Participant.IsUnknown,
+		IsAiReconciled:        res.Participant.IsAiReconciled,
+		IsAutoMatched:         res.Participant.IsAutoMatched,
+		ZoomUserName:          res.Participant.ZoomUserName,
+		MappedInviteeName:     res.Participant.MappedInviteeName,
+		AverageAttendance:     res.Participant.AverageAttendance,
+		CreatedAt:             res.Participant.CreatedAt,
+		ModifiedAt:            res.Participant.ModifiedAt,
+	}
+	if res.Participant.Sessions != nil {
+		body.Sessions = make([]*ParticipantSessionResponseBody, len(res.Participant.Sessions))
+		for i, val := range res.Participant.Sessions {
+			if val == nil {
+				body.Sessions[i] = nil
+				continue
+			}
+			body.Sessions[i] = marshalMeetingserviceParticipantSessionToParticipantSessionResponseBody(val)
+		}
+	}
+	if res.Participant.CreatedBy != nil {
+		body.CreatedBy = marshalMeetingserviceITXUserToITXUser(res.Participant.CreatedBy)
+	}
+	if res.Participant.ModifiedBy != nil {
+		body.ModifiedBy = marshalMeetingserviceITXUserToITXUser(res.Participant.ModifiedBy)
 	}
 	return body
 }
@@ -7224,6 +7427,72 @@ func NewCreateItxPastMeetingParticipantUnauthorizedResponseBody(res *meetingserv
 	return body
 }
 
+// NewGetItxPastMeetingParticipantBadRequestResponseBody builds the HTTP
+// response body from the result of the "get-itx-past-meeting-participant"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingParticipantBadRequestResponseBody(res *meetingservice.BadRequestError) *GetItxPastMeetingParticipantBadRequestResponseBody {
+	body := &GetItxPastMeetingParticipantBadRequestResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingParticipantForbiddenResponseBody builds the HTTP
+// response body from the result of the "get-itx-past-meeting-participant"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingParticipantForbiddenResponseBody(res *meetingservice.ForbiddenError) *GetItxPastMeetingParticipantForbiddenResponseBody {
+	body := &GetItxPastMeetingParticipantForbiddenResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingParticipantInternalServerErrorResponseBody builds the
+// HTTP response body from the result of the "get-itx-past-meeting-participant"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingParticipantInternalServerErrorResponseBody(res *meetingservice.InternalServerError) *GetItxPastMeetingParticipantInternalServerErrorResponseBody {
+	body := &GetItxPastMeetingParticipantInternalServerErrorResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingParticipantNotFoundResponseBody builds the HTTP response
+// body from the result of the "get-itx-past-meeting-participant" endpoint of
+// the "Meeting Service" service.
+func NewGetItxPastMeetingParticipantNotFoundResponseBody(res *meetingservice.NotFoundError) *GetItxPastMeetingParticipantNotFoundResponseBody {
+	body := &GetItxPastMeetingParticipantNotFoundResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingParticipantServiceUnavailableResponseBody builds the
+// HTTP response body from the result of the "get-itx-past-meeting-participant"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingParticipantServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *GetItxPastMeetingParticipantServiceUnavailableResponseBody {
+	body := &GetItxPastMeetingParticipantServiceUnavailableResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingParticipantUnauthorizedResponseBody builds the HTTP
+// response body from the result of the "get-itx-past-meeting-participant"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingParticipantUnauthorizedResponseBody(res *meetingservice.UnauthorizedError) *GetItxPastMeetingParticipantUnauthorizedResponseBody {
+	body := &GetItxPastMeetingParticipantUnauthorizedResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
 // NewUpdateItxPastMeetingParticipantBadRequestResponseBody builds the HTTP
 // response body from the result of the "update-itx-past-meeting-participant"
 // endpoint of the "Meeting Service" service.
@@ -7263,6 +7532,18 @@ func NewUpdateItxPastMeetingParticipantInternalServerErrorResponseBody(res *meet
 // endpoint of the "Meeting Service" service.
 func NewUpdateItxPastMeetingParticipantNotFoundResponseBody(res *meetingservice.NotFoundError) *UpdateItxPastMeetingParticipantNotFoundResponseBody {
 	body := &UpdateItxPastMeetingParticipantNotFoundResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewUpdateItxPastMeetingParticipantPreconditionFailedResponseBody builds the
+// HTTP response body from the result of the
+// "update-itx-past-meeting-participant" endpoint of the "Meeting Service"
+// service.
+func NewUpdateItxPastMeetingParticipantPreconditionFailedResponseBody(res *meetingservice.PreconditionFailedError) *UpdateItxPastMeetingParticipantPreconditionFailedResponseBody {
+	body := &UpdateItxPastMeetingParticipantPreconditionFailedResponseBody{
 		Code:    res.Code,
 		Message: res.Message,
 	}
@@ -8812,9 +9093,21 @@ func NewCreateItxPastMeetingParticipantPayload(body *CreateItxPastMeetingPartici
 	return v
 }
 
+// NewGetItxPastMeetingParticipantPayload builds a Meeting Service service
+// get-itx-past-meeting-participant endpoint payload.
+func NewGetItxPastMeetingParticipantPayload(pastMeetingID string, participantID string, version *string, bearerToken *string) *meetingservice.GetItxPastMeetingParticipantPayload {
+	v := &meetingservice.GetItxPastMeetingParticipantPayload{}
+	v.PastMeetingID = pastMeetingID
+	v.ParticipantID = participantID
+	v.Version = version
+	v.BearerToken = bearerToken
+
+	return v
+}
+
 // NewUpdateItxPastMeetingParticipantPayload builds a Meeting Service service
 // update-itx-past-meeting-participant endpoint payload.
-func NewUpdateItxPastMeetingParticipantPayload(body *UpdateItxPastMeetingParticipantRequestBody, pastMeetingID string, participantID string, version *string, bearerToken *string) *meetingservice.UpdateItxPastMeetingParticipantPayload {
+func NewUpdateItxPastMeetingParticipantPayload(body *UpdateItxPastMeetingParticipantRequestBody, pastMeetingID string, participantID string, version *string, bearerToken *string, ifMatch *string) *meetingservice.UpdateItxPastMeetingParticipantPayload {
 	v := &meetingservice.UpdateItxPastMeetingParticipantPayload{
 		InviteeID:             body.InviteeID,
 		AttendeeID:            body.AttendeeID,
@@ -8840,6 +9133,7 @@ func NewUpdateItxPastMeetingParticipantPayload(body *UpdateItxPastMeetingPartici
 	v.ParticipantID = participantID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 
 	return v
 }

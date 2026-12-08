@@ -135,6 +135,10 @@ type Client struct {
 	// requests to the create-itx-past-meeting-participant endpoint.
 	CreateItxPastMeetingParticipantDoer goahttp.Doer
 
+	// GetItxPastMeetingParticipant Doer is the HTTP client used to make requests
+	// to the get-itx-past-meeting-participant endpoint.
+	GetItxPastMeetingParticipantDoer goahttp.Doer
+
 	// UpdateItxPastMeetingParticipant Doer is the HTTP client used to make
 	// requests to the update-itx-past-meeting-participant endpoint.
 	UpdateItxPastMeetingParticipantDoer goahttp.Doer
@@ -246,6 +250,7 @@ func NewClient(
 		UpdateItxPastMeetingSummaryDoer:           doer,
 		GetItxPastMeetingChatDoer:                 doer,
 		CreateItxPastMeetingParticipantDoer:       doer,
+		GetItxPastMeetingParticipantDoer:          doer,
 		UpdateItxPastMeetingParticipantDoer:       doer,
 		DeleteItxPastMeetingParticipantDoer:       doer,
 		GetItxMeetingAttachmentsDoer:              doer,
@@ -975,6 +980,30 @@ func (c *Client) CreateItxPastMeetingParticipant() goa.Endpoint {
 		resp, err := c.CreateItxPastMeetingParticipantDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("Meeting Service", "create-itx-past-meeting-participant", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// GetItxPastMeetingParticipant returns an endpoint that makes HTTP requests to
+// the Meeting Service service get-itx-past-meeting-participant server.
+func (c *Client) GetItxPastMeetingParticipant() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeGetItxPastMeetingParticipantRequest(c.encoder)
+		decodeResponse = DecodeGetItxPastMeetingParticipantResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildGetItxPastMeetingParticipantRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.GetItxPastMeetingParticipantDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("Meeting Service", "get-itx-past-meeting-participant", err)
 		}
 		return decodeResponse(resp)
 	}

@@ -1935,9 +1935,54 @@ func BuildCreateItxPastMeetingParticipantPayload(meetingServiceCreateItxPastMeet
 	return v, nil
 }
 
+// BuildGetItxPastMeetingParticipantPayload builds the payload for the Meeting
+// Service get-itx-past-meeting-participant endpoint from CLI flags.
+func BuildGetItxPastMeetingParticipantPayload(meetingServiceGetItxPastMeetingParticipantPastMeetingID *string, meetingServiceGetItxPastMeetingParticipantParticipantID *string, meetingServiceGetItxPastMeetingParticipantVersion *string, meetingServiceGetItxPastMeetingParticipantBearerToken *string) (*meetingservice.GetItxPastMeetingParticipantPayload, error) {
+	var err error
+	var pastMeetingID string
+	{
+		if meetingServiceGetItxPastMeetingParticipantPastMeetingID == nil {
+			return nil, fmt.Errorf("missing required flag --past-meeting-id")
+		}
+		pastMeetingID = *meetingServiceGetItxPastMeetingParticipantPastMeetingID
+	}
+	var participantID string
+	{
+		if meetingServiceGetItxPastMeetingParticipantParticipantID == nil {
+			return nil, fmt.Errorf("missing required flag --participant-id")
+		}
+		participantID = *meetingServiceGetItxPastMeetingParticipantParticipantID
+	}
+	var version *string
+	{
+		if meetingServiceGetItxPastMeetingParticipantVersion != nil {
+			version = meetingServiceGetItxPastMeetingParticipantVersion
+			if !(*meetingServiceGetItxPastMeetingParticipantVersion == "1") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("version", *meetingServiceGetItxPastMeetingParticipantVersion, []any{"1"}))
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	var bearerToken *string
+	{
+		if meetingServiceGetItxPastMeetingParticipantBearerToken != nil {
+			bearerToken = meetingServiceGetItxPastMeetingParticipantBearerToken
+		}
+	}
+	v := &meetingservice.GetItxPastMeetingParticipantPayload{}
+	v.PastMeetingID = pastMeetingID
+	v.ParticipantID = participantID
+	v.Version = version
+	v.BearerToken = bearerToken
+
+	return v, nil
+}
+
 // BuildUpdateItxPastMeetingParticipantPayload builds the payload for the
 // Meeting Service update-itx-past-meeting-participant endpoint from CLI flags.
-func BuildUpdateItxPastMeetingParticipantPayload(meetingServiceUpdateItxPastMeetingParticipantBody *string, meetingServiceUpdateItxPastMeetingParticipantPastMeetingID *string, meetingServiceUpdateItxPastMeetingParticipantParticipantID *string, meetingServiceUpdateItxPastMeetingParticipantVersion *string, meetingServiceUpdateItxPastMeetingParticipantBearerToken *string) (*meetingservice.UpdateItxPastMeetingParticipantPayload, error) {
+func BuildUpdateItxPastMeetingParticipantPayload(meetingServiceUpdateItxPastMeetingParticipantBody *string, meetingServiceUpdateItxPastMeetingParticipantPastMeetingID *string, meetingServiceUpdateItxPastMeetingParticipantParticipantID *string, meetingServiceUpdateItxPastMeetingParticipantVersion *string, meetingServiceUpdateItxPastMeetingParticipantBearerToken *string, meetingServiceUpdateItxPastMeetingParticipantIfMatch *string) (*meetingservice.UpdateItxPastMeetingParticipantPayload, error) {
 	var err error
 	var body UpdateItxPastMeetingParticipantRequestBody
 	{
@@ -1987,6 +2032,12 @@ func BuildUpdateItxPastMeetingParticipantPayload(meetingServiceUpdateItxPastMeet
 			bearerToken = meetingServiceUpdateItxPastMeetingParticipantBearerToken
 		}
 	}
+	var ifMatch *string
+	{
+		if meetingServiceUpdateItxPastMeetingParticipantIfMatch != nil {
+			ifMatch = meetingServiceUpdateItxPastMeetingParticipantIfMatch
+		}
+	}
 	v := &meetingservice.UpdateItxPastMeetingParticipantPayload{
 		InviteeID:             body.InviteeID,
 		AttendeeID:            body.AttendeeID,
@@ -2012,6 +2063,7 @@ func BuildUpdateItxPastMeetingParticipantPayload(meetingServiceUpdateItxPastMeet
 	v.ParticipantID = participantID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 
 	return v, nil
 }

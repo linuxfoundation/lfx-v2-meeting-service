@@ -47,6 +47,7 @@ type Endpoints struct {
 	UpdateItxPastMeetingSummary           goa.Endpoint
 	GetItxPastMeetingChat                 goa.Endpoint
 	CreateItxPastMeetingParticipant       goa.Endpoint
+	GetItxPastMeetingParticipant          goa.Endpoint
 	UpdateItxPastMeetingParticipant       goa.Endpoint
 	DeleteItxPastMeetingParticipant       goa.Endpoint
 	GetItxMeetingAttachments              goa.Endpoint
@@ -118,6 +119,7 @@ func NewEndpoints(s Service) *Endpoints {
 		UpdateItxPastMeetingSummary:           NewUpdateItxPastMeetingSummaryEndpoint(s, a.JWTAuth),
 		GetItxPastMeetingChat:                 NewGetItxPastMeetingChatEndpoint(s, a.JWTAuth),
 		CreateItxPastMeetingParticipant:       NewCreateItxPastMeetingParticipantEndpoint(s, a.JWTAuth),
+		GetItxPastMeetingParticipant:          NewGetItxPastMeetingParticipantEndpoint(s, a.JWTAuth),
 		UpdateItxPastMeetingParticipant:       NewUpdateItxPastMeetingParticipantEndpoint(s, a.JWTAuth),
 		DeleteItxPastMeetingParticipant:       NewDeleteItxPastMeetingParticipantEndpoint(s, a.JWTAuth),
 		GetItxMeetingAttachments:              NewGetItxMeetingAttachmentsEndpoint(s, a.JWTAuth),
@@ -169,6 +171,7 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.UpdateItxPastMeetingSummary = m(e.UpdateItxPastMeetingSummary)
 	e.GetItxPastMeetingChat = m(e.GetItxPastMeetingChat)
 	e.CreateItxPastMeetingParticipant = m(e.CreateItxPastMeetingParticipant)
+	e.GetItxPastMeetingParticipant = m(e.GetItxPastMeetingParticipant)
 	e.UpdateItxPastMeetingParticipant = m(e.UpdateItxPastMeetingParticipant)
 	e.DeleteItxPastMeetingParticipant = m(e.DeleteItxPastMeetingParticipant)
 	e.GetItxMeetingAttachments = m(e.GetItxMeetingAttachments)
@@ -849,6 +852,30 @@ func NewCreateItxPastMeetingParticipantEndpoint(s Service, authJWTFn security.Au
 			return nil, err
 		}
 		return s.CreateItxPastMeetingParticipant(ctx, p)
+	}
+}
+
+// NewGetItxPastMeetingParticipantEndpoint returns an endpoint function that
+// calls the method "get-itx-past-meeting-participant" of service "Meeting
+// Service".
+func NewGetItxPastMeetingParticipantEndpoint(s Service, authJWTFn security.AuthJWTFunc) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*GetItxPastMeetingParticipantPayload)
+		var err error
+		sc := security.JWTScheme{
+			Name:           "jwt",
+			Scopes:         []string{},
+			RequiredScopes: []string{},
+		}
+		var token string
+		if p.BearerToken != nil {
+			token = string(*p.BearerToken)
+		}
+		ctx, err = authJWTFn(ctx, token, &sc)
+		if err != nil {
+			return nil, err
+		}
+		return s.GetItxPastMeetingParticipant(ctx, p)
 	}
 }
 

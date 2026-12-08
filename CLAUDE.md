@@ -692,7 +692,8 @@ All V2 functionality has been removed. The service is now a lightweight stateles
 ### ITX Past Meeting Participant Operations
 
 - `POST /itx/past_meetings/{past_meeting_id}/participants` - Add participant
-- `PUT /itx/past_meetings/{past_meeting_id}/participants/{participant_id}` - Update participant
+- `GET /itx/past_meetings/{past_meeting_id}/participants/{participant_id}` - Get participant (returns an `ETag`)
+- `PUT /itx/past_meetings/{past_meeting_id}/participants/{participant_id}` - Update participant (optional `If-Match`; `412` if a changed record is stale; creates and deletes are unconditional)
 - `DELETE /itx/past_meetings/{past_meeting_id}/participants/{participant_id}` - Delete participant
 
 ### ITX Meeting Attachment Operations
