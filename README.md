@@ -430,8 +430,8 @@ Access the live docs when the service is running:
 | `/itx/past_meetings/{past_meeting_id}` | GET | Get past meeting; returns an `ETag` |
 | `/itx/past_meetings/{past_meeting_id}` | PUT | Update past meeting; optional `If-Match` (`412` if stale) |
 | `/itx/past_meetings/{past_meeting_id}` | DELETE | Delete past meeting |
-| `/itx/past_meetings/{past_meeting_id}/recording` | DELETE | Delete the recording (`organizer`); moved to Zoom's trash and removed from the record |
-| `/itx/past_meetings/{past_meeting_id}/transcript` | DELETE | Delete the transcript (`organizer`); moved to Zoom's trash and removed from the record |
+| `/itx/past_meetings/{past_meeting_id}/recording` | DELETE | Delete the recording (`organizer`); moved to Zoom's trash, kept as a tombstone |
+| `/itx/past_meetings/{past_meeting_id}/transcript` | DELETE | Delete the transcript (`organizer`); moved to Zoom's trash, kept as a tombstone |
 
 #### ITX Past Meeting Summary Operations
 
@@ -439,7 +439,7 @@ Access the live docs when the service is running:
 |----------|--------|-------------|
 | `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | GET | Get AI-generated summary; returns an `ETag` |
 | `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | PUT | Update summary; optional `If-Match` (`412` if stale) |
-| `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | DELETE | Delete summary (`organizer`); deleted from Zoom and from the record, and removed from the index |
+| `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | DELETE | Delete summary (`organizer`); moved to Zoom's trash, kept as a tombstone |
 
 #### ITX Past Meeting Chat Operations
 

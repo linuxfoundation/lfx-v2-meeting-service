@@ -1086,11 +1086,11 @@ var _ = Service("Meeting Service", func() {
 		})
 	})
 
-	// Past meeting recording, transcript and summary deletion. Each is proxied to ITX, which moves the asset to
-	// Zoom's trash and deletes it from its own table, so the event pipeline removes it from the index.
+	// Past meeting recording, transcript and summary deletion. Each is proxied to ITX, which deletes the asset from
+	// Zoom and keeps the record as a tombstone (deleted_at / deleted_by) so a late Zoom webhook cannot restore it.
 	// The caller's identity is stamped by the service as deleted_by; none of the three takes a request body.
 	Method("delete-itx-past-meeting-recording", func() {
-		Description("Delete a past meeting's recording (the video, audio and chat files) through ITX API proxy. The files are moved to Zoom's trash. Deleting twice succeeds.")
+		Description("Delete a past meeting's recording (the video, audio and chat files) through ITX API proxy. The files are permanently deleted from Zoom. Deleting twice succeeds.")
 
 		Security(JWTAuth)
 
@@ -1125,7 +1125,7 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("delete-itx-past-meeting-transcript", func() {
-		Description("Delete a past meeting's transcript through ITX API proxy. The transcript files are moved to Zoom's trash. Deleting twice succeeds.")
+		Description("Delete a past meeting's transcript through ITX API proxy. The transcript files are permanently deleted from Zoom. Deleting twice succeeds.")
 
 		Security(JWTAuth)
 
@@ -1160,7 +1160,7 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("delete-itx-past-meeting-summary", func() {
-		Description("Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and the summary record is deleted. Deleting twice succeeds.")
+		Description("Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and its content is cleared from the record. Deleting twice succeeds.")
 
 		Security(JWTAuth)
 

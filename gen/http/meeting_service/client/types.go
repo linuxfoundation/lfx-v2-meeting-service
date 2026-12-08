@@ -899,6 +899,12 @@ type UpdateItxPastMeetingSummaryResponseBody struct {
 	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
 	// Update timestamp (RFC3339)
 	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// Deletion timestamp (RFC3339); present only when a user deleted the summary,
+	// in which case the content is empty
+	DeletedAt *string `form:"deleted_at,omitempty" json:"deleted_at,omitempty" xml:"deleted_at,omitempty"`
+	// Username of the user who deleted the summary; present only when it was
+	// deleted and the deleter is known
+	DeletedBy *string `form:"deleted_by,omitempty" json:"deleted_by,omitempty" xml:"deleted_by,omitempty"`
 }
 
 // GetItxPastMeetingChatResponseBody is the type of the "Meeting Service"
@@ -4481,6 +4487,12 @@ type PastMeetingSummaryResponseBody struct {
 	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
 	// Update timestamp (RFC3339)
 	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// Deletion timestamp (RFC3339); present only when a user deleted the summary,
+	// in which case the content is empty
+	DeletedAt *string `form:"deleted_at,omitempty" json:"deleted_at,omitempty" xml:"deleted_at,omitempty"`
+	// Username of the user who deleted the summary; present only when it was
+	// deleted and the deleter is known
+	DeletedBy *string `form:"deleted_by,omitempty" json:"deleted_by,omitempty" xml:"deleted_by,omitempty"`
 }
 
 // PastMeetingSummaryZoomConfigResponseBody is used to define fields on
@@ -7390,6 +7402,8 @@ func NewGetItxPastMeetingSummaryResultOK(body *GetItxPastMeetingSummaryResponseB
 		EmailSent:        body.EmailSent,
 		CreatedAt:        *body.CreatedAt,
 		UpdatedAt:        *body.UpdatedAt,
+		DeletedAt:        body.DeletedAt,
+		DeletedBy:        body.DeletedBy,
 	}
 	if body.ZoomConfig != nil {
 		v.ZoomConfig = unmarshalPastMeetingSummaryZoomConfigResponseBodyToMeetingservicePastMeetingSummaryZoomConfig(body.ZoomConfig)
@@ -7484,6 +7498,8 @@ func NewUpdateItxPastMeetingSummaryPastMeetingSummaryOK(body *UpdateItxPastMeeti
 		EmailSent:        body.EmailSent,
 		CreatedAt:        *body.CreatedAt,
 		UpdatedAt:        *body.UpdatedAt,
+		DeletedAt:        body.DeletedAt,
+		DeletedBy:        body.DeletedBy,
 	}
 	if body.ZoomConfig != nil {
 		v.ZoomConfig = unmarshalPastMeetingSummaryZoomConfigResponseBodyToMeetingservicePastMeetingSummaryZoomConfig(body.ZoomConfig)
@@ -9548,6 +9564,9 @@ func ValidateGetItxPastMeetingSummaryResponseBody(body *GetItxPastMeetingSummary
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
 	}
+	if body.DeletedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deleted_at", *body.DeletedAt, goa.FormatDateTime))
+	}
 	return
 }
 
@@ -9599,6 +9618,9 @@ func ValidateUpdateItxPastMeetingSummaryResponseBody(body *UpdateItxPastMeetingS
 	}
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	if body.DeletedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deleted_at", *body.DeletedAt, goa.FormatDateTime))
 	}
 	return
 }
@@ -14029,6 +14051,9 @@ func ValidatePastMeetingSummaryResponseBody(body *PastMeetingSummaryResponseBody
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
 	}
+	if body.DeletedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.deleted_at", *body.DeletedAt, goa.FormatDateTime))
+	}
 	return
 }
 
@@ -14080,6 +14105,9 @@ func validatePastMeetingSummaryResponseBody(body *PastMeetingSummaryResponseBody
 	}
 	if body.UpdatedAt != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	if body.DeletedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".deleted_at", *body.DeletedAt, goa.FormatDateTime))
 	}
 	return
 }

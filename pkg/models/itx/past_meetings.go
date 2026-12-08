@@ -87,7 +87,7 @@ type PastMeetingResponse struct {
 }
 
 // DeletePastMeetingArtifactRequest is the body of the ITX requests that delete a past meeting's recording, transcript
-// or AI summary. ITX deletes the files or the record and records who deleted it in its audit log. The service stamps DeletedBy from the
+// or AI summary. ITX keeps the record as a tombstone and stores who deleted it. The service stamps DeletedBy from the
 // authenticated principal; it is never taken from the client. ITX needs the user's ID or username in it.
 type DeletePastMeetingArtifactRequest struct {
 	DeletedBy *User `json:"deleted_by"` // User deleting the artifact (set by the service)

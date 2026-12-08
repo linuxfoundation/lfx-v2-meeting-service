@@ -252,7 +252,6 @@ func TestHandlePastMeetingRecordingUpdate_AccessOverride(t *testing.T) {
 		pub := &recordingTestPublisher{}
 		recordingMapWithTranscript := baseRecordingData("meeting_hosts", "public") // snapshot: transcript public
 		recordingMapWithTranscript["recording_files"] = []any{
-			map[string]any{"file_type": "MP4"},
 			map[string]any{"file_type": "TRANSCRIPT"},
 		}
 		v1Objects, v1Mappings := setupKVs(t, recordingMapWithTranscript, baseParentData("meeting_hosts", "meeting_hosts"))
@@ -342,38 +341,82 @@ func TestHandlePastMeetingRecordingUpdate_StaleTranscriptDelete(t *testing.T) {
 	})
 }
 
-// TestHandlePastMeetingRecordingUpdate_RecordingDeleted verifies that a record left with only transcript files (the
-// recording was deleted) removes the recording document instead of indexing a recording with no files.
-func TestHandlePastMeetingRecordingUpdate_RecordingDeleted(t *testing.T) {
-	const (
-		meetingAndOccID = "99000000003-1700000000000"
-		recordingDelete = "lfx.index.v1_past_meeting_recording:" + meetingAndOccID
-	)
-	recordingMap := func(fileTypes ...string) map[string]any {
+// TestHandlePastMeetingRecordingUpdate_Tombstones verifies that a recording or transcript a user deleted stays indexed
+// as a tombstone with when and by whom it was deleted, and with none of its files or share URLs.
+func TestHandlePastMeetingRecordingUpdate_Tombstones(t *testing.T) {
+	const meetingAndOccID = "99000000003-1700000000000"
+	deletedBy := map[string]any{"id": "user-1", "username": "alice", "name": "Alice Example", "email": "alice@example.com"}
+
+	recordingMap := func(extra map[string]any, fileTypes ...string) map[string]any {
 		files := []any{}
 		for _, ft := range fileTypes {
 			files = append(files, map[string]any{"file_type": ft})
 		}
-		return map[string]any{
+		data := map[string]any{
 			"meeting_and_occurrence_id": meetingAndOccID,
 			"proj_id":                   "proj-sfid",
 			"recording_files":           files,
+			"sessions":                  []any{map[string]any{"uuid": "session-1", "share_url": ""}},
 		}
+		for k, v := range extra {
+			data[k] = v
+		}
+		return data
 	}
 
-	t.Run("transcript files only deletes the recording document and keeps the transcript", func(t *testing.T) {
-		pub := publishRecordingUpdate(t, meetingAndOccID, true, recordingMap("TRANSCRIPT"))
-
-		assert.Nil(t, pub.recordingData, "no recording is published")
-		require.NotNil(t, pub.transcriptData)
-		assert.Equal(t, []string{recordingDelete}, pub.indexerDeletes)
-	})
-
-	t.Run("recording files publish the recording and delete nothing", func(t *testing.T) {
-		pub := publishRecordingUpdate(t, meetingAndOccID, true, recordingMap("MP4", "TRANSCRIPT"))
+	t.Run("a deleted recording is indexed with deleted_at and deleted_by and no files or share URLs", func(t *testing.T) {
+		pub := publishRecordingUpdate(t, meetingAndOccID, true, recordingMap(map[string]any{
+			"recording_deleted_at": "2026-12-07T10:00:00Z",
+			"recording_deleted_by": deletedBy,
+			"sessions":             []any{map[string]any{"uuid": "session-1", "share_url": "https://zoom.example/rec/share/abc"}},
+		}, "MP4"))
 
 		require.NotNil(t, pub.recordingData)
+		require.NotNil(t, pub.recordingData.DeletedAt)
+		assert.Equal(t, "2026-12-07T10:00:00Z", pub.recordingData.DeletedAt.UTC().Format("2006-01-02T15:04:05Z"))
+		require.NotNil(t, pub.recordingData.DeletedBy)
+		assert.Equal(t, "user-1", pub.recordingData.DeletedBy.UserID, "ITX stores the user ID as id")
+		assert.Equal(t, "alice", pub.recordingData.DeletedBy.Username)
+		assert.Empty(t, pub.recordingData.DeletedBy.Email, "the deleter's email is not indexed")
+		assert.Empty(t, pub.recordingData.RecordingFiles)
+		for _, session := range pub.recordingData.Sessions {
+			assert.Empty(t, session.ShareURL)
+		}
+	})
+
+	t.Run("a deleted transcript is indexed as a tombstone instead of being removed", func(t *testing.T) {
+		pub := publishRecordingUpdate(t, meetingAndOccID, true, recordingMap(map[string]any{
+			"transcript_deleted_at": "2026-12-07T11:00:00Z",
+			"transcript_deleted_by": map[string]any{"user_id": "user-2", "username": "bob"},
+		}, "MP4", "TRANSCRIPT"))
+
+		require.NotNil(t, pub.transcriptData, "the tombstone is published, so the transcript does not silently vanish")
+		assert.Empty(t, pub.indexerDeletes, "the transcript document is not deleted")
+		require.NotNil(t, pub.transcriptData.DeletedAt)
+		require.NotNil(t, pub.transcriptData.DeletedBy)
+		assert.Equal(t, "user-2", pub.transcriptData.DeletedBy.UserID, "a user_id key is read as it is")
+		assert.Equal(t, "meeting_hosts", pub.transcriptData.TranscriptAccess, "the tombstone keeps the parent's access")
+		assert.Empty(t, pub.transcriptData.RecordingFiles)
+		assert.Nil(t, pub.recordingData.DeletedAt, "deleting the transcript does not mark the recording deleted")
+	})
+
+	t.Run("a deleted_at that does not parse still marks the artifact deleted", func(t *testing.T) {
+		pub := publishRecordingUpdate(t, meetingAndOccID, true, recordingMap(map[string]any{
+			"recording_deleted_at": "not a time",
+			"modified_at":          "2026-12-07T12:00:00Z",
+		}))
+
+		require.NotNil(t, pub.recordingData.DeletedAt)
+		assert.Equal(t, pub.recordingData.UpdatedAt, *pub.recordingData.DeletedAt, "falls back to the last modification")
+		assert.Nil(t, pub.recordingData.DeletedBy)
+	})
+
+	t.Run("a recording nobody deleted has no tombstone fields", func(t *testing.T) {
+		pub := publishRecordingUpdate(t, meetingAndOccID, true, recordingMap(nil, "MP4", "TRANSCRIPT"))
+
+		assert.Nil(t, pub.recordingData.DeletedAt)
+		assert.Nil(t, pub.recordingData.DeletedBy)
 		require.NotNil(t, pub.transcriptData)
-		assert.Empty(t, pub.indexerDeletes)
+		assert.Nil(t, pub.transcriptData.DeletedAt)
 	})
 }

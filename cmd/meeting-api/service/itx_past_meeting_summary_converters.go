@@ -97,6 +97,10 @@ func ConvertPastMeetingSummaryToGoa(resp *itx.PastMeetingSummaryResponse) *meeti
 		EmailSent:        resp.EmailSent,
 		CreatedAt:        resp.CreatedAt,
 		UpdatedAt:        resp.ModifiedAt,
+		DeletedAt:        utils.StringPtrOmitEmpty(resp.DeletedAt),
+	}
+	if resp.DeletedBy != nil {
+		goaResp.DeletedBy = utils.StringPtrOmitEmpty(resp.DeletedBy.Username)
 	}
 
 	return goaResp

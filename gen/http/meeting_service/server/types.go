@@ -899,6 +899,12 @@ type UpdateItxPastMeetingSummaryResponseBody struct {
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
 	// Update timestamp (RFC3339)
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Deletion timestamp (RFC3339); present only when a user deleted the summary,
+	// in which case the content is empty
+	DeletedAt *string `form:"deleted_at,omitempty" json:"deleted_at,omitempty" xml:"deleted_at,omitempty"`
+	// Username of the user who deleted the summary; present only when it was
+	// deleted and the deleter is known
+	DeletedBy *string `form:"deleted_by,omitempty" json:"deleted_by,omitempty" xml:"deleted_by,omitempty"`
 }
 
 // GetItxPastMeetingChatResponseBody is the type of the "Meeting Service"
@@ -4485,6 +4491,12 @@ type PastMeetingSummaryResponseBody struct {
 	CreatedAt string `form:"created_at" json:"created_at" xml:"created_at"`
 	// Update timestamp (RFC3339)
 	UpdatedAt string `form:"updated_at" json:"updated_at" xml:"updated_at"`
+	// Deletion timestamp (RFC3339); present only when a user deleted the summary,
+	// in which case the content is empty
+	DeletedAt *string `form:"deleted_at,omitempty" json:"deleted_at,omitempty" xml:"deleted_at,omitempty"`
+	// Username of the user who deleted the summary; present only when it was
+	// deleted and the deleter is known
+	DeletedBy *string `form:"deleted_by,omitempty" json:"deleted_by,omitempty" xml:"deleted_by,omitempty"`
 }
 
 // PastMeetingSummaryZoomConfigResponseBody is used to define fields on
@@ -5041,6 +5053,8 @@ func NewGetItxPastMeetingSummaryResponseBody(res *meetingservice.GetItxPastMeeti
 		EmailSent:        res.Summary.EmailSent,
 		CreatedAt:        res.Summary.CreatedAt,
 		UpdatedAt:        res.Summary.UpdatedAt,
+		DeletedAt:        res.Summary.DeletedAt,
+		DeletedBy:        res.Summary.DeletedBy,
 	}
 	if res.Summary.ZoomConfig != nil {
 		body.ZoomConfig = marshalMeetingservicePastMeetingSummaryZoomConfigToPastMeetingSummaryZoomConfigResponseBody(res.Summary.ZoomConfig)
@@ -5066,6 +5080,8 @@ func NewUpdateItxPastMeetingSummaryResponseBody(res *meetingservice.PastMeetingS
 		EmailSent:        res.EmailSent,
 		CreatedAt:        res.CreatedAt,
 		UpdatedAt:        res.UpdatedAt,
+		DeletedAt:        res.DeletedAt,
+		DeletedBy:        res.DeletedBy,
 	}
 	if res.ZoomConfig != nil {
 		body.ZoomConfig = marshalMeetingservicePastMeetingSummaryZoomConfigToPastMeetingSummaryZoomConfigResponseBody(res.ZoomConfig)

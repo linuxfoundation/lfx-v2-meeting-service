@@ -241,6 +241,25 @@ func TestConvertPastMeetingSummaryToGoa(t *testing.T) {
 		assert.Equal(t, "2026-06-02T09:00:00Z", g.UpdatedAt)
 	})
 
+	t.Run("a deleted summary carries deleted_at and the username of who deleted it", func(t *testing.T) {
+		g := ConvertPastMeetingSummaryToGoa(&itx.PastMeetingSummaryResponse{
+			DeletedAt: "2026-06-03T09:00:00Z",
+			DeletedBy: &itx.User{ID: "u-1", Username: "jdoe", Email: "jdoe@example.com"},
+		})
+
+		require.NotNil(t, g.DeletedAt)
+		assert.Equal(t, "2026-06-03T09:00:00Z", *g.DeletedAt)
+		require.NotNil(t, g.DeletedBy)
+		assert.Equal(t, "jdoe", *g.DeletedBy)
+	})
+
+	t.Run("a summary that was not deleted omits the deletion fields", func(t *testing.T) {
+		g := ConvertPastMeetingSummaryToGoa(&itx.PastMeetingSummaryResponse{})
+
+		assert.Nil(t, g.DeletedAt)
+		assert.Nil(t, g.DeletedBy)
+	})
+
 	// email_sent is carried from ITX as a pointer: the proxy reports the upstream value
 	// when ITX provides it and omits the field otherwise. Nothing is invented.
 	t.Run("email_sent true from ITX is reported true", func(t *testing.T) {
