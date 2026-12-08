@@ -289,6 +289,7 @@ func ParseEndpoint(
 		meetingServiceUpdateItxMeetingAttachmentAttachmentIDFlag = new(cliStringFlag)
 		meetingServiceUpdateItxMeetingAttachmentVersionFlag      = new(cliStringFlag)
 		meetingServiceUpdateItxMeetingAttachmentBearerTokenFlag  = new(cliStringFlag)
+		meetingServiceUpdateItxMeetingAttachmentIfMatchFlag      = new(cliStringFlag)
 
 		meetingServiceDeleteItxMeetingAttachmentFlags            = flag.NewFlagSet("delete-itx-meeting-attachment", flag.ExitOnError)
 		meetingServiceDeleteItxMeetingAttachmentMeetingIDFlag    = new(cliStringFlag)
@@ -326,6 +327,7 @@ func ParseEndpoint(
 		meetingServiceUpdateItxPastMeetingAttachmentAttachmentIDFlag           = new(cliStringFlag)
 		meetingServiceUpdateItxPastMeetingAttachmentVersionFlag                = new(cliStringFlag)
 		meetingServiceUpdateItxPastMeetingAttachmentBearerTokenFlag            = new(cliStringFlag)
+		meetingServiceUpdateItxPastMeetingAttachmentIfMatchFlag                = new(cliStringFlag)
 
 		meetingServiceDeleteItxPastMeetingAttachmentFlags                      = flag.NewFlagSet("delete-itx-past-meeting-attachment", flag.ExitOnError)
 		meetingServiceDeleteItxPastMeetingAttachmentMeetingAndOccurrenceIDFlag = new(cliStringFlag)
@@ -495,6 +497,7 @@ func ParseEndpoint(
 	meetingServiceUpdateItxMeetingAttachmentFlags.Var(meetingServiceUpdateItxMeetingAttachmentAttachmentIDFlag, "attachment-id", "Attachment ID")
 	meetingServiceUpdateItxMeetingAttachmentFlags.Var(meetingServiceUpdateItxMeetingAttachmentVersionFlag, "version", "")
 	meetingServiceUpdateItxMeetingAttachmentFlags.Var(meetingServiceUpdateItxMeetingAttachmentBearerTokenFlag, "bearer-token", "")
+	meetingServiceUpdateItxMeetingAttachmentFlags.Var(meetingServiceUpdateItxMeetingAttachmentIfMatchFlag, "if-match", "")
 	meetingServiceDeleteItxMeetingAttachmentFlags.Var(meetingServiceDeleteItxMeetingAttachmentMeetingIDFlag, "meeting-id", "Meeting ID")
 	meetingServiceDeleteItxMeetingAttachmentFlags.Var(meetingServiceDeleteItxMeetingAttachmentAttachmentIDFlag, "attachment-id", "Attachment ID")
 	meetingServiceDeleteItxMeetingAttachmentFlags.Var(meetingServiceDeleteItxMeetingAttachmentVersionFlag, "version", "")
@@ -520,6 +523,7 @@ func ParseEndpoint(
 	meetingServiceUpdateItxPastMeetingAttachmentFlags.Var(meetingServiceUpdateItxPastMeetingAttachmentAttachmentIDFlag, "attachment-id", "Attachment ID")
 	meetingServiceUpdateItxPastMeetingAttachmentFlags.Var(meetingServiceUpdateItxPastMeetingAttachmentVersionFlag, "version", "")
 	meetingServiceUpdateItxPastMeetingAttachmentFlags.Var(meetingServiceUpdateItxPastMeetingAttachmentBearerTokenFlag, "bearer-token", "")
+	meetingServiceUpdateItxPastMeetingAttachmentFlags.Var(meetingServiceUpdateItxPastMeetingAttachmentIfMatchFlag, "if-match", "")
 	meetingServiceDeleteItxPastMeetingAttachmentFlags.Var(meetingServiceDeleteItxPastMeetingAttachmentMeetingAndOccurrenceIDFlag, "meeting-and-occurrence-id", "Past meeting and occurrence ID")
 	meetingServiceDeleteItxPastMeetingAttachmentFlags.Var(meetingServiceDeleteItxPastMeetingAttachmentAttachmentIDFlag, "attachment-id", "Attachment ID")
 	meetingServiceDeleteItxPastMeetingAttachmentFlags.Var(meetingServiceDeleteItxPastMeetingAttachmentVersionFlag, "version", "")
@@ -900,7 +904,7 @@ func ParseEndpoint(
 				data, err = meetingservicec.BuildGetItxMeetingAttachmentPayload(meetingServiceGetItxMeetingAttachmentMeetingIDFlag.value, meetingServiceGetItxMeetingAttachmentAttachmentIDFlag.value, meetingServiceGetItxMeetingAttachmentVersionFlag.value, meetingServiceGetItxMeetingAttachmentBearerTokenFlag.value)
 			case "update-itx-meeting-attachment":
 				endpoint = c.UpdateItxMeetingAttachment()
-				data, err = meetingservicec.BuildUpdateItxMeetingAttachmentPayload(meetingServiceUpdateItxMeetingAttachmentBodyFlag.value, meetingServiceUpdateItxMeetingAttachmentMeetingIDFlag.value, meetingServiceUpdateItxMeetingAttachmentAttachmentIDFlag.value, meetingServiceUpdateItxMeetingAttachmentVersionFlag.value, meetingServiceUpdateItxMeetingAttachmentBearerTokenFlag.value)
+				data, err = meetingservicec.BuildUpdateItxMeetingAttachmentPayload(meetingServiceUpdateItxMeetingAttachmentBodyFlag.value, meetingServiceUpdateItxMeetingAttachmentMeetingIDFlag.value, meetingServiceUpdateItxMeetingAttachmentAttachmentIDFlag.value, meetingServiceUpdateItxMeetingAttachmentVersionFlag.value, meetingServiceUpdateItxMeetingAttachmentBearerTokenFlag.value, meetingServiceUpdateItxMeetingAttachmentIfMatchFlag.value)
 			case "delete-itx-meeting-attachment":
 				endpoint = c.DeleteItxMeetingAttachment()
 				data, err = meetingservicec.BuildDeleteItxMeetingAttachmentPayload(meetingServiceDeleteItxMeetingAttachmentMeetingIDFlag.value, meetingServiceDeleteItxMeetingAttachmentAttachmentIDFlag.value, meetingServiceDeleteItxMeetingAttachmentVersionFlag.value, meetingServiceDeleteItxMeetingAttachmentBearerTokenFlag.value)
@@ -918,7 +922,7 @@ func ParseEndpoint(
 				data, err = meetingservicec.BuildGetItxPastMeetingAttachmentPayload(meetingServiceGetItxPastMeetingAttachmentMeetingAndOccurrenceIDFlag.value, meetingServiceGetItxPastMeetingAttachmentAttachmentIDFlag.value, meetingServiceGetItxPastMeetingAttachmentVersionFlag.value, meetingServiceGetItxPastMeetingAttachmentBearerTokenFlag.value)
 			case "update-itx-past-meeting-attachment":
 				endpoint = c.UpdateItxPastMeetingAttachment()
-				data, err = meetingservicec.BuildUpdateItxPastMeetingAttachmentPayload(meetingServiceUpdateItxPastMeetingAttachmentBodyFlag.value, meetingServiceUpdateItxPastMeetingAttachmentMeetingAndOccurrenceIDFlag.value, meetingServiceUpdateItxPastMeetingAttachmentAttachmentIDFlag.value, meetingServiceUpdateItxPastMeetingAttachmentVersionFlag.value, meetingServiceUpdateItxPastMeetingAttachmentBearerTokenFlag.value)
+				data, err = meetingservicec.BuildUpdateItxPastMeetingAttachmentPayload(meetingServiceUpdateItxPastMeetingAttachmentBodyFlag.value, meetingServiceUpdateItxPastMeetingAttachmentMeetingAndOccurrenceIDFlag.value, meetingServiceUpdateItxPastMeetingAttachmentAttachmentIDFlag.value, meetingServiceUpdateItxPastMeetingAttachmentVersionFlag.value, meetingServiceUpdateItxPastMeetingAttachmentBearerTokenFlag.value, meetingServiceUpdateItxPastMeetingAttachmentIfMatchFlag.value)
 			case "delete-itx-past-meeting-attachment":
 				endpoint = c.DeleteItxPastMeetingAttachment()
 				data, err = meetingservicec.BuildDeleteItxPastMeetingAttachmentPayload(meetingServiceDeleteItxPastMeetingAttachmentMeetingAndOccurrenceIDFlag.value, meetingServiceDeleteItxPastMeetingAttachmentAttachmentIDFlag.value, meetingServiceDeleteItxPastMeetingAttachmentVersionFlag.value, meetingServiceDeleteItxPastMeetingAttachmentBearerTokenFlag.value)
@@ -979,14 +983,14 @@ func meetingServiceUsage() {
 	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting-participant: Delete a past meeting participant through ITX API proxy - deletes invitee and/or attendee records as needed`)
 	fmt.Fprintln(os.Stderr, `    get-itx-meeting-attachments: List the attachments of a meeting through ITX API proxy. With occurrence_id, returns the attachments that apply to that occurrence: the ones scoped to it plus the ones that apply to all occurrences`)
 	fmt.Fprintln(os.Stderr, `    create-itx-meeting-attachment: Create a meeting attachment through ITX API proxy`)
-	fmt.Fprintln(os.Stderr, `    get-itx-meeting-attachment: Get a meeting attachment through ITX API proxy`)
-	fmt.Fprintln(os.Stderr, `    update-itx-meeting-attachment: Update a meeting attachment through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `    get-itx-meeting-attachment: Get a meeting attachment through ITX API proxy. The ETag response header carries the attachment's revision for use as If-Match on update. Uploading the file and moving the attachment to another occurrence also change the record, so they make an ETag held earlier stale`)
+	fmt.Fprintln(os.Stderr, `    update-itx-meeting-attachment: Update a meeting attachment through ITX API proxy. The update leaves the file's upload state as it is: the upload owns it. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-meeting-attachment: Delete a meeting attachment through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    create-itx-meeting-attachment-presign: Generate presigned URL for meeting attachment upload through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    get-itx-meeting-attachment-download: Generate presigned URL for meeting attachment download through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    create-itx-past-meeting-attachment: Create a past meeting attachment through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-attachment: Get a past meeting attachment through ITX API proxy`)
-	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting-attachment: Update a past meeting attachment through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting-attachment: Update a past meeting attachment through ITX API proxy. The update leaves the file's upload state and the link to the scheduled meeting attachment it was copied from as they are: other writers own them. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting-attachment: Delete a past meeting attachment through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    create-itx-past-meeting-attachment-presign: Generate presigned URL for past meeting attachment upload through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-attachment-download: Generate presigned URL for past meeting attachment download through ITX API proxy`)
@@ -1851,7 +1855,7 @@ func meetingServiceGetItxMeetingAttachmentUsage() {
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Get a meeting attachment through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `Get a meeting attachment through ITX API proxy. The ETag response header carries the attachment's revision for use as If-Match on update. Uploading the file and moving the attachment to another occurrence also change the record, so they make an ETag held earlier stale`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -meeting-id STRING: Meeting ID`)
@@ -1872,11 +1876,12 @@ func meetingServiceUpdateItxMeetingAttachmentUsage() {
 	fmt.Fprint(os.Stderr, " -attachment-id STRING")
 	fmt.Fprint(os.Stderr, " -version STRING")
 	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprint(os.Stderr, " -if-match STRING")
 	fmt.Fprintln(os.Stderr)
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Update a meeting attachment through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `Update a meeting attachment through ITX API proxy. The update leaves the file's upload state as it is: the upload owns it. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -body JSON: `)
@@ -1884,10 +1889,11 @@ func meetingServiceUpdateItxMeetingAttachmentUsage() {
 	fmt.Fprintln(os.Stderr, `    -attachment-id STRING: Attachment ID`)
 	fmt.Fprintln(os.Stderr, `    -version STRING: `)
 	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+	fmt.Fprintln(os.Stderr, `    -if-match STRING: `)
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-meeting-attachment --body '{\n      \"category\": \"Notes\",\n      \"description\": \"Quisquam facere sit accusamus commodi.\",\n      \"link\": \"Voluptatem ipsam totam ut qui alias.\",\n      \"name\": \"Harum est officia maxime nesciunt perferendis harum.\",\n      \"occurrence_id\": \"1788000000\",\n      \"type\": \"link\"\n   }' --meeting-id \"Voluptatem molestias consequatur totam qui nam.\" --attachment-id \"c278be0f-d264-473c-82cc-378dd28b0a37\" --version \"1\" --bearer-token \"eyJhbGci...\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-meeting-attachment --body '{\n      \"category\": \"Notes\",\n      \"description\": \"Quisquam facere sit accusamus commodi.\",\n      \"link\": \"Voluptatem ipsam totam ut qui alias.\",\n      \"name\": \"Harum est officia maxime nesciunt perferendis harum.\",\n      \"occurrence_id\": \"1788000000\",\n      \"type\": \"link\"\n   }' --meeting-id \"Voluptatem molestias consequatur totam qui nam.\" --attachment-id \"c278be0f-d264-473c-82cc-378dd28b0a37\" --version \"1\" --bearer-token \"eyJhbGci...\" --if-match \"123\"")
 }
 
 func meetingServiceDeleteItxMeetingAttachmentUsage() {
@@ -2018,11 +2024,12 @@ func meetingServiceUpdateItxPastMeetingAttachmentUsage() {
 	fmt.Fprint(os.Stderr, " -attachment-id STRING")
 	fmt.Fprint(os.Stderr, " -version STRING")
 	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprint(os.Stderr, " -if-match STRING")
 	fmt.Fprintln(os.Stderr)
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Update a past meeting attachment through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `Update a past meeting attachment through ITX API proxy. The update leaves the file's upload state and the link to the scheduled meeting attachment it was copied from as they are: other writers own them. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -body JSON: `)
@@ -2030,10 +2037,11 @@ func meetingServiceUpdateItxPastMeetingAttachmentUsage() {
 	fmt.Fprintln(os.Stderr, `    -attachment-id STRING: Attachment ID`)
 	fmt.Fprintln(os.Stderr, `    -version STRING: `)
 	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+	fmt.Fprintln(os.Stderr, `    -if-match STRING: `)
 
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
-	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-past-meeting-attachment --body '{\n      \"category\": \"Notes\",\n      \"description\": \"Soluta dolorem.\",\n      \"link\": \"Nihil voluptatibus quibusdam.\",\n      \"name\": \"Debitis debitis rerum voluptas.\",\n      \"type\": \"file\"\n   }' --meeting-and-occurrence-id \"Harum ut praesentium corporis.\" --attachment-id \"213fec6e-eaba-40c3-a694-d9b04aa031d4\" --version \"1\" --bearer-token \"eyJhbGci...\"")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service update-itx-past-meeting-attachment --body '{\n      \"category\": \"Notes\",\n      \"description\": \"Soluta dolorem.\",\n      \"link\": \"Nihil voluptatibus quibusdam.\",\n      \"name\": \"Debitis debitis rerum voluptas.\",\n      \"type\": \"file\"\n   }' --meeting-and-occurrence-id \"Harum ut praesentium corporis.\" --attachment-id \"213fec6e-eaba-40c3-a694-d9b04aa031d4\" --version \"1\" --bearer-token \"eyJhbGci...\" --if-match \"123\"")
 }
 
 func meetingServiceDeleteItxPastMeetingAttachmentUsage() {

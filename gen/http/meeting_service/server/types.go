@@ -1065,7 +1065,7 @@ type UpdateItxPastMeetingParticipantResponseBody struct {
 
 // GetItxMeetingAttachmentsResponseBody is the type of the "Meeting Service"
 // service "get-itx-meeting-attachments" endpoint HTTP response body.
-type GetItxMeetingAttachmentsResponseBody []*ITXMeetingAttachmentResponse
+type GetItxMeetingAttachmentsResponseBody []*ITXMeetingAttachmentListItemResponse
 
 // CreateItxMeetingAttachmentResponseBody is the type of the "Meeting Service"
 // service "create-itx-meeting-attachment" endpoint HTTP response body.
@@ -1118,52 +1118,7 @@ type CreateItxMeetingAttachmentResponseBody struct {
 
 // GetItxMeetingAttachmentResponseBody is the type of the "Meeting Service"
 // service "get-itx-meeting-attachment" endpoint HTTP response body.
-type GetItxMeetingAttachmentResponseBody struct {
-	// Attachment ID
-	UID string `form:"uid" json:"uid" xml:"uid"`
-	// Meeting ID
-	MeetingID string `form:"meeting_id" json:"meeting_id" xml:"meeting_id"`
-	// Occurrence this attachment is scoped to (the occurrence start time as a unix
-	// timestamp). Omitted when the attachment applies to all occurrences of the
-	// meeting
-	OccurrenceID *string `form:"occurrence_id,omitempty" json:"occurrence_id,omitempty" xml:"occurrence_id,omitempty"`
-	// Attachment type
-	Type string `form:"type" json:"type" xml:"type"`
-	// Attachment source origin
-	Source *string `form:"source,omitempty" json:"source,omitempty" xml:"source,omitempty"`
-	// Attachment category
-	Category string `form:"category" json:"category" xml:"category"`
-	// External link URL (for link-type attachments)
-	Link *string `form:"link,omitempty" json:"link,omitempty" xml:"link,omitempty"`
-	// Attachment name or file name
-	Name string `form:"name" json:"name" xml:"name"`
-	// Optional description of the attachment
-	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// File name (for file-type attachments)
-	FileName *string `form:"file_name,omitempty" json:"file_name,omitempty" xml:"file_name,omitempty"`
-	// File size in bytes (for file-type attachments)
-	FileSize *int64 `form:"file_size,omitempty" json:"file_size,omitempty" xml:"file_size,omitempty"`
-	// S3 key path (for file-type attachments)
-	FileURL *string `form:"file_url,omitempty" json:"file_url,omitempty" xml:"file_url,omitempty"`
-	// Whether the file has been uploaded to S3
-	FileUploaded *bool `form:"file_uploaded,omitempty" json:"file_uploaded,omitempty" xml:"file_uploaded,omitempty"`
-	// Upload status
-	FileUploadStatus *string `form:"file_upload_status,omitempty" json:"file_upload_status,omitempty" xml:"file_upload_status,omitempty"`
-	// MIME type of the file
-	FileContentType *string `form:"file_content_type,omitempty" json:"file_content_type,omitempty" xml:"file_content_type,omitempty"`
-	// ISO 8601 timestamp
-	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// User who created the attachment
-	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
-	// ISO 8601 timestamp
-	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
-	// User who last updated the attachment
-	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
-	// User who uploaded the file
-	FileUploadedBy *ITXUser `form:"file_uploaded_by,omitempty" json:"file_uploaded_by,omitempty" xml:"file_uploaded_by,omitempty"`
-	// ISO 8601 timestamp when file was uploaded
-	FileUploadedAt *string `form:"file_uploaded_at,omitempty" json:"file_uploaded_at,omitempty" xml:"file_uploaded_at,omitempty"`
-}
+type GetItxMeetingAttachmentResponseBody ITXMeetingAttachmentResponseBody
 
 // CreateItxMeetingAttachmentPresignResponseBody is the type of the "Meeting
 // Service" service "create-itx-meeting-attachment-presign" endpoint HTTP
@@ -1262,50 +1217,7 @@ type CreateItxPastMeetingAttachmentResponseBody struct {
 
 // GetItxPastMeetingAttachmentResponseBody is the type of the "Meeting Service"
 // service "get-itx-past-meeting-attachment" endpoint HTTP response body.
-type GetItxPastMeetingAttachmentResponseBody struct {
-	// Attachment ID
-	UID string `form:"uid" json:"uid" xml:"uid"`
-	// Past meeting and occurrence ID
-	MeetingAndOccurrenceID string `form:"meeting_and_occurrence_id" json:"meeting_and_occurrence_id" xml:"meeting_and_occurrence_id"`
-	// Meeting ID
-	MeetingID string `form:"meeting_id" json:"meeting_id" xml:"meeting_id"`
-	// Attachment type
-	Type string `form:"type" json:"type" xml:"type"`
-	// Attachment source origin
-	Source *string `form:"source,omitempty" json:"source,omitempty" xml:"source,omitempty"`
-	// Attachment category
-	Category string `form:"category" json:"category" xml:"category"`
-	// External link URL (for link-type attachments)
-	Link *string `form:"link,omitempty" json:"link,omitempty" xml:"link,omitempty"`
-	// Attachment name or file name
-	Name string `form:"name" json:"name" xml:"name"`
-	// Optional description of the attachment
-	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// File name (for file-type attachments)
-	FileName *string `form:"file_name,omitempty" json:"file_name,omitempty" xml:"file_name,omitempty"`
-	// File size in bytes (for file-type attachments)
-	FileSize *int64 `form:"file_size,omitempty" json:"file_size,omitempty" xml:"file_size,omitempty"`
-	// S3 key path (for file-type attachments)
-	FileURL *string `form:"file_url,omitempty" json:"file_url,omitempty" xml:"file_url,omitempty"`
-	// Whether the file has been uploaded to S3
-	FileUploaded *bool `form:"file_uploaded,omitempty" json:"file_uploaded,omitempty" xml:"file_uploaded,omitempty"`
-	// Upload status
-	FileUploadStatus *string `form:"file_upload_status,omitempty" json:"file_upload_status,omitempty" xml:"file_upload_status,omitempty"`
-	// MIME type of the file
-	FileContentType *string `form:"file_content_type,omitempty" json:"file_content_type,omitempty" xml:"file_content_type,omitempty"`
-	// ISO 8601 timestamp
-	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// User who created the attachment
-	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
-	// ISO 8601 timestamp
-	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
-	// User who last updated the attachment
-	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
-	// User who uploaded the file
-	FileUploadedBy *ITXUser `form:"file_uploaded_by,omitempty" json:"file_uploaded_by,omitempty" xml:"file_uploaded_by,omitempty"`
-	// ISO 8601 timestamp when file was uploaded
-	FileUploadedAt *string `form:"file_uploaded_at,omitempty" json:"file_uploaded_at,omitempty" xml:"file_uploaded_at,omitempty"`
-}
+type GetItxPastMeetingAttachmentResponseBody ITXPastMeetingAttachmentResponseBody
 
 // CreateItxPastMeetingAttachmentPresignResponseBody is the type of the
 // "Meeting Service" service "create-itx-past-meeting-attachment-presign"
@@ -3543,6 +3455,16 @@ type UpdateItxMeetingAttachmentNotFoundResponseBody struct {
 	Message string `form:"message" json:"message" xml:"message"`
 }
 
+// UpdateItxMeetingAttachmentPreconditionFailedResponseBody is the type of the
+// "Meeting Service" service "update-itx-meeting-attachment" endpoint HTTP
+// response body for the "PreconditionFailed" error.
+type UpdateItxMeetingAttachmentPreconditionFailedResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
 // UpdateItxMeetingAttachmentServiceUnavailableResponseBody is the type of the
 // "Meeting Service" service "update-itx-meeting-attachment" endpoint HTTP
 // response body for the "ServiceUnavailable" error.
@@ -3897,6 +3819,16 @@ type UpdateItxPastMeetingAttachmentInternalServerErrorResponseBody struct {
 // "Meeting Service" service "update-itx-past-meeting-attachment" endpoint HTTP
 // response body for the "NotFound" error.
 type UpdateItxPastMeetingAttachmentNotFoundResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// UpdateItxPastMeetingAttachmentPreconditionFailedResponseBody is the type of
+// the "Meeting Service" service "update-itx-past-meeting-attachment" endpoint
+// HTTP response body for the "PreconditionFailed" error.
+type UpdateItxPastMeetingAttachmentPreconditionFailedResponseBody struct {
 	// HTTP status code
 	Code string `form:"code" json:"code" xml:"code"`
 	// Error message
@@ -4532,8 +4464,9 @@ type ITXPastMeetingParticipantResponseBody struct {
 	ModifiedBy *ITXUser `form:"modified_by,omitempty" json:"modified_by,omitempty" xml:"modified_by,omitempty"`
 }
 
-// ITXMeetingAttachmentResponse is used to define fields on response body types.
-type ITXMeetingAttachmentResponse struct {
+// ITXMeetingAttachmentListItemResponse is used to define fields on response
+// body types.
+type ITXMeetingAttachmentListItemResponse struct {
 	// Attachment ID
 	UID string `form:"uid" json:"uid" xml:"uid"`
 	// Meeting ID
@@ -4542,6 +4475,102 @@ type ITXMeetingAttachmentResponse struct {
 	// timestamp). Omitted when the attachment applies to all occurrences of the
 	// meeting
 	OccurrenceID *string `form:"occurrence_id,omitempty" json:"occurrence_id,omitempty" xml:"occurrence_id,omitempty"`
+	// Attachment type
+	Type string `form:"type" json:"type" xml:"type"`
+	// Attachment source origin
+	Source *string `form:"source,omitempty" json:"source,omitempty" xml:"source,omitempty"`
+	// Attachment category
+	Category string `form:"category" json:"category" xml:"category"`
+	// External link URL (for link-type attachments)
+	Link *string `form:"link,omitempty" json:"link,omitempty" xml:"link,omitempty"`
+	// Attachment name or file name
+	Name string `form:"name" json:"name" xml:"name"`
+	// Optional description of the attachment
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// File name (for file-type attachments)
+	FileName *string `form:"file_name,omitempty" json:"file_name,omitempty" xml:"file_name,omitempty"`
+	// File size in bytes (for file-type attachments)
+	FileSize *int64 `form:"file_size,omitempty" json:"file_size,omitempty" xml:"file_size,omitempty"`
+	// S3 key path (for file-type attachments)
+	FileURL *string `form:"file_url,omitempty" json:"file_url,omitempty" xml:"file_url,omitempty"`
+	// Whether the file has been uploaded to S3
+	FileUploaded *bool `form:"file_uploaded,omitempty" json:"file_uploaded,omitempty" xml:"file_uploaded,omitempty"`
+	// Upload status
+	FileUploadStatus *string `form:"file_upload_status,omitempty" json:"file_upload_status,omitempty" xml:"file_upload_status,omitempty"`
+	// MIME type of the file
+	FileContentType *string `form:"file_content_type,omitempty" json:"file_content_type,omitempty" xml:"file_content_type,omitempty"`
+	// ISO 8601 timestamp
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// User who created the attachment
+	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
+	// ISO 8601 timestamp
+	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// User who last updated the attachment
+	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
+	// User who uploaded the file
+	FileUploadedBy *ITXUser `form:"file_uploaded_by,omitempty" json:"file_uploaded_by,omitempty" xml:"file_uploaded_by,omitempty"`
+	// ISO 8601 timestamp when file was uploaded
+	FileUploadedAt *string `form:"file_uploaded_at,omitempty" json:"file_uploaded_at,omitempty" xml:"file_uploaded_at,omitempty"`
+}
+
+// ITXMeetingAttachmentResponseBody is used to define fields on response body
+// types.
+type ITXMeetingAttachmentResponseBody struct {
+	// Attachment ID
+	UID string `form:"uid" json:"uid" xml:"uid"`
+	// Meeting ID
+	MeetingID string `form:"meeting_id" json:"meeting_id" xml:"meeting_id"`
+	// Occurrence this attachment is scoped to (the occurrence start time as a unix
+	// timestamp). Omitted when the attachment applies to all occurrences of the
+	// meeting
+	OccurrenceID *string `form:"occurrence_id,omitempty" json:"occurrence_id,omitempty" xml:"occurrence_id,omitempty"`
+	// Attachment type
+	Type string `form:"type" json:"type" xml:"type"`
+	// Attachment source origin
+	Source *string `form:"source,omitempty" json:"source,omitempty" xml:"source,omitempty"`
+	// Attachment category
+	Category string `form:"category" json:"category" xml:"category"`
+	// External link URL (for link-type attachments)
+	Link *string `form:"link,omitempty" json:"link,omitempty" xml:"link,omitempty"`
+	// Attachment name or file name
+	Name string `form:"name" json:"name" xml:"name"`
+	// Optional description of the attachment
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// File name (for file-type attachments)
+	FileName *string `form:"file_name,omitempty" json:"file_name,omitempty" xml:"file_name,omitempty"`
+	// File size in bytes (for file-type attachments)
+	FileSize *int64 `form:"file_size,omitempty" json:"file_size,omitempty" xml:"file_size,omitempty"`
+	// S3 key path (for file-type attachments)
+	FileURL *string `form:"file_url,omitempty" json:"file_url,omitempty" xml:"file_url,omitempty"`
+	// Whether the file has been uploaded to S3
+	FileUploaded *bool `form:"file_uploaded,omitempty" json:"file_uploaded,omitempty" xml:"file_uploaded,omitempty"`
+	// Upload status
+	FileUploadStatus *string `form:"file_upload_status,omitempty" json:"file_upload_status,omitempty" xml:"file_upload_status,omitempty"`
+	// MIME type of the file
+	FileContentType *string `form:"file_content_type,omitempty" json:"file_content_type,omitempty" xml:"file_content_type,omitempty"`
+	// ISO 8601 timestamp
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// User who created the attachment
+	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
+	// ISO 8601 timestamp
+	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// User who last updated the attachment
+	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
+	// User who uploaded the file
+	FileUploadedBy *ITXUser `form:"file_uploaded_by,omitempty" json:"file_uploaded_by,omitempty" xml:"file_uploaded_by,omitempty"`
+	// ISO 8601 timestamp when file was uploaded
+	FileUploadedAt *string `form:"file_uploaded_at,omitempty" json:"file_uploaded_at,omitempty" xml:"file_uploaded_at,omitempty"`
+}
+
+// ITXPastMeetingAttachmentResponseBody is used to define fields on response
+// body types.
+type ITXPastMeetingAttachmentResponseBody struct {
+	// Attachment ID
+	UID string `form:"uid" json:"uid" xml:"uid"`
+	// Past meeting and occurrence ID
+	MeetingAndOccurrenceID string `form:"meeting_and_occurrence_id" json:"meeting_and_occurrence_id" xml:"meeting_and_occurrence_id"`
+	// Meeting ID
+	MeetingID string `form:"meeting_id" json:"meeting_id" xml:"meeting_id"`
 	// Attachment type
 	Type string `form:"type" json:"type" xml:"type"`
 	// Attachment source origin
@@ -5234,14 +5263,14 @@ func NewUpdateItxPastMeetingParticipantResponseBody(res *meetingservice.ITXPastM
 // NewGetItxMeetingAttachmentsResponseBody builds the HTTP response body from
 // the result of the "get-itx-meeting-attachments" endpoint of the "Meeting
 // Service" service.
-func NewGetItxMeetingAttachmentsResponseBody(res []*meetingservice.ITXMeetingAttachment) GetItxMeetingAttachmentsResponseBody {
-	body := make([]*ITXMeetingAttachmentResponse, len(res))
+func NewGetItxMeetingAttachmentsResponseBody(res []*meetingservice.ITXMeetingAttachmentListItem) GetItxMeetingAttachmentsResponseBody {
+	body := make([]*ITXMeetingAttachmentListItemResponse, len(res))
 	for i, val := range res {
 		if val == nil {
 			body[i] = nil
 			continue
 		}
-		body[i] = marshalMeetingserviceITXMeetingAttachmentToITXMeetingAttachmentResponse(val)
+		body[i] = marshalMeetingserviceITXMeetingAttachmentListItemToITXMeetingAttachmentListItemResponse(val)
 	}
 	return body
 }
@@ -5285,35 +5314,35 @@ func NewCreateItxMeetingAttachmentResponseBody(res *meetingservice.ITXMeetingAtt
 // NewGetItxMeetingAttachmentResponseBody builds the HTTP response body from
 // the result of the "get-itx-meeting-attachment" endpoint of the "Meeting
 // Service" service.
-func NewGetItxMeetingAttachmentResponseBody(res *meetingservice.ITXMeetingAttachment) *GetItxMeetingAttachmentResponseBody {
+func NewGetItxMeetingAttachmentResponseBody(res *meetingservice.GetItxMeetingAttachmentResult) *GetItxMeetingAttachmentResponseBody {
 	body := &GetItxMeetingAttachmentResponseBody{
-		UID:              res.UID,
-		MeetingID:        res.MeetingID,
-		OccurrenceID:     res.OccurrenceID,
-		Type:             res.Type,
-		Source:           res.Source,
-		Category:         res.Category,
-		Link:             res.Link,
-		Name:             res.Name,
-		Description:      res.Description,
-		FileName:         res.FileName,
-		FileSize:         res.FileSize,
-		FileURL:          res.FileURL,
-		FileUploaded:     res.FileUploaded,
-		FileUploadStatus: res.FileUploadStatus,
-		FileContentType:  res.FileContentType,
-		CreatedAt:        res.CreatedAt,
-		UpdatedAt:        res.UpdatedAt,
-		FileUploadedAt:   res.FileUploadedAt,
+		UID:              res.Attachment.UID,
+		MeetingID:        res.Attachment.MeetingID,
+		OccurrenceID:     res.Attachment.OccurrenceID,
+		Type:             res.Attachment.Type,
+		Source:           res.Attachment.Source,
+		Category:         res.Attachment.Category,
+		Link:             res.Attachment.Link,
+		Name:             res.Attachment.Name,
+		Description:      res.Attachment.Description,
+		FileName:         res.Attachment.FileName,
+		FileSize:         res.Attachment.FileSize,
+		FileURL:          res.Attachment.FileURL,
+		FileUploaded:     res.Attachment.FileUploaded,
+		FileUploadStatus: res.Attachment.FileUploadStatus,
+		FileContentType:  res.Attachment.FileContentType,
+		CreatedAt:        res.Attachment.CreatedAt,
+		UpdatedAt:        res.Attachment.UpdatedAt,
+		FileUploadedAt:   res.Attachment.FileUploadedAt,
 	}
-	if res.CreatedBy != nil {
-		body.CreatedBy = marshalMeetingserviceITXUserToITXUser(res.CreatedBy)
+	if res.Attachment.CreatedBy != nil {
+		body.CreatedBy = marshalMeetingserviceITXUserToITXUser(res.Attachment.CreatedBy)
 	}
-	if res.UpdatedBy != nil {
-		body.UpdatedBy = marshalMeetingserviceITXUserToITXUser(res.UpdatedBy)
+	if res.Attachment.UpdatedBy != nil {
+		body.UpdatedBy = marshalMeetingserviceITXUserToITXUser(res.Attachment.UpdatedBy)
 	}
-	if res.FileUploadedBy != nil {
-		body.FileUploadedBy = marshalMeetingserviceITXUserToITXUser(res.FileUploadedBy)
+	if res.Attachment.FileUploadedBy != nil {
+		body.FileUploadedBy = marshalMeetingserviceITXUserToITXUser(res.Attachment.FileUploadedBy)
 	}
 	return body
 }
@@ -5396,35 +5425,35 @@ func NewCreateItxPastMeetingAttachmentResponseBody(res *meetingservice.ITXPastMe
 // NewGetItxPastMeetingAttachmentResponseBody builds the HTTP response body
 // from the result of the "get-itx-past-meeting-attachment" endpoint of the
 // "Meeting Service" service.
-func NewGetItxPastMeetingAttachmentResponseBody(res *meetingservice.ITXPastMeetingAttachment) *GetItxPastMeetingAttachmentResponseBody {
+func NewGetItxPastMeetingAttachmentResponseBody(res *meetingservice.GetItxPastMeetingAttachmentResult) *GetItxPastMeetingAttachmentResponseBody {
 	body := &GetItxPastMeetingAttachmentResponseBody{
-		UID:                    res.UID,
-		MeetingAndOccurrenceID: res.MeetingAndOccurrenceID,
-		MeetingID:              res.MeetingID,
-		Type:                   res.Type,
-		Source:                 res.Source,
-		Category:               res.Category,
-		Link:                   res.Link,
-		Name:                   res.Name,
-		Description:            res.Description,
-		FileName:               res.FileName,
-		FileSize:               res.FileSize,
-		FileURL:                res.FileURL,
-		FileUploaded:           res.FileUploaded,
-		FileUploadStatus:       res.FileUploadStatus,
-		FileContentType:        res.FileContentType,
-		CreatedAt:              res.CreatedAt,
-		UpdatedAt:              res.UpdatedAt,
-		FileUploadedAt:         res.FileUploadedAt,
+		UID:                    res.Attachment.UID,
+		MeetingAndOccurrenceID: res.Attachment.MeetingAndOccurrenceID,
+		MeetingID:              res.Attachment.MeetingID,
+		Type:                   res.Attachment.Type,
+		Source:                 res.Attachment.Source,
+		Category:               res.Attachment.Category,
+		Link:                   res.Attachment.Link,
+		Name:                   res.Attachment.Name,
+		Description:            res.Attachment.Description,
+		FileName:               res.Attachment.FileName,
+		FileSize:               res.Attachment.FileSize,
+		FileURL:                res.Attachment.FileURL,
+		FileUploaded:           res.Attachment.FileUploaded,
+		FileUploadStatus:       res.Attachment.FileUploadStatus,
+		FileContentType:        res.Attachment.FileContentType,
+		CreatedAt:              res.Attachment.CreatedAt,
+		UpdatedAt:              res.Attachment.UpdatedAt,
+		FileUploadedAt:         res.Attachment.FileUploadedAt,
 	}
-	if res.CreatedBy != nil {
-		body.CreatedBy = marshalMeetingserviceITXUserToITXUser(res.CreatedBy)
+	if res.Attachment.CreatedBy != nil {
+		body.CreatedBy = marshalMeetingserviceITXUserToITXUser(res.Attachment.CreatedBy)
 	}
-	if res.UpdatedBy != nil {
-		body.UpdatedBy = marshalMeetingserviceITXUserToITXUser(res.UpdatedBy)
+	if res.Attachment.UpdatedBy != nil {
+		body.UpdatedBy = marshalMeetingserviceITXUserToITXUser(res.Attachment.UpdatedBy)
 	}
-	if res.FileUploadedBy != nil {
-		body.FileUploadedBy = marshalMeetingserviceITXUserToITXUser(res.FileUploadedBy)
+	if res.Attachment.FileUploadedBy != nil {
+		body.FileUploadedBy = marshalMeetingserviceITXUserToITXUser(res.Attachment.FileUploadedBy)
 	}
 	return body
 }
@@ -7883,6 +7912,17 @@ func NewUpdateItxMeetingAttachmentNotFoundResponseBody(res *meetingservice.NotFo
 	return body
 }
 
+// NewUpdateItxMeetingAttachmentPreconditionFailedResponseBody builds the HTTP
+// response body from the result of the "update-itx-meeting-attachment"
+// endpoint of the "Meeting Service" service.
+func NewUpdateItxMeetingAttachmentPreconditionFailedResponseBody(res *meetingservice.PreconditionFailedError) *UpdateItxMeetingAttachmentPreconditionFailedResponseBody {
+	body := &UpdateItxMeetingAttachmentPreconditionFailedResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
 // NewUpdateItxMeetingAttachmentServiceUnavailableResponseBody builds the HTTP
 // response body from the result of the "update-itx-meeting-attachment"
 // endpoint of the "Meeting Service" service.
@@ -8280,6 +8320,18 @@ func NewUpdateItxPastMeetingAttachmentInternalServerErrorResponseBody(res *meeti
 // endpoint of the "Meeting Service" service.
 func NewUpdateItxPastMeetingAttachmentNotFoundResponseBody(res *meetingservice.NotFoundError) *UpdateItxPastMeetingAttachmentNotFoundResponseBody {
 	body := &UpdateItxPastMeetingAttachmentNotFoundResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewUpdateItxPastMeetingAttachmentPreconditionFailedResponseBody builds the
+// HTTP response body from the result of the
+// "update-itx-past-meeting-attachment" endpoint of the "Meeting Service"
+// service.
+func NewUpdateItxPastMeetingAttachmentPreconditionFailedResponseBody(res *meetingservice.PreconditionFailedError) *UpdateItxPastMeetingAttachmentPreconditionFailedResponseBody {
+	body := &UpdateItxPastMeetingAttachmentPreconditionFailedResponseBody{
 		Code:    res.Code,
 		Message: res.Message,
 	}
@@ -9194,7 +9246,7 @@ func NewGetItxMeetingAttachmentPayload(meetingID string, attachmentID string, ve
 
 // NewUpdateItxMeetingAttachmentPayload builds a Meeting Service service
 // update-itx-meeting-attachment endpoint payload.
-func NewUpdateItxMeetingAttachmentPayload(body *UpdateItxMeetingAttachmentRequestBody, meetingID string, attachmentID string, version *string, bearerToken *string) *meetingservice.UpdateItxMeetingAttachmentPayload {
+func NewUpdateItxMeetingAttachmentPayload(body *UpdateItxMeetingAttachmentRequestBody, meetingID string, attachmentID string, version *string, bearerToken *string, ifMatch *string) *meetingservice.UpdateItxMeetingAttachmentPayload {
 	v := &meetingservice.UpdateItxMeetingAttachmentPayload{
 		OccurrenceID: body.OccurrenceID,
 		Type:         *body.Type,
@@ -9207,6 +9259,7 @@ func NewUpdateItxMeetingAttachmentPayload(body *UpdateItxMeetingAttachmentReques
 	v.AttachmentID = attachmentID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 
 	return v
 }
@@ -9284,7 +9337,7 @@ func NewGetItxPastMeetingAttachmentPayload(meetingAndOccurrenceID string, attach
 
 // NewUpdateItxPastMeetingAttachmentPayload builds a Meeting Service service
 // update-itx-past-meeting-attachment endpoint payload.
-func NewUpdateItxPastMeetingAttachmentPayload(body *UpdateItxPastMeetingAttachmentRequestBody, meetingAndOccurrenceID string, attachmentID string, version *string, bearerToken *string) *meetingservice.UpdateItxPastMeetingAttachmentPayload {
+func NewUpdateItxPastMeetingAttachmentPayload(body *UpdateItxPastMeetingAttachmentRequestBody, meetingAndOccurrenceID string, attachmentID string, version *string, bearerToken *string, ifMatch *string) *meetingservice.UpdateItxPastMeetingAttachmentPayload {
 	v := &meetingservice.UpdateItxPastMeetingAttachmentPayload{
 		Type:        *body.Type,
 		Category:    *body.Category,
@@ -9296,6 +9349,7 @@ func NewUpdateItxPastMeetingAttachmentPayload(body *UpdateItxPastMeetingAttachme
 	v.AttachmentID = attachmentID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 
 	return v
 }

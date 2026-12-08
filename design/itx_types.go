@@ -806,6 +806,13 @@ var ITXMeetingResponseResult = Type("ITXMeetingResponseResult", func() {
 // Attachment Types
 // ============================================================================
 
+// ITXMeetingAttachmentListItem is one attachment of an attachment list. It has the
+// same fields as ITXMeetingAttachment; it is a separate type only so that Goa can
+// order the generated body types of the list and of the single-attachment GET.
+var ITXMeetingAttachmentListItem = Type("ITXMeetingAttachmentListItem", func() {
+	Extend(ITXMeetingAttachment)
+})
+
 // ITXMeetingAttachment represents a meeting attachment
 var ITXMeetingAttachment = Type("ITXMeetingAttachment", func() {
 	Description("Meeting attachment from ITX service")

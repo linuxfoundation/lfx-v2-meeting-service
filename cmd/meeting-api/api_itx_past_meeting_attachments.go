@@ -9,6 +9,7 @@ import (
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/cmd/meeting-api/service"
 	meetingservice "github.com/linuxfoundation/lfx-v2-meeting-service/gen/meeting_service"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/utils"
 )
 
 // CreateItxPastMeetingAttachment creates a past meeting attachment via ITX proxy.
@@ -25,18 +26,22 @@ func (s *MeetingsAPI) CreateItxPastMeetingAttachment(ctx context.Context, p *mee
 }
 
 // GetItxPastMeetingAttachment retrieves a past meeting attachment via ITX proxy
-func (s *MeetingsAPI) GetItxPastMeetingAttachment(ctx context.Context, p *meetingservice.GetItxPastMeetingAttachmentPayload) (*meetingservice.ITXPastMeetingAttachment, error) {
+func (s *MeetingsAPI) GetItxPastMeetingAttachment(ctx context.Context, p *meetingservice.GetItxPastMeetingAttachmentPayload) (*meetingservice.GetItxPastMeetingAttachmentResult, error) {
 	resp, err := s.itxPastMeetingAttachmentService.GetPastMeetingAttachment(ctx, p.MeetingAndOccurrenceID, p.AttachmentID)
 	if err != nil {
 		return nil, handleError(ctx, err)
 	}
-	return service.ConvertITXPastMeetingAttachmentToGoa(resp), nil
+	return &meetingservice.GetItxPastMeetingAttachmentResult{
+		Attachment: service.ConvertITXPastMeetingAttachmentToGoa(resp),
+		Etag:       utils.StringPtrOmitEmpty(resp.ETag),
+	}, nil
 }
 
 // UpdateItxPastMeetingAttachment updates a past meeting attachment via ITX proxy.
 // updated_by is stamped by PastMeetingAttachmentService from the principal on ctx.
 func (s *MeetingsAPI) UpdateItxPastMeetingAttachment(ctx context.Context, p *meetingservice.UpdateItxPastMeetingAttachmentPayload) error {
 	req := service.ConvertGoaToITXUpdatePastMeetingAttachment(p)
+	req.IfMatch = utils.StringValue(p.IfMatch)
 	err := s.itxPastMeetingAttachmentService.UpdatePastMeetingAttachment(ctx, p.MeetingAndOccurrenceID, p.AttachmentID, req)
 	if err != nil {
 		return handleError(ctx, err)

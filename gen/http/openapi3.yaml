@@ -833,69 +833,69 @@ paths:
                             schema:
                                 type: array
                                 items:
-                                    $ref: '#/components/schemas/ITXMeetingAttachment'
+                                    $ref: '#/components/schemas/ITXMeetingAttachmentListItem'
                                 example:
                                     - category: Presentation
-                                      created_at: "2003-03-27T16:05:15Z"
+                                      created_at: "1986-07-02T16:09:51Z"
                                       created_by:
                                         email: john.doe@example.com
                                         name: John Doe
                                         profile_picture: https://example.com/avatar.jpg
                                         username: jdoe
-                                      description: Rerum dicta ea in iusto molestias officia.
-                                      file_content_type: Beatae ut commodi error rerum.
-                                      file_name: Commodi nesciunt architecto nostrum.
-                                      file_size: 7134420285742268451
+                                      description: Repellendus sequi ratione dicta voluptates est et.
+                                      file_content_type: Aliquam fugit beatae illo iusto aut provident.
+                                      file_name: Fugiat ea quia placeat.
+                                      file_size: 6840621987331260769
                                       file_upload_status: completed
                                       file_uploaded: false
-                                      file_uploaded_at: "1970-12-22T21:28:51Z"
+                                      file_uploaded_at: "2013-03-23T23:09:25Z"
                                       file_uploaded_by:
                                         email: john.doe@example.com
                                         name: John Doe
                                         profile_picture: https://example.com/avatar.jpg
                                         username: jdoe
-                                      file_url: Sapiente ea.
-                                      link: Accusantium molestiae sit culpa culpa.
-                                      meeting_id: Assumenda amet assumenda ex eaque temporibus minima.
-                                      name: Non corrupti.
+                                      file_url: Atque autem fugit aut.
+                                      link: Qui esse occaecati.
+                                      meeting_id: At odio sequi aut et.
+                                      name: Laboriosam omnis veritatis.
                                       occurrence_id: "1788000000"
                                       source: api
                                       type: file
                                       uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-                                      updated_at: "1983-10-23T06:13:28Z"
+                                      updated_at: "1980-03-11T02:33:04Z"
                                       updated_by:
                                         email: john.doe@example.com
                                         name: John Doe
                                         profile_picture: https://example.com/avatar.jpg
                                         username: jdoe
                                     - category: Presentation
-                                      created_at: "2003-03-27T16:05:15Z"
+                                      created_at: "1986-07-02T16:09:51Z"
                                       created_by:
                                         email: john.doe@example.com
                                         name: John Doe
                                         profile_picture: https://example.com/avatar.jpg
                                         username: jdoe
-                                      description: Rerum dicta ea in iusto molestias officia.
-                                      file_content_type: Beatae ut commodi error rerum.
-                                      file_name: Commodi nesciunt architecto nostrum.
-                                      file_size: 7134420285742268451
+                                      description: Repellendus sequi ratione dicta voluptates est et.
+                                      file_content_type: Aliquam fugit beatae illo iusto aut provident.
+                                      file_name: Fugiat ea quia placeat.
+                                      file_size: 6840621987331260769
                                       file_upload_status: completed
                                       file_uploaded: false
-                                      file_uploaded_at: "1970-12-22T21:28:51Z"
+                                      file_uploaded_at: "2013-03-23T23:09:25Z"
                                       file_uploaded_by:
                                         email: john.doe@example.com
                                         name: John Doe
                                         profile_picture: https://example.com/avatar.jpg
                                         username: jdoe
-                                      file_url: Sapiente ea.
-                                      link: Accusantium molestiae sit culpa culpa.
-                                      meeting_id: Assumenda amet assumenda ex eaque temporibus minima.
-                                      name: Non corrupti.
+                                      file_url: Atque autem fugit aut.
+                                      link: Qui esse occaecati.
+                                      meeting_id: At odio sequi aut et.
+                                      name: Laboriosam omnis veritatis.
                                       occurrence_id: "1788000000"
                                       source: api
                                       type: file
                                       uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-                                      updated_at: "1983-10-23T06:13:28Z"
+                                      updated_at: "1980-03-11T02:33:04Z"
                                       updated_by:
                                         email: john.doe@example.com
                                         name: John Doe
@@ -903,66 +903,66 @@ paths:
                                         username: jdoe
                             example:
                                 - category: Presentation
-                                  created_at: "2003-03-27T16:05:15Z"
+                                  created_at: "1986-07-02T16:09:51Z"
                                   created_by:
                                     email: john.doe@example.com
                                     name: John Doe
                                     profile_picture: https://example.com/avatar.jpg
                                     username: jdoe
-                                  description: Rerum dicta ea in iusto molestias officia.
-                                  file_content_type: Beatae ut commodi error rerum.
-                                  file_name: Commodi nesciunt architecto nostrum.
-                                  file_size: 7134420285742268451
+                                  description: Repellendus sequi ratione dicta voluptates est et.
+                                  file_content_type: Aliquam fugit beatae illo iusto aut provident.
+                                  file_name: Fugiat ea quia placeat.
+                                  file_size: 6840621987331260769
                                   file_upload_status: completed
                                   file_uploaded: false
-                                  file_uploaded_at: "1970-12-22T21:28:51Z"
+                                  file_uploaded_at: "2013-03-23T23:09:25Z"
                                   file_uploaded_by:
                                     email: john.doe@example.com
                                     name: John Doe
                                     profile_picture: https://example.com/avatar.jpg
                                     username: jdoe
-                                  file_url: Sapiente ea.
-                                  link: Accusantium molestiae sit culpa culpa.
-                                  meeting_id: Assumenda amet assumenda ex eaque temporibus minima.
-                                  name: Non corrupti.
+                                  file_url: Atque autem fugit aut.
+                                  link: Qui esse occaecati.
+                                  meeting_id: At odio sequi aut et.
+                                  name: Laboriosam omnis veritatis.
                                   occurrence_id: "1788000000"
                                   source: api
                                   type: file
                                   uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-                                  updated_at: "1983-10-23T06:13:28Z"
+                                  updated_at: "1980-03-11T02:33:04Z"
                                   updated_by:
                                     email: john.doe@example.com
                                     name: John Doe
                                     profile_picture: https://example.com/avatar.jpg
                                     username: jdoe
                                 - category: Presentation
-                                  created_at: "2003-03-27T16:05:15Z"
+                                  created_at: "1986-07-02T16:09:51Z"
                                   created_by:
                                     email: john.doe@example.com
                                     name: John Doe
                                     profile_picture: https://example.com/avatar.jpg
                                     username: jdoe
-                                  description: Rerum dicta ea in iusto molestias officia.
-                                  file_content_type: Beatae ut commodi error rerum.
-                                  file_name: Commodi nesciunt architecto nostrum.
-                                  file_size: 7134420285742268451
+                                  description: Repellendus sequi ratione dicta voluptates est et.
+                                  file_content_type: Aliquam fugit beatae illo iusto aut provident.
+                                  file_name: Fugiat ea quia placeat.
+                                  file_size: 6840621987331260769
                                   file_upload_status: completed
                                   file_uploaded: false
-                                  file_uploaded_at: "1970-12-22T21:28:51Z"
+                                  file_uploaded_at: "2013-03-23T23:09:25Z"
                                   file_uploaded_by:
                                     email: john.doe@example.com
                                     name: John Doe
                                     profile_picture: https://example.com/avatar.jpg
                                     username: jdoe
-                                  file_url: Sapiente ea.
-                                  link: Accusantium molestiae sit culpa culpa.
-                                  meeting_id: Assumenda amet assumenda ex eaque temporibus minima.
-                                  name: Non corrupti.
+                                  file_url: Atque autem fugit aut.
+                                  link: Qui esse occaecati.
+                                  meeting_id: At odio sequi aut et.
+                                  name: Laboriosam omnis veritatis.
                                   occurrence_id: "1788000000"
                                   source: api
                                   type: file
                                   uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-                                  updated_at: "1983-10-23T06:13:28Z"
+                                  updated_at: "1980-03-11T02:33:04Z"
                                   updated_by:
                                     email: john.doe@example.com
                                     name: John Doe
@@ -1263,7 +1263,7 @@ paths:
             tags:
                 - Meeting Service
             summary: get-itx-meeting-attachment Meeting Service
-            description: Get a meeting attachment through ITX API proxy
+            description: Get a meeting attachment through ITX API proxy. The ETag response header carries the attachment's revision for use as If-Match on update. Uploading the file and moving the attachment to another occurrence also change the record, so they make an ETag held earlier stale
             operationId: Meeting Service#get-itx-meeting-attachment
             parameters:
                 - name: v
@@ -1299,39 +1299,47 @@ paths:
             responses:
                 "200":
                     description: OK response.
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            schema:
+                                type: string
+                                description: ETag header value
+                                example: "123"
+                            example: "123"
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/ITXMeetingAttachment'
+                                $ref: '#/components/schemas/ITXMeetingAttachmentListItem'
                             example:
                                 category: Presentation
-                                created_at: "1974-06-08T11:18:24Z"
+                                created_at: "2003-03-27T16:05:15Z"
                                 created_by:
                                     email: john.doe@example.com
                                     name: John Doe
                                     profile_picture: https://example.com/avatar.jpg
                                     username: jdoe
-                                description: Omnis aliquam.
-                                file_content_type: Voluptatem molestiae numquam.
-                                file_name: Commodi ullam.
-                                file_size: 1950795537327032624
+                                description: Rerum dicta ea in iusto molestias officia.
+                                file_content_type: Beatae ut commodi error rerum.
+                                file_name: Commodi nesciunt architecto nostrum.
+                                file_size: 7134420285742268451
                                 file_upload_status: completed
-                                file_uploaded: true
-                                file_uploaded_at: "1970-01-19T08:10:05Z"
+                                file_uploaded: false
+                                file_uploaded_at: "1970-12-22T21:28:51Z"
                                 file_uploaded_by:
                                     email: john.doe@example.com
                                     name: John Doe
                                     profile_picture: https://example.com/avatar.jpg
                                     username: jdoe
-                                file_url: Temporibus natus minus qui omnis unde.
-                                link: Quam ut id.
-                                meeting_id: Qui dolor.
-                                name: Ea assumenda laboriosam qui.
+                                file_url: Sapiente ea.
+                                link: Accusantium molestiae sit culpa culpa.
+                                meeting_id: Assumenda amet assumenda ex eaque temporibus minima.
+                                name: Non corrupti.
                                 occurrence_id: "1788000000"
                                 source: api
                                 type: file
                                 uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-                                updated_at: "1993-07-01T13:47:22Z"
+                                updated_at: "1983-10-23T06:13:28Z"
                                 updated_by:
                                     email: john.doe@example.com
                                     name: John Doe
@@ -1397,7 +1405,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-meeting-attachment Meeting Service
-            description: Update a meeting attachment through ITX API proxy
+            description: 'Update a meeting attachment through ITX API proxy. The update leaves the file''s upload state as it is: the upload owns it. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time'
             operationId: Meeting Service#update-itx-meeting-attachment
             parameters:
                 - name: v
@@ -1430,6 +1438,14 @@ paths:
                     example: c278be0f-d264-473c-82cc-378dd28b0a37
                     format: uuid
                   example: c278be0f-d264-473c-82cc-378dd28b0a37
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  schema:
+                    type: string
+                    description: If-Match header value for conditional requests
+                    example: "123"
+                  example: "123"
             requestBody:
                 description: Request body for update-itx-meeting-attachment.
                 required: true
@@ -1483,6 +1499,15 @@ paths:
                             example:
                                 code: "404"
                                 message: The resource was not found.
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PreconditionFailedError'
+                            example:
+                                code: "412"
+                                message: The resource has been modified since it was read; fetch it again and retry.
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -3939,39 +3964,47 @@ paths:
             responses:
                 "200":
                     description: OK response.
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            schema:
+                                type: string
+                                description: ETag header value
+                                example: "123"
+                            example: "123"
                     content:
                         application/json:
                             schema:
                                 $ref: '#/components/schemas/ITXPastMeetingAttachment'
                             example:
                                 category: Presentation
-                                created_at: "2006-11-06T08:24:34Z"
+                                created_at: "2002-11-16T06:58:32Z"
                                 created_by:
                                     email: john.doe@example.com
                                     name: John Doe
                                     profile_picture: https://example.com/avatar.jpg
                                     username: jdoe
-                                description: Officiis nesciunt laborum quaerat et placeat eveniet.
-                                file_content_type: Vel eum harum corrupti.
-                                file_name: Neque voluptatem minus dolore maiores.
-                                file_size: 4781088448446405326
+                                description: Quia quibusdam.
+                                file_content_type: Omnis pariatur repellat adipisci nostrum laudantium ab.
+                                file_name: Unde repellat eum voluptatum.
+                                file_size: 8657281198441108438
                                 file_upload_status: completed
                                 file_uploaded: false
-                                file_uploaded_at: "1972-12-28T17:49:19Z"
+                                file_uploaded_at: "1977-03-13T02:18:03Z"
                                 file_uploaded_by:
                                     email: john.doe@example.com
                                     name: John Doe
                                     profile_picture: https://example.com/avatar.jpg
                                     username: jdoe
-                                file_url: A earum odit animi.
-                                link: Voluptatem necessitatibus eos sit enim.
-                                meeting_and_occurrence_id: Vel aliquid optio dolorum.
-                                meeting_id: Iusto aliquam et reiciendis aut rerum.
-                                name: Omnis voluptas iste iusto.
+                                file_url: Minus labore aspernatur dolorem aperiam deserunt qui.
+                                link: Hic recusandae.
+                                meeting_and_occurrence_id: Tenetur commodi praesentium.
+                                meeting_id: Incidunt sint suscipit est.
+                                name: Modi consequatur ullam modi.
                                 source: api
                                 type: file
                                 uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-                                updated_at: "2007-10-24T21:43:10Z"
+                                updated_at: "1972-07-18T02:48:06Z"
                                 updated_by:
                                     email: john.doe@example.com
                                     name: John Doe
@@ -4037,7 +4070,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-past-meeting-attachment Meeting Service
-            description: Update a past meeting attachment through ITX API proxy
+            description: 'Update a past meeting attachment through ITX API proxy. The update leaves the file''s upload state and the link to the scheduled meeting attachment it was copied from as they are: other writers own them. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time'
             operationId: Meeting Service#update-itx-past-meeting-attachment
             parameters:
                 - name: v
@@ -4070,6 +4103,14 @@ paths:
                     example: 213fec6e-eaba-40c3-a694-d9b04aa031d4
                     format: uuid
                   example: 213fec6e-eaba-40c3-a694-d9b04aa031d4
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  schema:
+                    type: string
+                    description: If-Match header value for conditional requests
+                    example: "123"
+                  example: "123"
             requestBody:
                 description: Request body for update-itx-past-meeting-attachment.
                 required: true
@@ -4122,6 +4163,15 @@ paths:
                             example:
                                 code: "404"
                                 message: The resource was not found.
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/PreconditionFailedError'
+                            example:
+                                code: "412"
+                                message: The resource has been modified since it was read; fetch it again and retry.
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -6726,26 +6776,26 @@ components:
                 created_at:
                     type: string
                     description: ISO 8601 timestamp
-                    example: "2003-03-27T16:05:15Z"
+                    example: "1995-11-11T23:09:13Z"
                     format: date-time
                 created_by:
                     $ref: '#/components/schemas/ITXUser'
                 description:
                     type: string
                     description: Optional description of the attachment
-                    example: Rerum dicta ea in iusto molestias officia.
+                    example: Perspiciatis accusamus.
                 file_content_type:
                     type: string
                     description: MIME type of the file
-                    example: Beatae ut commodi error rerum.
+                    example: Voluptates eius omnis dolor nobis nihil officia.
                 file_name:
                     type: string
                     description: File name (for file-type attachments)
-                    example: Commodi nesciunt architecto nostrum.
+                    example: Quod mollitia temporibus ducimus consequatur ex.
                 file_size:
                     type: integer
                     description: File size in bytes (for file-type attachments)
-                    example: 7134420285742268451
+                    example: 5970225172501659216
                     format: int64
                 file_upload_status:
                     type: string
@@ -6758,30 +6808,30 @@ components:
                 file_uploaded:
                     type: boolean
                     description: Whether the file has been uploaded to S3
-                    example: false
+                    example: true
                 file_uploaded_at:
                     type: string
                     description: ISO 8601 timestamp when file was uploaded
-                    example: "1970-12-22T21:28:51Z"
+                    example: "1984-02-10T01:15:09Z"
                     format: date-time
                 file_uploaded_by:
                     $ref: '#/components/schemas/ITXUser'
                 file_url:
                     type: string
                     description: S3 key path (for file-type attachments)
-                    example: Sapiente ea.
+                    example: Voluptatem non repellat ipsa veniam.
                 link:
                     type: string
                     description: External link URL (for link-type attachments)
-                    example: Accusantium molestiae sit culpa culpa.
+                    example: Dolorem vero asperiores qui dolor.
                 meeting_id:
                     type: string
                     description: Meeting ID
-                    example: Assumenda amet assumenda ex eaque temporibus minima.
+                    example: In nemo blanditiis sint eos voluptas.
                 name:
                     type: string
                     description: Attachment name or file name
-                    example: Non corrupti.
+                    example: Dolores aspernatur reiciendis ipsum rerum.
                 occurrence_id:
                     type: string
                     description: Occurrence this attachment is scoped to (the occurrence start time as a unix timestamp). Omitted when the attachment applies to all occurrences of the meeting
@@ -6808,40 +6858,181 @@ components:
                 updated_at:
                     type: string
                     description: ISO 8601 timestamp
-                    example: "1983-10-23T06:13:28Z"
+                    example: "2006-02-28T23:33:17Z"
                     format: date-time
                 updated_by:
                     $ref: '#/components/schemas/ITXUser'
             description: Meeting attachment from ITX service
             example:
                 category: Presentation
-                created_at: "2003-03-27T16:05:15Z"
+                created_at: "1995-11-11T23:09:13Z"
                 created_by:
                     email: john.doe@example.com
                     name: John Doe
                     profile_picture: https://example.com/avatar.jpg
                     username: jdoe
-                description: Rerum dicta ea in iusto molestias officia.
-                file_content_type: Beatae ut commodi error rerum.
-                file_name: Commodi nesciunt architecto nostrum.
-                file_size: 7134420285742268451
+                description: Perspiciatis accusamus.
+                file_content_type: Voluptates eius omnis dolor nobis nihil officia.
+                file_name: Quod mollitia temporibus ducimus consequatur ex.
+                file_size: 5970225172501659216
                 file_upload_status: completed
-                file_uploaded: false
-                file_uploaded_at: "1970-12-22T21:28:51Z"
+                file_uploaded: true
+                file_uploaded_at: "1984-02-10T01:15:09Z"
                 file_uploaded_by:
                     email: john.doe@example.com
                     name: John Doe
                     profile_picture: https://example.com/avatar.jpg
                     username: jdoe
-                file_url: Sapiente ea.
-                link: Accusantium molestiae sit culpa culpa.
-                meeting_id: Assumenda amet assumenda ex eaque temporibus minima.
-                name: Non corrupti.
+                file_url: Voluptatem non repellat ipsa veniam.
+                link: Dolorem vero asperiores qui dolor.
+                meeting_id: In nemo blanditiis sint eos voluptas.
+                name: Dolores aspernatur reiciendis ipsum rerum.
                 occurrence_id: "1788000000"
                 source: api
                 type: file
                 uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-                updated_at: "1983-10-23T06:13:28Z"
+                updated_at: "2006-02-28T23:33:17Z"
+                updated_by:
+                    email: john.doe@example.com
+                    name: John Doe
+                    profile_picture: https://example.com/avatar.jpg
+                    username: jdoe
+            required:
+                - uid
+                - meeting_id
+                - type
+                - category
+                - name
+        ITXMeetingAttachmentListItem:
+            type: object
+            properties:
+                category:
+                    type: string
+                    description: Attachment category
+                    example: Presentation
+                    enum:
+                        - Meeting Minutes
+                        - Notes
+                        - Presentation
+                        - Other
+                created_at:
+                    type: string
+                    description: ISO 8601 timestamp
+                    example: "1986-07-02T16:09:51Z"
+                    format: date-time
+                created_by:
+                    $ref: '#/components/schemas/ITXUser'
+                description:
+                    type: string
+                    description: Optional description of the attachment
+                    example: Repellendus sequi ratione dicta voluptates est et.
+                file_content_type:
+                    type: string
+                    description: MIME type of the file
+                    example: Aliquam fugit beatae illo iusto aut provident.
+                file_name:
+                    type: string
+                    description: File name (for file-type attachments)
+                    example: Fugiat ea quia placeat.
+                file_size:
+                    type: integer
+                    description: File size in bytes (for file-type attachments)
+                    example: 6840621987331260769
+                    format: int64
+                file_upload_status:
+                    type: string
+                    description: Upload status
+                    example: completed
+                    enum:
+                        - ongoing
+                        - completed
+                        - failed
+                file_uploaded:
+                    type: boolean
+                    description: Whether the file has been uploaded to S3
+                    example: false
+                file_uploaded_at:
+                    type: string
+                    description: ISO 8601 timestamp when file was uploaded
+                    example: "2013-03-23T23:09:25Z"
+                    format: date-time
+                file_uploaded_by:
+                    $ref: '#/components/schemas/ITXUser'
+                file_url:
+                    type: string
+                    description: S3 key path (for file-type attachments)
+                    example: Atque autem fugit aut.
+                link:
+                    type: string
+                    description: External link URL (for link-type attachments)
+                    example: Qui esse occaecati.
+                meeting_id:
+                    type: string
+                    description: Meeting ID
+                    example: At odio sequi aut et.
+                name:
+                    type: string
+                    description: Attachment name or file name
+                    example: Laboriosam omnis veritatis.
+                occurrence_id:
+                    type: string
+                    description: Occurrence this attachment is scoped to (the occurrence start time as a unix timestamp). Omitted when the attachment applies to all occurrences of the meeting
+                    example: "1788000000"
+                source:
+                    type: string
+                    description: Attachment source origin
+                    example: api
+                    enum:
+                        - api
+                        - description
+                type:
+                    type: string
+                    description: Attachment type
+                    example: file
+                    enum:
+                        - file
+                        - link
+                uid:
+                    type: string
+                    description: Attachment ID
+                    example: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+                    format: uuid
+                updated_at:
+                    type: string
+                    description: ISO 8601 timestamp
+                    example: "1980-03-11T02:33:04Z"
+                    format: date-time
+                updated_by:
+                    $ref: '#/components/schemas/ITXUser'
+            example:
+                category: Presentation
+                created_at: "1986-07-02T16:09:51Z"
+                created_by:
+                    email: john.doe@example.com
+                    name: John Doe
+                    profile_picture: https://example.com/avatar.jpg
+                    username: jdoe
+                description: Repellendus sequi ratione dicta voluptates est et.
+                file_content_type: Aliquam fugit beatae illo iusto aut provident.
+                file_name: Fugiat ea quia placeat.
+                file_size: 6840621987331260769
+                file_upload_status: completed
+                file_uploaded: false
+                file_uploaded_at: "2013-03-23T23:09:25Z"
+                file_uploaded_by:
+                    email: john.doe@example.com
+                    name: John Doe
+                    profile_picture: https://example.com/avatar.jpg
+                    username: jdoe
+                file_url: Atque autem fugit aut.
+                link: Qui esse occaecati.
+                meeting_id: At odio sequi aut et.
+                name: Laboriosam omnis veritatis.
+                occurrence_id: "1788000000"
+                source: api
+                type: file
+                uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+                updated_at: "1980-03-11T02:33:04Z"
                 updated_by:
                     email: john.doe@example.com
                     name: John Doe

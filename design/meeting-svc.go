@@ -1622,7 +1622,7 @@ var _ = Service("Meeting Service", func() {
 			Required("meeting_id")
 		})
 
-		Result(ArrayOf(ITXMeetingAttachment))
+		Result(ArrayOf(ITXMeetingAttachmentListItem))
 
 		Error("BadRequest", BadRequestError, "Bad request")
 		Error("Unauthorized", UnauthorizedError, "Unauthorized")
@@ -1700,7 +1700,7 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("get-itx-meeting-attachment", func() {
-		Description("Get a meeting attachment through ITX API proxy")
+		Description("Get a meeting attachment through ITX API proxy. The ETag response header carries the attachment's revision for use as If-Match on update. Uploading the file and moving the attachment to another occurrence also change the record, so they make an ETag held earlier stale")
 
 		Security(JWTAuth)
 
@@ -1714,7 +1714,11 @@ var _ = Service("Meeting Service", func() {
 			Required("meeting_id", "attachment_id")
 		})
 
-		Result(ITXMeetingAttachment)
+		Result(func() {
+			Attribute("attachment", ITXMeetingAttachment)
+			EtagAttribute()
+			Required("attachment")
+		})
 
 		Error("BadRequest", BadRequestError, "Bad request")
 		Error("Unauthorized", UnauthorizedError, "Unauthorized")
@@ -1729,7 +1733,10 @@ var _ = Service("Meeting Service", func() {
 			Param("meeting_id")
 			Param("attachment_id")
 			Header("bearer_token:Authorization")
-			Response(StatusOK)
+			Response(StatusOK, func() {
+				Body("attachment")
+				Header("etag:ETag")
+			})
 			Response("BadRequest", StatusBadRequest)
 			Response("Unauthorized", StatusUnauthorized)
 			Response("Forbidden", StatusForbidden)
@@ -1740,7 +1747,7 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("update-itx-meeting-attachment", func() {
-		Description("Update a meeting attachment through ITX API proxy")
+		Description("Update a meeting attachment through ITX API proxy. The update leaves the file's upload state as it is: the upload owns it. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time")
 
 		Security(JWTAuth)
 
@@ -1763,6 +1770,7 @@ var _ = Service("Meeting Service", func() {
 			Attribute("link", String, "External link URL (required if type is 'link')")
 			Attribute("name", String, "Attachment name")
 			Attribute("description", String, "Optional description")
+			IfMatchAttribute()
 			Required("meeting_id", "attachment_id", "type", "category", "name")
 		})
 
@@ -1770,6 +1778,7 @@ var _ = Service("Meeting Service", func() {
 		Error("Unauthorized", UnauthorizedError, "Unauthorized")
 		Error("Forbidden", ForbiddenError, "Forbidden")
 		Error("NotFound", NotFoundError, "Attachment not found")
+		Error("PreconditionFailed", PreconditionFailedError, "If-Match is stale: the resource changed since it was read")
 		Error("InternalServerError", InternalServerError, "Internal server error")
 		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
 
@@ -1779,11 +1788,13 @@ var _ = Service("Meeting Service", func() {
 			Param("meeting_id")
 			Param("attachment_id")
 			Header("bearer_token:Authorization")
+			Header("if_match:If-Match")
 			Response(StatusNoContent)
 			Response("BadRequest", StatusBadRequest)
 			Response("Unauthorized", StatusUnauthorized)
 			Response("Forbidden", StatusForbidden)
 			Response("NotFound", StatusNotFound)
+			Response("PreconditionFailed", StatusPreconditionFailed)
 			Response("InternalServerError", StatusInternalServerError)
 			Response("ServiceUnavailable", StatusServiceUnavailable)
 		})
@@ -1979,7 +1990,11 @@ var _ = Service("Meeting Service", func() {
 			Required("meeting_and_occurrence_id", "attachment_id")
 		})
 
-		Result(ITXPastMeetingAttachment)
+		Result(func() {
+			Attribute("attachment", ITXPastMeetingAttachment)
+			EtagAttribute()
+			Required("attachment")
+		})
 
 		Error("BadRequest", BadRequestError, "Bad request")
 		Error("Unauthorized", UnauthorizedError, "Unauthorized")
@@ -1994,7 +2009,10 @@ var _ = Service("Meeting Service", func() {
 			Param("meeting_and_occurrence_id")
 			Param("attachment_id")
 			Header("bearer_token:Authorization")
-			Response(StatusOK)
+			Response(StatusOK, func() {
+				Body("attachment")
+				Header("etag:ETag")
+			})
 			Response("BadRequest", StatusBadRequest)
 			Response("Unauthorized", StatusUnauthorized)
 			Response("Forbidden", StatusForbidden)
@@ -2005,7 +2023,7 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("update-itx-past-meeting-attachment", func() {
-		Description("Update a past meeting attachment through ITX API proxy")
+		Description("Update a past meeting attachment through ITX API proxy. The update leaves the file's upload state and the link to the scheduled meeting attachment it was copied from as they are: other writers own them. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time")
 
 		Security(JWTAuth)
 
@@ -2025,6 +2043,7 @@ var _ = Service("Meeting Service", func() {
 			Attribute("link", String, "External link URL (required if type is 'link')")
 			Attribute("name", String, "Attachment name")
 			Attribute("description", String, "Optional description")
+			IfMatchAttribute()
 			Required("meeting_and_occurrence_id", "attachment_id", "type", "category", "name")
 		})
 
@@ -2032,6 +2051,7 @@ var _ = Service("Meeting Service", func() {
 		Error("Unauthorized", UnauthorizedError, "Unauthorized")
 		Error("Forbidden", ForbiddenError, "Forbidden")
 		Error("NotFound", NotFoundError, "Attachment not found")
+		Error("PreconditionFailed", PreconditionFailedError, "If-Match is stale: the resource changed since it was read")
 		Error("InternalServerError", InternalServerError, "Internal server error")
 		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
 
@@ -2041,11 +2061,13 @@ var _ = Service("Meeting Service", func() {
 			Param("meeting_and_occurrence_id")
 			Param("attachment_id")
 			Header("bearer_token:Authorization")
+			Header("if_match:If-Match")
 			Response(StatusNoContent)
 			Response("BadRequest", StatusBadRequest)
 			Response("Unauthorized", StatusUnauthorized)
 			Response("Forbidden", StatusForbidden)
 			Response("NotFound", StatusNotFound)
+			Response("PreconditionFailed", StatusPreconditionFailed)
 			Response("InternalServerError", StatusInternalServerError)
 			Response("ServiceUnavailable", StatusServiceUnavailable)
 		})
