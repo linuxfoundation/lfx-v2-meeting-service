@@ -31,7 +31,7 @@ Deletes the transcript of a past meeting. ITX moves the transcript files to Zoom
 
 **Response**: `204 No Content`. Deleting an artifact that is already deleted also returns `204`.
 
-**Error Responses**: `404` when the past meeting has no recording record, or no files of that artifact. A failure to delete from Zoom is a `5xx` and can be retried: ITX deletes the Zoom files first and only then updates the record, and a file Zoom no longer has counts as deleted.
+**Error Responses**: none for a past meeting that has no recording record or no files of that artifact: the delete is idempotent and returns `204`, as for an artifact already deleted. A failure to delete from Zoom is a `5xx` and can be retried: ITX deletes the Zoom files first and only then updates the record, and a file Zoom no longer has counts as deleted.
 
 ## Search index
 

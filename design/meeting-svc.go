@@ -1160,7 +1160,7 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("delete-itx-past-meeting-summary", func() {
-		Description("Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and its content is cleared from the record. Deleting twice succeeds.")
+		Description("Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and the summary record is deleted. Deleting twice succeeds.")
 
 		Security(JWTAuth)
 

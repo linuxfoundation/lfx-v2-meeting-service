@@ -5434,7 +5434,7 @@ paths:
             tags:
                 - Meeting Service
             summary: delete-itx-past-meeting-summary Meeting Service
-            description: Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and its content is cleared from the record. Deleting twice succeeds.
+            description: Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and the summary record is deleted. Deleting twice succeeds.
             operationId: Meeting Service#delete-itx-past-meeting-summary
             parameters:
                 - name: v

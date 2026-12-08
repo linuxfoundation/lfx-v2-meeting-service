@@ -40,8 +40,8 @@ type ITXPastMeetingClient interface {
 	GetPastMeeting(ctx context.Context, pastMeetingID string) (*itx.PastMeetingResponse, error)
 	UpdatePastMeeting(ctx context.Context, pastMeetingID string, req *itx.CreatePastMeetingRequest) (*itx.PastMeetingResponse, error)
 	DeletePastMeeting(ctx context.Context, pastMeetingID string) error
-	// DeletePastMeetingRecording and DeletePastMeetingTranscript delete the files from Zoom and leave a tombstone in
-	// ITX. Both succeed when the artifact is already deleted.
+	// DeletePastMeetingRecording and DeletePastMeetingTranscript move the files to Zoom's trash and remove them from
+	// the ITX record. Both succeed when the artifact is already deleted.
 	DeletePastMeetingRecording(ctx context.Context, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error
 	DeletePastMeetingTranscript(ctx context.Context, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error
 }
@@ -50,7 +50,7 @@ type ITXPastMeetingClient interface {
 type ITXPastMeetingSummaryClient interface {
 	GetPastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string) (*itx.PastMeetingSummaryResponse, error)
 	UpdatePastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string, req *itx.UpdatePastMeetingSummaryRequest) (*itx.PastMeetingSummaryResponse, error)
-	// DeletePastMeetingSummary deletes the summary from Zoom and leaves a tombstone in ITX. It succeeds when the
+	// DeletePastMeetingSummary moves the summary to Zoom's trash and deletes its ITX record. It succeeds when the
 	// summary is already deleted.
 	DeletePastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string, req *itx.DeletePastMeetingArtifactRequest) error
 }

@@ -85,7 +85,7 @@ func (h *EventHandlers) handlePastMeetingRecordingUpdate(
 	// Only copy transcript_access from the parent when transcript files exist; the field must
 	// be omitted (omitempty) when the recording has no transcript. The raw KV snapshot may
 	// carry a stale non-empty value, so clear it explicitly when TranscriptEnabled is false.
-	if recordingData.TranscriptEnabled || transcriptData != nil {
+	if recordingData.TranscriptEnabled {
 		recordingData.TranscriptAccess = parent.TranscriptAccess
 		if recordingData.TranscriptAccess == "" {
 			recordingData.TranscriptAccess = defaultArtifactAccess

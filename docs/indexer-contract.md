@@ -728,7 +728,7 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 
 **Built by:** the recording handler (`handlePastMeetingRecordingUpdate` / `convertMapToRecordingData` in `cmd/meeting-api/eventing/recording_event_handler.go`), from the same v1 `itx-zoom-past-meetings-recordings.{meeting_and_occurrence_id}` record as the [recording document](#v1-past-meeting-recording). There is no separate transcript record in v1.
 
-**Indexed on:** every create or update of the recording record that has at least one `TRANSCRIPT` or `TIMELINE` file, or whose transcript was deleted by a user (see **Deleted transcript**). A create or update of a record with neither sends a `deleted` message for this document instead, as does deleting the recording record.
+**Indexed on:** every create or update of the recording record that has at least one `TRANSCRIPT` or `TIMELINE` file. A create or update of a record with neither sends a `deleted` message for this document instead, as does deleting the recording record.
 
 **Deleted transcript:** when a user deletes the transcript (`DELETE /itx/past_meetings/{id}/transcript`), ITX removes the transcript files from the record. The next update has no transcript files, so the transcript document is deleted, as it always is for a record without transcript files.
 

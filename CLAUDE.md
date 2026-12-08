@@ -392,7 +392,7 @@ func TestRegistrantService_CreateRegistrant(t *testing.T) {
 
 ### Audit Stamping
 
-Every ITX write request that supports `created_by`/`updated_by` must carry a stamped `*itx.User`. The `auditStamper` in `internal/service/itx/audit.go` is embedded by all ITX services. Call `buildRequestingUser(ctx)` to resolve the principal from context. It degrades gracefully: full profile on happy path (via UserMetadataReader NATS round-trip), `{username, email}` only when NATS is unavailable or returns an error, and `nil` when there is no principal on ctx. Never fail the caller's request due to audit resolution errors. The one exception is `buildDeletedBy` (deletion tombstones), which refuses with `403` when ctx has no principal, because a deletion nobody can be held to must not happen.
+Every ITX write request that supports `created_by`/`updated_by` must carry a stamped `*itx.User`. The `auditStamper` in `internal/service/itx/audit.go` is embedded by all ITX services. Call `buildRequestingUser(ctx)` to resolve the principal from context. It degrades gracefully: full profile on happy path (via UserMetadataReader NATS round-trip), `{username, email}` only when NATS is unavailable or returns an error, and `nil` when there is no principal on ctx. Never fail the caller's request due to audit resolution errors. The one exception is `buildDeletedBy` (artifact deletions), which refuses with `403` when ctx has no principal, because a deletion nobody can be held to must not happen.
 
 ### PII Redaction in Logs
 

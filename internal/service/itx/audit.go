@@ -76,9 +76,9 @@ func (a auditStamper) buildRequestingUser(ctx context.Context) *itx.User {
 }
 
 // buildDeletedBy returns the body of an ITX request that deletes a past meeting artifact (recording, transcript or
-// summary), with the requesting user as deleted_by. ITX keeps a tombstone that records who deleted the artifact, so
+// summary), with the requesting user as deleted_by. ITX records who deleted the artifact in its audit log, so
 // unlike the audit stamps of other writes this one is required: without a principal on ctx the deletion is refused
-// (403) before ITX is called, instead of leaving a tombstone that names nobody.
+// (403) before ITX is called, instead of leaving an audit entry that names nobody.
 func (a auditStamper) buildDeletedBy(ctx context.Context) (*itx.DeletePastMeetingArtifactRequest, error) {
 	user := a.buildRequestingUser(ctx)
 	if user == nil || user.Username == "" {

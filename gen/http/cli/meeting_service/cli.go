@@ -999,7 +999,7 @@ func meetingServiceUsage() {
 	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting: Delete a past meeting through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting-recording: Delete a past meeting's recording (the video, audio and chat files) through ITX API proxy. The files are moved to Zoom's trash. Deleting twice succeeds.`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting-transcript: Delete a past meeting's transcript through ITX API proxy. The transcript files are moved to Zoom's trash. Deleting twice succeeds.`)
-	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting-summary: Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and its content is cleared from the record. Deleting twice succeeds.`)
+	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting-summary: Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and the summary record is deleted. Deleting twice succeeds.`)
 	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting: Update a past meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.`)
 	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-summary: Get a specific past meeting summary through ITX API proxy. The ETag response header carries the summary's revision for use as If-Match on update`)
 	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting-summary: Update a past meeting summary through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.`)
@@ -1673,7 +1673,7 @@ func meetingServiceDeleteItxPastMeetingSummaryUsage() {
 
 	// Description
 	fmt.Fprintln(os.Stderr)
-	fmt.Fprintln(os.Stderr, `Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and its content is cleared from the record. Deleting twice succeeds.`)
+	fmt.Fprintln(os.Stderr, `Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and the summary record is deleted. Deleting twice succeeds.`)
 
 	// Flags list
 	fmt.Fprintln(os.Stderr, `    -past-meeting-id STRING: Past meeting ID (meeting_id-occurrence_id)`)

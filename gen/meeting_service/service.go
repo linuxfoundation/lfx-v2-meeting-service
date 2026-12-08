@@ -96,8 +96,7 @@ type Service interface {
 	// files are moved to Zoom's trash. Deleting twice succeeds.
 	DeleteItxPastMeetingTranscript(context.Context, *DeleteItxPastMeetingTranscriptPayload) (err error)
 	// Delete a past meeting's AI summary through ITX API proxy. The summary is
-	// deleted from Zoom and its content is cleared from the record. Deleting twice
-	// succeeds.
+	// deleted from Zoom and the summary record is deleted. Deleting twice succeeds.
 	DeleteItxPastMeetingSummary(context.Context, *DeleteItxPastMeetingSummaryPayload) (err error)
 	// Update a past meeting through ITX API proxy. An optional If-Match header
 	// (the ETag from a GET) makes the update fail with 412 if it changed since it
