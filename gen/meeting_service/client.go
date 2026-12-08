@@ -696,13 +696,13 @@ func (c *Client) DeleteItxPastMeetingParticipant(ctx context.Context, p *DeleteI
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error
-func (c *Client) GetItxMeetingAttachments(ctx context.Context, p *GetItxMeetingAttachmentsPayload) (res []*ITXMeetingAttachmentListItem, err error) {
+func (c *Client) GetItxMeetingAttachments(ctx context.Context, p *GetItxMeetingAttachmentsPayload) (res []*ITXMeetingAttachmentRecord, err error) {
 	var ires any
 	ires, err = c.GetItxMeetingAttachmentsEndpoint(ctx, p)
 	if err != nil {
 		return
 	}
-	return ires.([]*ITXMeetingAttachmentListItem), nil
+	return ires.([]*ITXMeetingAttachmentRecord), nil
 }
 
 // CreateItxMeetingAttachment calls the "create-itx-meeting-attachment"

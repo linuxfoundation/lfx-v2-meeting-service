@@ -4460,9 +4460,9 @@ type ITXPastMeetingParticipantResponseBody struct {
 	ModifiedBy *ITXUser `form:"modified_by,omitempty" json:"modified_by,omitempty" xml:"modified_by,omitempty"`
 }
 
-// ITXMeetingAttachmentListItemResponse is used to define fields on response
-// body types.
-type ITXMeetingAttachmentListItemResponse struct {
+// ITXMeetingAttachmentRecordResponse is used to define fields on response body
+// types.
+type ITXMeetingAttachmentRecordResponse struct {
 	// Attachment ID
 	UID *string `form:"uid,omitempty" json:"uid,omitempty" xml:"uid,omitempty"`
 	// Meeting ID
@@ -7905,17 +7905,17 @@ func NewDeleteItxPastMeetingParticipantUnauthorized(body *DeleteItxPastMeetingPa
 	return v
 }
 
-// NewGetItxMeetingAttachmentsITXMeetingAttachmentListItemOK builds a "Meeting
+// NewGetItxMeetingAttachmentsITXMeetingAttachmentRecordOK builds a "Meeting
 // Service" service "get-itx-meeting-attachments" endpoint result from a HTTP
 // "OK" response.
-func NewGetItxMeetingAttachmentsITXMeetingAttachmentListItemOK(body []*ITXMeetingAttachmentListItemResponse) []*meetingservice.ITXMeetingAttachmentListItem {
-	v := make([]*meetingservice.ITXMeetingAttachmentListItem, len(body))
+func NewGetItxMeetingAttachmentsITXMeetingAttachmentRecordOK(body []*ITXMeetingAttachmentRecordResponse) []*meetingservice.ITXMeetingAttachmentRecord {
+	v := make([]*meetingservice.ITXMeetingAttachmentRecord, len(body))
 	for i, val := range body {
 		if val == nil {
 			v[i] = nil
 			continue
 		}
-		v[i] = unmarshalITXMeetingAttachmentListItemResponseToMeetingserviceITXMeetingAttachmentListItem(val)
+		v[i] = unmarshalITXMeetingAttachmentRecordResponseToMeetingserviceITXMeetingAttachmentRecord(val)
 	}
 
 	return v
@@ -14214,9 +14214,9 @@ func validateITXPastMeetingParticipantResponseBody(body *ITXPastMeetingParticipa
 	return
 }
 
-// ValidateITXMeetingAttachmentListItemResponse runs the validations defined on
-// ITXMeetingAttachmentListItem
-func ValidateITXMeetingAttachmentListItemResponse(body *ITXMeetingAttachmentListItemResponse) (err error) {
+// ValidateITXMeetingAttachmentRecordResponse runs the validations defined on
+// ITXMeetingAttachmentRecord
+func ValidateITXMeetingAttachmentRecordResponse(body *ITXMeetingAttachmentRecordResponse) (err error) {
 	if body.UID == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("uid", "body"))
 	}
@@ -14282,10 +14282,9 @@ func ValidateITXMeetingAttachmentListItemResponse(body *ITXMeetingAttachmentList
 	return
 }
 
-// validateITXMeetingAttachmentListItemResponse checks
-// ITXMeetingAttachmentListItem and reports errors using the path supplied by
-// its caller
-func validateITXMeetingAttachmentListItemResponse(body *ITXMeetingAttachmentListItemResponse, path string) (err error) {
+// validateITXMeetingAttachmentRecordResponse checks ITXMeetingAttachmentRecord
+// and reports errors using the path supplied by its caller
+func validateITXMeetingAttachmentRecordResponse(body *ITXMeetingAttachmentRecordResponse, path string) (err error) {
 	if body.UID == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("uid", path))
 	}

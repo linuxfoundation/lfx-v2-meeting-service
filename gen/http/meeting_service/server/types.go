@@ -1065,7 +1065,7 @@ type UpdateItxPastMeetingParticipantResponseBody struct {
 
 // GetItxMeetingAttachmentsResponseBody is the type of the "Meeting Service"
 // service "get-itx-meeting-attachments" endpoint HTTP response body.
-type GetItxMeetingAttachmentsResponseBody []*ITXMeetingAttachmentListItemResponse
+type GetItxMeetingAttachmentsResponseBody []*ITXMeetingAttachmentRecordResponse
 
 // CreateItxMeetingAttachmentResponseBody is the type of the "Meeting Service"
 // service "create-itx-meeting-attachment" endpoint HTTP response body.
@@ -4464,9 +4464,9 @@ type ITXPastMeetingParticipantResponseBody struct {
 	ModifiedBy *ITXUser `form:"modified_by,omitempty" json:"modified_by,omitempty" xml:"modified_by,omitempty"`
 }
 
-// ITXMeetingAttachmentListItemResponse is used to define fields on response
-// body types.
-type ITXMeetingAttachmentListItemResponse struct {
+// ITXMeetingAttachmentRecordResponse is used to define fields on response body
+// types.
+type ITXMeetingAttachmentRecordResponse struct {
 	// Attachment ID
 	UID string `form:"uid" json:"uid" xml:"uid"`
 	// Meeting ID
@@ -5263,14 +5263,14 @@ func NewUpdateItxPastMeetingParticipantResponseBody(res *meetingservice.ITXPastM
 // NewGetItxMeetingAttachmentsResponseBody builds the HTTP response body from
 // the result of the "get-itx-meeting-attachments" endpoint of the "Meeting
 // Service" service.
-func NewGetItxMeetingAttachmentsResponseBody(res []*meetingservice.ITXMeetingAttachmentListItem) GetItxMeetingAttachmentsResponseBody {
-	body := make([]*ITXMeetingAttachmentListItemResponse, len(res))
+func NewGetItxMeetingAttachmentsResponseBody(res []*meetingservice.ITXMeetingAttachmentRecord) GetItxMeetingAttachmentsResponseBody {
+	body := make([]*ITXMeetingAttachmentRecordResponse, len(res))
 	for i, val := range res {
 		if val == nil {
 			body[i] = nil
 			continue
 		}
-		body[i] = marshalMeetingserviceITXMeetingAttachmentListItemToITXMeetingAttachmentListItemResponse(val)
+		body[i] = marshalMeetingserviceITXMeetingAttachmentRecordToITXMeetingAttachmentRecordResponse(val)
 	}
 	return body
 }

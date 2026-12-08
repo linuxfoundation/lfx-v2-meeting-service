@@ -806,10 +806,12 @@ var ITXMeetingResponseResult = Type("ITXMeetingResponseResult", func() {
 // Attachment Types
 // ============================================================================
 
-// ITXMeetingAttachmentListItem is one attachment of an attachment list. It has the
-// same fields as ITXMeetingAttachment; it is a separate type only so that Goa can
-// order the generated body types of the list and of the single-attachment GET.
-var ITXMeetingAttachmentListItem = Type("ITXMeetingAttachmentListItem", func() {
+// ITXMeetingAttachmentRecord has exactly the fields of ITXMeetingAttachment. The attachment
+// list returns it instead of ITXMeetingAttachment because Goa cannot deterministically order
+// the generated body types when one type is both an array element and the attribute of the
+// single-attachment GET result. Goa merges identical schemas, so the OpenAPI 3 specs name
+// this type for the list items and for the single GET body; the wire JSON is the same.
+var ITXMeetingAttachmentRecord = Type("ITXMeetingAttachmentRecord", func() {
 	Extend(ITXMeetingAttachment)
 })
 

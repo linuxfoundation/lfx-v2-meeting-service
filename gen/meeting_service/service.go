@@ -122,7 +122,7 @@ type Service interface {
 	// List the attachments of a meeting through ITX API proxy. With occurrence_id,
 	// returns the attachments that apply to that occurrence: the ones scoped to it
 	// plus the ones that apply to all occurrences
-	GetItxMeetingAttachments(context.Context, *GetItxMeetingAttachmentsPayload) (res []*ITXMeetingAttachmentListItem, err error)
+	GetItxMeetingAttachments(context.Context, *GetItxMeetingAttachmentsPayload) (res []*ITXMeetingAttachmentRecord, err error)
 	// Create a meeting attachment through ITX API proxy
 	CreateItxMeetingAttachment(context.Context, *CreateItxMeetingAttachmentPayload) (res *ITXMeetingAttachment, err error)
 	// Get a meeting attachment through ITX API proxy. The ETag response header
@@ -914,7 +914,45 @@ type ITXMeetingAttachment struct {
 	FileUploadedAt *string
 }
 
-type ITXMeetingAttachmentListItem struct {
+// ITXMeetingAttachmentPresignResponse is the result type of the Meeting
+// Service service create-itx-meeting-attachment-presign method.
+type ITXMeetingAttachmentPresignResponse struct {
+	// Attachment ID
+	UID string
+	// Meeting ID
+	MeetingID string
+	// Occurrence this attachment is scoped to (unix timestamp). Omitted when the
+	// attachment applies to all occurrences
+	OccurrenceID *string
+	// Attachment type (always 'file' for presign)
+	Type *string
+	// Attachment category
+	Category *string
+	// File name
+	Name *string
+	// Description
+	Description *string
+	// File name
+	FileName *string
+	// File size in bytes
+	FileSize *int64
+	// Presigned S3 PUT URL (valid for 60 minutes)
+	FileURL string
+	// Upload status (should be 'ongoing')
+	FileUploadStatus *string
+	// MIME type
+	FileContentType *string
+	// ISO 8601 timestamp
+	CreatedAt *string
+	// User who created the attachment
+	CreatedBy *ITXUser
+	// ISO 8601 timestamp
+	UpdatedAt *string
+	// User who last updated the attachment
+	UpdatedBy *ITXUser
+}
+
+type ITXMeetingAttachmentRecord struct {
 	// Attachment ID
 	UID string
 	// Meeting ID
@@ -959,44 +997,6 @@ type ITXMeetingAttachmentListItem struct {
 	FileUploadedBy *ITXUser
 	// ISO 8601 timestamp when file was uploaded
 	FileUploadedAt *string
-}
-
-// ITXMeetingAttachmentPresignResponse is the result type of the Meeting
-// Service service create-itx-meeting-attachment-presign method.
-type ITXMeetingAttachmentPresignResponse struct {
-	// Attachment ID
-	UID string
-	// Meeting ID
-	MeetingID string
-	// Occurrence this attachment is scoped to (unix timestamp). Omitted when the
-	// attachment applies to all occurrences
-	OccurrenceID *string
-	// Attachment type (always 'file' for presign)
-	Type *string
-	// Attachment category
-	Category *string
-	// File name
-	Name *string
-	// Description
-	Description *string
-	// File name
-	FileName *string
-	// File size in bytes
-	FileSize *int64
-	// Presigned S3 PUT URL (valid for 60 minutes)
-	FileURL string
-	// Upload status (should be 'ongoing')
-	FileUploadStatus *string
-	// MIME type
-	FileContentType *string
-	// ISO 8601 timestamp
-	CreatedAt *string
-	// User who created the attachment
-	CreatedBy *ITXUser
-	// ISO 8601 timestamp
-	UpdatedAt *string
-	// User who last updated the attachment
-	UpdatedBy *ITXUser
 }
 
 // ITXMeetingCountResponse is the result type of the Meeting Service service

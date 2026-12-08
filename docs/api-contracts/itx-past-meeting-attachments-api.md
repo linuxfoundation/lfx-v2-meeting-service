@@ -82,7 +82,7 @@ Updates an existing past meeting attachment's metadata.
 If-Match: 4 (optional)
 ```
 
-**`If-Match` (optional)**: the `ETag` from a `GET` of the attachment. When sent, the update is rejected with `412 Precondition Failed` if the attachment changed since that `ETag` was read, and with `400 Bad Request` if the value is not a plain revision (`*`, weak and signed values are rejected; a quoted number is accepted). Without it, or with an empty value, the update is unconditional. A successful update returns no `ETag`: read the attachment again before updating it a second time. The update leaves the file's upload state (`file_name`, `file_size`, `file_url`, `file_uploaded`, `file_upload_status`, `file_content_type`, `file_uploaded_by`, `file_uploaded_at` and `source_meeting_attachment_id`) as it is: the upload owns it.
+**`If-Match` (optional)**: the `ETag` from a `GET` of the attachment. When sent, the update is rejected with `412 Precondition Failed` if the attachment changed since that `ETag` was read, and with `400 Bad Request` if the value is not a plain revision (`*`, weak and signed values are rejected; a quoted number is accepted). Without it, or with an empty value, the update is unconditional. A successful update returns no `ETag`: read the attachment again before updating it a second time. The update leaves the file's upload state (`file_name`, `file_size`, `file_url`, `file_uploaded`, `file_upload_status`, `file_content_type`, `file_uploaded_by` and `file_uploaded_at`) and `source_meeting_attachment_id` (the link to the scheduled meeting attachment it was copied from) as they are: other writers own them.
 
 **Returns**: 204 No Content on success
 

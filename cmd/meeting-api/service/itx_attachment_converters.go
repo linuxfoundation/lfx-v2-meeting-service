@@ -83,12 +83,12 @@ func ConvertGoaToITXCreateMeetingAttachmentPresign(payload *meetingservice.Creat
 
 // ConvertITXMeetingAttachmentsToGoa converts a list of ITX attachments to Goa types. A nil or empty list
 // becomes an empty (non-nil) slice so the response is a JSON array rather than null.
-func ConvertITXMeetingAttachmentsToGoa(resp []itx.MeetingAttachment) []*meetingservice.ITXMeetingAttachmentListItem {
-	result := make([]*meetingservice.ITXMeetingAttachmentListItem, 0, len(resp))
+func ConvertITXMeetingAttachmentsToGoa(resp []itx.MeetingAttachment) []*meetingservice.ITXMeetingAttachmentRecord {
+	result := make([]*meetingservice.ITXMeetingAttachmentRecord, 0, len(resp))
 	for i := range resp {
 		// The list item has exactly the fields of a single attachment (see
-		// ITXMeetingAttachmentListItem in the design), so the types convert directly.
-		item := meetingservice.ITXMeetingAttachmentListItem(*ConvertITXMeetingAttachmentToGoa(&resp[i]))
+		// ITXMeetingAttachmentRecord in the design), so the types convert directly.
+		item := meetingservice.ITXMeetingAttachmentRecord(*ConvertITXMeetingAttachmentToGoa(&resp[i]))
 		result = append(result, &item)
 	}
 	return result

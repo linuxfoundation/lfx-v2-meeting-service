@@ -446,7 +446,7 @@ paths:
                     schema:
                         type: array
                         items:
-                            $ref: '#/definitions/ITXMeetingAttachmentListItem'
+                            $ref: '#/definitions/ITXMeetingAttachmentRecord'
                 "400":
                     description: 'BadRequest: Bad request'
                     schema:
@@ -3868,148 +3868,6 @@ definitions:
             - type
             - category
             - name
-    ITXMeetingAttachmentListItem:
-        title: ITXMeetingAttachmentListItem
-        type: object
-        properties:
-            category:
-                type: string
-                description: Attachment category
-                example: Presentation
-                enum:
-                    - Meeting Minutes
-                    - Notes
-                    - Presentation
-                    - Other
-            created_at:
-                type: string
-                description: ISO 8601 timestamp
-                example: "1986-07-02T16:09:51Z"
-                format: date-time
-            created_by:
-                $ref: '#/definitions/ITXUser'
-            description:
-                type: string
-                description: Optional description of the attachment
-                example: Repellendus sequi ratione dicta voluptates est et.
-            file_content_type:
-                type: string
-                description: MIME type of the file
-                example: Aliquam fugit beatae illo iusto aut provident.
-            file_name:
-                type: string
-                description: File name (for file-type attachments)
-                example: Fugiat ea quia placeat.
-            file_size:
-                type: integer
-                description: File size in bytes (for file-type attachments)
-                example: 6840621987331260769
-                format: int64
-            file_upload_status:
-                type: string
-                description: Upload status
-                example: completed
-                enum:
-                    - ongoing
-                    - completed
-                    - failed
-            file_uploaded:
-                type: boolean
-                description: Whether the file has been uploaded to S3
-                example: false
-            file_uploaded_at:
-                type: string
-                description: ISO 8601 timestamp when file was uploaded
-                example: "2013-03-23T23:09:25Z"
-                format: date-time
-            file_uploaded_by:
-                $ref: '#/definitions/ITXUser'
-            file_url:
-                type: string
-                description: S3 key path (for file-type attachments)
-                example: Atque autem fugit aut.
-            link:
-                type: string
-                description: External link URL (for link-type attachments)
-                example: Qui esse occaecati.
-            meeting_id:
-                type: string
-                description: Meeting ID
-                example: At odio sequi aut et.
-            name:
-                type: string
-                description: Attachment name or file name
-                example: Laboriosam omnis veritatis.
-            occurrence_id:
-                type: string
-                description: Occurrence this attachment is scoped to (the occurrence start time as a unix timestamp). Omitted when the attachment applies to all occurrences of the meeting
-                example: "1788000000"
-            source:
-                type: string
-                description: Attachment source origin
-                example: api
-                enum:
-                    - api
-                    - description
-            type:
-                type: string
-                description: Attachment type
-                example: file
-                enum:
-                    - file
-                    - link
-            uid:
-                type: string
-                description: Attachment ID
-                example: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-                format: uuid
-            updated_at:
-                type: string
-                description: ISO 8601 timestamp
-                example: "1980-03-11T02:33:04Z"
-                format: date-time
-            updated_by:
-                $ref: '#/definitions/ITXUser'
-        example:
-            category: Presentation
-            created_at: "1986-07-02T16:09:51Z"
-            created_by:
-                email: john.doe@example.com
-                name: John Doe
-                profile_picture: https://example.com/avatar.jpg
-                username: jdoe
-            description: Repellendus sequi ratione dicta voluptates est et.
-            file_content_type: Aliquam fugit beatae illo iusto aut provident.
-            file_name: Fugiat ea quia placeat.
-            file_size: 6840621987331260769
-            file_upload_status: completed
-            file_uploaded: false
-            file_uploaded_at: "2013-03-23T23:09:25Z"
-            file_uploaded_by:
-                email: john.doe@example.com
-                name: John Doe
-                profile_picture: https://example.com/avatar.jpg
-                username: jdoe
-            file_url: Atque autem fugit aut.
-            link: Qui esse occaecati.
-            meeting_id: At odio sequi aut et.
-            name: Laboriosam omnis veritatis.
-            occurrence_id: "1788000000"
-            source: api
-            type: file
-            uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-            updated_at: "1980-03-11T02:33:04Z"
-            updated_by:
-                email: john.doe@example.com
-                name: John Doe
-                profile_picture: https://example.com/avatar.jpg
-                username: jdoe
-        required:
-            - uid
-            - meeting_id
-            - type
-            - category
-            - name
     ITXMeetingAttachmentPresignResponse:
         title: ITXMeetingAttachmentPresignResponse
         type: object
@@ -4108,6 +3966,148 @@ definitions:
             - uid
             - meeting_id
             - file_url
+    ITXMeetingAttachmentRecord:
+        title: ITXMeetingAttachmentRecord
+        type: object
+        properties:
+            category:
+                type: string
+                description: Attachment category
+                example: Presentation
+                enum:
+                    - Meeting Minutes
+                    - Notes
+                    - Presentation
+                    - Other
+            created_at:
+                type: string
+                description: ISO 8601 timestamp
+                example: "1975-11-20T10:07:11Z"
+                format: date-time
+            created_by:
+                $ref: '#/definitions/ITXUser'
+            description:
+                type: string
+                description: Optional description of the attachment
+                example: Corrupti quisquam quia quia delectus.
+            file_content_type:
+                type: string
+                description: MIME type of the file
+                example: Consectetur sit necessitatibus.
+            file_name:
+                type: string
+                description: File name (for file-type attachments)
+                example: Sed optio quia.
+            file_size:
+                type: integer
+                description: File size in bytes (for file-type attachments)
+                example: 7337556739523615692
+                format: int64
+            file_upload_status:
+                type: string
+                description: Upload status
+                example: completed
+                enum:
+                    - ongoing
+                    - completed
+                    - failed
+            file_uploaded:
+                type: boolean
+                description: Whether the file has been uploaded to S3
+                example: true
+            file_uploaded_at:
+                type: string
+                description: ISO 8601 timestamp when file was uploaded
+                example: "2014-10-28T22:26:36Z"
+                format: date-time
+            file_uploaded_by:
+                $ref: '#/definitions/ITXUser'
+            file_url:
+                type: string
+                description: S3 key path (for file-type attachments)
+                example: Consectetur quo alias laboriosam saepe.
+            link:
+                type: string
+                description: External link URL (for link-type attachments)
+                example: Tempore non nemo et.
+            meeting_id:
+                type: string
+                description: Meeting ID
+                example: Aperiam aperiam excepturi expedita aut ab eius.
+            name:
+                type: string
+                description: Attachment name or file name
+                example: Ab veniam aut.
+            occurrence_id:
+                type: string
+                description: Occurrence this attachment is scoped to (the occurrence start time as a unix timestamp). Omitted when the attachment applies to all occurrences of the meeting
+                example: "1788000000"
+            source:
+                type: string
+                description: Attachment source origin
+                example: api
+                enum:
+                    - api
+                    - description
+            type:
+                type: string
+                description: Attachment type
+                example: file
+                enum:
+                    - file
+                    - link
+            uid:
+                type: string
+                description: Attachment ID
+                example: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+                format: uuid
+            updated_at:
+                type: string
+                description: ISO 8601 timestamp
+                example: "2012-04-06T00:40:14Z"
+                format: date-time
+            updated_by:
+                $ref: '#/definitions/ITXUser'
+        example:
+            category: Presentation
+            created_at: "1975-11-20T10:07:11Z"
+            created_by:
+                email: john.doe@example.com
+                name: John Doe
+                profile_picture: https://example.com/avatar.jpg
+                username: jdoe
+            description: Corrupti quisquam quia quia delectus.
+            file_content_type: Consectetur sit necessitatibus.
+            file_name: Sed optio quia.
+            file_size: 7337556739523615692
+            file_upload_status: completed
+            file_uploaded: true
+            file_uploaded_at: "2014-10-28T22:26:36Z"
+            file_uploaded_by:
+                email: john.doe@example.com
+                name: John Doe
+                profile_picture: https://example.com/avatar.jpg
+                username: jdoe
+            file_url: Consectetur quo alias laboriosam saepe.
+            link: Tempore non nemo et.
+            meeting_id: Aperiam aperiam excepturi expedita aut ab eius.
+            name: Ab veniam aut.
+            occurrence_id: "1788000000"
+            source: api
+            type: file
+            uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+            updated_at: "2012-04-06T00:40:14Z"
+            updated_by:
+                email: john.doe@example.com
+                name: John Doe
+                profile_picture: https://example.com/avatar.jpg
+                username: jdoe
+        required:
+            - uid
+            - meeting_id
+            - type
+            - category
+            - name
     ITXMeetingCountResponse:
         title: ITXMeetingCountResponse
         type: object

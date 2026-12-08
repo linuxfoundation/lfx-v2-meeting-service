@@ -1622,7 +1622,7 @@ var _ = Service("Meeting Service", func() {
 			Required("meeting_id")
 		})
 
-		Result(ArrayOf(ITXMeetingAttachmentListItem))
+		Result(ArrayOf(ITXMeetingAttachmentRecord))
 
 		Error("BadRequest", BadRequestError, "Bad request")
 		Error("Unauthorized", UnauthorizedError, "Unauthorized")

@@ -5233,7 +5233,7 @@ func EncodeDeleteItxPastMeetingParticipantError(encoder func(context.Context, ht
 // returned by the Meeting Service get-itx-meeting-attachments endpoint.
 func EncodeGetItxMeetingAttachmentsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
 	return func(ctx context.Context, w http.ResponseWriter, v any) error {
-		res, _ := v.([]*meetingservice.ITXMeetingAttachmentListItem)
+		res, _ := v.([]*meetingservice.ITXMeetingAttachmentRecord)
 		enc := encoder(ctx, w)
 		body := NewGetItxMeetingAttachmentsResponseBody(res)
 		w.WriteHeader(http.StatusOK)
@@ -7571,11 +7571,11 @@ func marshalMeetingserviceParticipantSessionToParticipantSessionResponseBody(v *
 	return res
 }
 
-// marshalMeetingserviceITXMeetingAttachmentListItemToITXMeetingAttachmentListItemResponse
-// builds a value of type *ITXMeetingAttachmentListItemResponse from a value of
-// type *meetingservice.ITXMeetingAttachmentListItem.
-func marshalMeetingserviceITXMeetingAttachmentListItemToITXMeetingAttachmentListItemResponse(v *meetingservice.ITXMeetingAttachmentListItem) *ITXMeetingAttachmentListItemResponse {
-	res := &ITXMeetingAttachmentListItemResponse{
+// marshalMeetingserviceITXMeetingAttachmentRecordToITXMeetingAttachmentRecordResponse
+// builds a value of type *ITXMeetingAttachmentRecordResponse from a value of
+// type *meetingservice.ITXMeetingAttachmentRecord.
+func marshalMeetingserviceITXMeetingAttachmentRecordToITXMeetingAttachmentRecordResponse(v *meetingservice.ITXMeetingAttachmentRecord) *ITXMeetingAttachmentRecordResponse {
+	res := &ITXMeetingAttachmentRecordResponse{
 		UID:              v.UID,
 		MeetingID:        v.MeetingID,
 		OccurrenceID:     v.OccurrenceID,

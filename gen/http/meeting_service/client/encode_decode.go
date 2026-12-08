@@ -6349,7 +6349,7 @@ func DecodeGetItxMeetingAttachmentsResponse(decoder func(*http.Response) goahttp
 		switch resp.StatusCode {
 		case http.StatusOK:
 			var (
-				body []*ITXMeetingAttachmentListItemResponse
+				body []*ITXMeetingAttachmentRecordResponse
 				err  error
 			)
 			err = decoder(resp).Decode(&body)
@@ -6358,7 +6358,7 @@ func DecodeGetItxMeetingAttachmentsResponse(decoder func(*http.Response) goahttp
 			}
 			for _, e := range body {
 				if e != nil {
-					if err2 := validateITXMeetingAttachmentListItemResponse(e, "body[*]"); err2 != nil {
+					if err2 := validateITXMeetingAttachmentRecordResponse(e, "body[*]"); err2 != nil {
 						err = goa.MergeErrors(err, err2)
 					}
 				}
@@ -6366,7 +6366,7 @@ func DecodeGetItxMeetingAttachmentsResponse(decoder func(*http.Response) goahttp
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-meeting-attachments", err)
 			}
-			res := NewGetItxMeetingAttachmentsITXMeetingAttachmentListItemOK(body)
+			res := NewGetItxMeetingAttachmentsITXMeetingAttachmentRecordOK(body)
 			return res, nil
 		case http.StatusBadRequest:
 			var (
@@ -9086,11 +9086,11 @@ func unmarshalParticipantSessionResponseBodyToMeetingserviceParticipantSession(v
 	return res
 }
 
-// unmarshalITXMeetingAttachmentListItemResponseToMeetingserviceITXMeetingAttachmentListItem
-// builds a value of type *meetingservice.ITXMeetingAttachmentListItem from a
-// value of type *ITXMeetingAttachmentListItemResponse.
-func unmarshalITXMeetingAttachmentListItemResponseToMeetingserviceITXMeetingAttachmentListItem(v *ITXMeetingAttachmentListItemResponse) *meetingservice.ITXMeetingAttachmentListItem {
-	res := &meetingservice.ITXMeetingAttachmentListItem{
+// unmarshalITXMeetingAttachmentRecordResponseToMeetingserviceITXMeetingAttachmentRecord
+// builds a value of type *meetingservice.ITXMeetingAttachmentRecord from a
+// value of type *ITXMeetingAttachmentRecordResponse.
+func unmarshalITXMeetingAttachmentRecordResponseToMeetingserviceITXMeetingAttachmentRecord(v *ITXMeetingAttachmentRecordResponse) *meetingservice.ITXMeetingAttachmentRecord {
+	res := &meetingservice.ITXMeetingAttachmentRecord{
 		UID:              *v.UID,
 		MeetingID:        *v.MeetingID,
 		OccurrenceID:     v.OccurrenceID,

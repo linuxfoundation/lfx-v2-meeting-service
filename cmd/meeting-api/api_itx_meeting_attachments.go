@@ -14,7 +14,7 @@ import (
 
 // GetItxMeetingAttachments lists the attachments of a meeting via ITX proxy, optionally only those
 // that apply to one occurrence
-func (s *MeetingsAPI) GetItxMeetingAttachments(ctx context.Context, p *meetingservice.GetItxMeetingAttachmentsPayload) ([]*meetingservice.ITXMeetingAttachmentListItem, error) {
+func (s *MeetingsAPI) GetItxMeetingAttachments(ctx context.Context, p *meetingservice.GetItxMeetingAttachmentsPayload) ([]*meetingservice.ITXMeetingAttachmentRecord, error) {
 	resp, err := s.itxMeetingAttachmentService.ListMeetingAttachments(ctx, p.MeetingID, utils.StringValue(p.OccurrenceID))
 	if err != nil {
 		return nil, handleError(ctx, err)
