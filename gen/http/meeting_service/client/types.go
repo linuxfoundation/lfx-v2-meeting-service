@@ -1120,52 +1120,7 @@ type CreateItxMeetingAttachmentResponseBody struct {
 
 // GetItxMeetingAttachmentResponseBody is the type of the "Meeting Service"
 // service "get-itx-meeting-attachment" endpoint HTTP response body.
-type GetItxMeetingAttachmentResponseBody struct {
-	// Attachment ID
-	UID *string `form:"uid,omitempty" json:"uid,omitempty" xml:"uid,omitempty"`
-	// Meeting ID
-	MeetingID *string `form:"meeting_id,omitempty" json:"meeting_id,omitempty" xml:"meeting_id,omitempty"`
-	// Occurrence this attachment is scoped to (the occurrence start time as a unix
-	// timestamp). Omitted when the attachment applies to all occurrences of the
-	// meeting
-	OccurrenceID *string `form:"occurrence_id,omitempty" json:"occurrence_id,omitempty" xml:"occurrence_id,omitempty"`
-	// Attachment type
-	Type *string `form:"type,omitempty" json:"type,omitempty" xml:"type,omitempty"`
-	// Attachment source origin
-	Source *string `form:"source,omitempty" json:"source,omitempty" xml:"source,omitempty"`
-	// Attachment category
-	Category *string `form:"category,omitempty" json:"category,omitempty" xml:"category,omitempty"`
-	// External link URL (for link-type attachments)
-	Link *string `form:"link,omitempty" json:"link,omitempty" xml:"link,omitempty"`
-	// Attachment name or file name
-	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
-	// Optional description of the attachment
-	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// File name (for file-type attachments)
-	FileName *string `form:"file_name,omitempty" json:"file_name,omitempty" xml:"file_name,omitempty"`
-	// File size in bytes (for file-type attachments)
-	FileSize *int64 `form:"file_size,omitempty" json:"file_size,omitempty" xml:"file_size,omitempty"`
-	// S3 key path (for file-type attachments)
-	FileURL *string `form:"file_url,omitempty" json:"file_url,omitempty" xml:"file_url,omitempty"`
-	// Whether the file has been uploaded to S3
-	FileUploaded *bool `form:"file_uploaded,omitempty" json:"file_uploaded,omitempty" xml:"file_uploaded,omitempty"`
-	// Upload status
-	FileUploadStatus *string `form:"file_upload_status,omitempty" json:"file_upload_status,omitempty" xml:"file_upload_status,omitempty"`
-	// MIME type of the file
-	FileContentType *string `form:"file_content_type,omitempty" json:"file_content_type,omitempty" xml:"file_content_type,omitempty"`
-	// ISO 8601 timestamp
-	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// User who created the attachment
-	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
-	// ISO 8601 timestamp
-	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
-	// User who last updated the attachment
-	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
-	// User who uploaded the file
-	FileUploadedBy *ITXUser `form:"file_uploaded_by,omitempty" json:"file_uploaded_by,omitempty" xml:"file_uploaded_by,omitempty"`
-	// ISO 8601 timestamp when file was uploaded
-	FileUploadedAt *string `form:"file_uploaded_at,omitempty" json:"file_uploaded_at,omitempty" xml:"file_uploaded_at,omitempty"`
-}
+type GetItxMeetingAttachmentResponseBody ITXMeetingAttachmentResponseBody
 
 // CreateItxMeetingAttachmentPresignResponseBody is the type of the "Meeting
 // Service" service "create-itx-meeting-attachment-presign" endpoint HTTP
@@ -1264,50 +1219,7 @@ type CreateItxPastMeetingAttachmentResponseBody struct {
 
 // GetItxPastMeetingAttachmentResponseBody is the type of the "Meeting Service"
 // service "get-itx-past-meeting-attachment" endpoint HTTP response body.
-type GetItxPastMeetingAttachmentResponseBody struct {
-	// Attachment ID
-	UID *string `form:"uid,omitempty" json:"uid,omitempty" xml:"uid,omitempty"`
-	// Past meeting and occurrence ID
-	MeetingAndOccurrenceID *string `form:"meeting_and_occurrence_id,omitempty" json:"meeting_and_occurrence_id,omitempty" xml:"meeting_and_occurrence_id,omitempty"`
-	// Meeting ID
-	MeetingID *string `form:"meeting_id,omitempty" json:"meeting_id,omitempty" xml:"meeting_id,omitempty"`
-	// Attachment type
-	Type *string `form:"type,omitempty" json:"type,omitempty" xml:"type,omitempty"`
-	// Attachment source origin
-	Source *string `form:"source,omitempty" json:"source,omitempty" xml:"source,omitempty"`
-	// Attachment category
-	Category *string `form:"category,omitempty" json:"category,omitempty" xml:"category,omitempty"`
-	// External link URL (for link-type attachments)
-	Link *string `form:"link,omitempty" json:"link,omitempty" xml:"link,omitempty"`
-	// Attachment name or file name
-	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
-	// Optional description of the attachment
-	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
-	// File name (for file-type attachments)
-	FileName *string `form:"file_name,omitempty" json:"file_name,omitempty" xml:"file_name,omitempty"`
-	// File size in bytes (for file-type attachments)
-	FileSize *int64 `form:"file_size,omitempty" json:"file_size,omitempty" xml:"file_size,omitempty"`
-	// S3 key path (for file-type attachments)
-	FileURL *string `form:"file_url,omitempty" json:"file_url,omitempty" xml:"file_url,omitempty"`
-	// Whether the file has been uploaded to S3
-	FileUploaded *bool `form:"file_uploaded,omitempty" json:"file_uploaded,omitempty" xml:"file_uploaded,omitempty"`
-	// Upload status
-	FileUploadStatus *string `form:"file_upload_status,omitempty" json:"file_upload_status,omitempty" xml:"file_upload_status,omitempty"`
-	// MIME type of the file
-	FileContentType *string `form:"file_content_type,omitempty" json:"file_content_type,omitempty" xml:"file_content_type,omitempty"`
-	// ISO 8601 timestamp
-	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
-	// User who created the attachment
-	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
-	// ISO 8601 timestamp
-	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
-	// User who last updated the attachment
-	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
-	// User who uploaded the file
-	FileUploadedBy *ITXUser `form:"file_uploaded_by,omitempty" json:"file_uploaded_by,omitempty" xml:"file_uploaded_by,omitempty"`
-	// ISO 8601 timestamp when file was uploaded
-	FileUploadedAt *string `form:"file_uploaded_at,omitempty" json:"file_uploaded_at,omitempty" xml:"file_uploaded_at,omitempty"`
-}
+type GetItxPastMeetingAttachmentResponseBody ITXPastMeetingAttachmentResponseBody
 
 // CreateItxPastMeetingAttachmentPresignResponseBody is the type of the
 // "Meeting Service" service "create-itx-past-meeting-attachment-presign"
@@ -3725,6 +3637,16 @@ type UpdateItxMeetingAttachmentNotFoundResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 }
 
+// UpdateItxMeetingAttachmentPreconditionFailedResponseBody is the type of the
+// "Meeting Service" service "update-itx-meeting-attachment" endpoint HTTP
+// response body for the "PreconditionFailed" error.
+type UpdateItxMeetingAttachmentPreconditionFailedResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
 // UpdateItxMeetingAttachmentServiceUnavailableResponseBody is the type of the
 // "Meeting Service" service "update-itx-meeting-attachment" endpoint HTTP
 // response body for the "ServiceUnavailable" error.
@@ -4079,6 +4001,16 @@ type UpdateItxPastMeetingAttachmentInternalServerErrorResponseBody struct {
 // "Meeting Service" service "update-itx-past-meeting-attachment" endpoint HTTP
 // response body for the "NotFound" error.
 type UpdateItxPastMeetingAttachmentNotFoundResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// UpdateItxPastMeetingAttachmentPreconditionFailedResponseBody is the type of
+// the "Meeting Service" service "update-itx-past-meeting-attachment" endpoint
+// HTTP response body for the "PreconditionFailed" error.
+type UpdateItxPastMeetingAttachmentPreconditionFailedResponseBody struct {
 	// HTTP status code
 	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
 	// Error message
@@ -4720,8 +4652,9 @@ type ITXPastMeetingParticipantResponseBody struct {
 	ModifiedBy *ITXUser `form:"modified_by,omitempty" json:"modified_by,omitempty" xml:"modified_by,omitempty"`
 }
 
-// ITXMeetingAttachmentResponse is used to define fields on response body types.
-type ITXMeetingAttachmentResponse struct {
+// ITXMeetingAttachmentRecordResponse is used to define fields on response body
+// types.
+type ITXMeetingAttachmentRecordResponse struct {
 	// Attachment ID
 	UID *string `form:"uid,omitempty" json:"uid,omitempty" xml:"uid,omitempty"`
 	// Meeting ID
@@ -4730,6 +4663,102 @@ type ITXMeetingAttachmentResponse struct {
 	// timestamp). Omitted when the attachment applies to all occurrences of the
 	// meeting
 	OccurrenceID *string `form:"occurrence_id,omitempty" json:"occurrence_id,omitempty" xml:"occurrence_id,omitempty"`
+	// Attachment type
+	Type *string `form:"type,omitempty" json:"type,omitempty" xml:"type,omitempty"`
+	// Attachment source origin
+	Source *string `form:"source,omitempty" json:"source,omitempty" xml:"source,omitempty"`
+	// Attachment category
+	Category *string `form:"category,omitempty" json:"category,omitempty" xml:"category,omitempty"`
+	// External link URL (for link-type attachments)
+	Link *string `form:"link,omitempty" json:"link,omitempty" xml:"link,omitempty"`
+	// Attachment name or file name
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// Optional description of the attachment
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// File name (for file-type attachments)
+	FileName *string `form:"file_name,omitempty" json:"file_name,omitempty" xml:"file_name,omitempty"`
+	// File size in bytes (for file-type attachments)
+	FileSize *int64 `form:"file_size,omitempty" json:"file_size,omitempty" xml:"file_size,omitempty"`
+	// S3 key path (for file-type attachments)
+	FileURL *string `form:"file_url,omitempty" json:"file_url,omitempty" xml:"file_url,omitempty"`
+	// Whether the file has been uploaded to S3
+	FileUploaded *bool `form:"file_uploaded,omitempty" json:"file_uploaded,omitempty" xml:"file_uploaded,omitempty"`
+	// Upload status
+	FileUploadStatus *string `form:"file_upload_status,omitempty" json:"file_upload_status,omitempty" xml:"file_upload_status,omitempty"`
+	// MIME type of the file
+	FileContentType *string `form:"file_content_type,omitempty" json:"file_content_type,omitempty" xml:"file_content_type,omitempty"`
+	// ISO 8601 timestamp
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// User who created the attachment
+	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
+	// ISO 8601 timestamp
+	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// User who last updated the attachment
+	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
+	// User who uploaded the file
+	FileUploadedBy *ITXUser `form:"file_uploaded_by,omitempty" json:"file_uploaded_by,omitempty" xml:"file_uploaded_by,omitempty"`
+	// ISO 8601 timestamp when file was uploaded
+	FileUploadedAt *string `form:"file_uploaded_at,omitempty" json:"file_uploaded_at,omitempty" xml:"file_uploaded_at,omitempty"`
+}
+
+// ITXMeetingAttachmentResponseBody is used to define fields on response body
+// types.
+type ITXMeetingAttachmentResponseBody struct {
+	// Attachment ID
+	UID *string `form:"uid,omitempty" json:"uid,omitempty" xml:"uid,omitempty"`
+	// Meeting ID
+	MeetingID *string `form:"meeting_id,omitempty" json:"meeting_id,omitempty" xml:"meeting_id,omitempty"`
+	// Occurrence this attachment is scoped to (the occurrence start time as a unix
+	// timestamp). Omitted when the attachment applies to all occurrences of the
+	// meeting
+	OccurrenceID *string `form:"occurrence_id,omitempty" json:"occurrence_id,omitempty" xml:"occurrence_id,omitempty"`
+	// Attachment type
+	Type *string `form:"type,omitempty" json:"type,omitempty" xml:"type,omitempty"`
+	// Attachment source origin
+	Source *string `form:"source,omitempty" json:"source,omitempty" xml:"source,omitempty"`
+	// Attachment category
+	Category *string `form:"category,omitempty" json:"category,omitempty" xml:"category,omitempty"`
+	// External link URL (for link-type attachments)
+	Link *string `form:"link,omitempty" json:"link,omitempty" xml:"link,omitempty"`
+	// Attachment name or file name
+	Name *string `form:"name,omitempty" json:"name,omitempty" xml:"name,omitempty"`
+	// Optional description of the attachment
+	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
+	// File name (for file-type attachments)
+	FileName *string `form:"file_name,omitempty" json:"file_name,omitempty" xml:"file_name,omitempty"`
+	// File size in bytes (for file-type attachments)
+	FileSize *int64 `form:"file_size,omitempty" json:"file_size,omitempty" xml:"file_size,omitempty"`
+	// S3 key path (for file-type attachments)
+	FileURL *string `form:"file_url,omitempty" json:"file_url,omitempty" xml:"file_url,omitempty"`
+	// Whether the file has been uploaded to S3
+	FileUploaded *bool `form:"file_uploaded,omitempty" json:"file_uploaded,omitempty" xml:"file_uploaded,omitempty"`
+	// Upload status
+	FileUploadStatus *string `form:"file_upload_status,omitempty" json:"file_upload_status,omitempty" xml:"file_upload_status,omitempty"`
+	// MIME type of the file
+	FileContentType *string `form:"file_content_type,omitempty" json:"file_content_type,omitempty" xml:"file_content_type,omitempty"`
+	// ISO 8601 timestamp
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// User who created the attachment
+	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
+	// ISO 8601 timestamp
+	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// User who last updated the attachment
+	UpdatedBy *ITXUser `form:"updated_by,omitempty" json:"updated_by,omitempty" xml:"updated_by,omitempty"`
+	// User who uploaded the file
+	FileUploadedBy *ITXUser `form:"file_uploaded_by,omitempty" json:"file_uploaded_by,omitempty" xml:"file_uploaded_by,omitempty"`
+	// ISO 8601 timestamp when file was uploaded
+	FileUploadedAt *string `form:"file_uploaded_at,omitempty" json:"file_uploaded_at,omitempty" xml:"file_uploaded_at,omitempty"`
+}
+
+// ITXPastMeetingAttachmentResponseBody is used to define fields on response
+// body types.
+type ITXPastMeetingAttachmentResponseBody struct {
+	// Attachment ID
+	UID *string `form:"uid,omitempty" json:"uid,omitempty" xml:"uid,omitempty"`
+	// Past meeting and occurrence ID
+	MeetingAndOccurrenceID *string `form:"meeting_and_occurrence_id,omitempty" json:"meeting_and_occurrence_id,omitempty" xml:"meeting_and_occurrence_id,omitempty"`
+	// Meeting ID
+	MeetingID *string `form:"meeting_id,omitempty" json:"meeting_id,omitempty" xml:"meeting_id,omitempty"`
 	// Attachment type
 	Type *string `form:"type,omitempty" json:"type,omitempty" xml:"type,omitempty"`
 	// Attachment source origin
@@ -8271,17 +8300,17 @@ func NewDeleteItxPastMeetingParticipantUnauthorized(body *DeleteItxPastMeetingPa
 	return v
 }
 
-// NewGetItxMeetingAttachmentsITXMeetingAttachmentOK builds a "Meeting Service"
-// service "get-itx-meeting-attachments" endpoint result from a HTTP "OK"
-// response.
-func NewGetItxMeetingAttachmentsITXMeetingAttachmentOK(body []*ITXMeetingAttachmentResponse) []*meetingservice.ITXMeetingAttachment {
-	v := make([]*meetingservice.ITXMeetingAttachment, len(body))
+// NewGetItxMeetingAttachmentsITXMeetingAttachmentRecordOK builds a "Meeting
+// Service" service "get-itx-meeting-attachments" endpoint result from a HTTP
+// "OK" response.
+func NewGetItxMeetingAttachmentsITXMeetingAttachmentRecordOK(body []*ITXMeetingAttachmentRecordResponse) []*meetingservice.ITXMeetingAttachmentRecord {
+	v := make([]*meetingservice.ITXMeetingAttachmentRecord, len(body))
 	for i, val := range body {
 		if val == nil {
 			v[i] = nil
 			continue
 		}
-		v[i] = unmarshalITXMeetingAttachmentResponseToMeetingserviceITXMeetingAttachment(val)
+		v[i] = unmarshalITXMeetingAttachmentRecordResponseToMeetingserviceITXMeetingAttachmentRecord(val)
 	}
 
 	return v
@@ -8456,10 +8485,9 @@ func NewCreateItxMeetingAttachmentUnauthorized(body *CreateItxMeetingAttachmentU
 	return v
 }
 
-// NewGetItxMeetingAttachmentITXMeetingAttachmentOK builds a "Meeting Service"
-// service "get-itx-meeting-attachment" endpoint result from a HTTP "OK"
-// response.
-func NewGetItxMeetingAttachmentITXMeetingAttachmentOK(body *GetItxMeetingAttachmentResponseBody) *meetingservice.ITXMeetingAttachment {
+// NewGetItxMeetingAttachmentResultOK builds a "Meeting Service" service
+// "get-itx-meeting-attachment" endpoint result from a HTTP "OK" response.
+func NewGetItxMeetingAttachmentResultOK(body *GetItxMeetingAttachmentResponseBody, etag *string) *meetingservice.GetItxMeetingAttachmentResult {
 	v := &meetingservice.ITXMeetingAttachment{
 		UID:              *body.UID,
 		MeetingID:        *body.MeetingID,
@@ -8489,8 +8517,12 @@ func NewGetItxMeetingAttachmentITXMeetingAttachmentOK(body *GetItxMeetingAttachm
 	if body.FileUploadedBy != nil {
 		v.FileUploadedBy = unmarshalITXUserToMeetingserviceITXUser(body.FileUploadedBy)
 	}
+	res := &meetingservice.GetItxMeetingAttachmentResult{
+		Attachment: v,
+	}
+	res.Etag = etag
 
-	return v
+	return res
 }
 
 // NewGetItxMeetingAttachmentBadRequest builds a Meeting Service service
@@ -8596,6 +8628,17 @@ func NewUpdateItxMeetingAttachmentInternalServerError(body *UpdateItxMeetingAtta
 // update-itx-meeting-attachment endpoint NotFound error.
 func NewUpdateItxMeetingAttachmentNotFound(body *UpdateItxMeetingAttachmentNotFoundResponseBody) *meetingservice.NotFoundError {
 	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewUpdateItxMeetingAttachmentPreconditionFailed builds a Meeting Service
+// service update-itx-meeting-attachment endpoint PreconditionFailed error.
+func NewUpdateItxMeetingAttachmentPreconditionFailed(body *UpdateItxMeetingAttachmentPreconditionFailedResponseBody) *meetingservice.PreconditionFailedError {
+	v := &meetingservice.PreconditionFailedError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
@@ -8972,10 +9015,9 @@ func NewCreateItxPastMeetingAttachmentUnauthorized(body *CreateItxPastMeetingAtt
 	return v
 }
 
-// NewGetItxPastMeetingAttachmentITXPastMeetingAttachmentOK builds a "Meeting
-// Service" service "get-itx-past-meeting-attachment" endpoint result from a
-// HTTP "OK" response.
-func NewGetItxPastMeetingAttachmentITXPastMeetingAttachmentOK(body *GetItxPastMeetingAttachmentResponseBody) *meetingservice.ITXPastMeetingAttachment {
+// NewGetItxPastMeetingAttachmentResultOK builds a "Meeting Service" service
+// "get-itx-past-meeting-attachment" endpoint result from a HTTP "OK" response.
+func NewGetItxPastMeetingAttachmentResultOK(body *GetItxPastMeetingAttachmentResponseBody, etag *string) *meetingservice.GetItxPastMeetingAttachmentResult {
 	v := &meetingservice.ITXPastMeetingAttachment{
 		UID:                    *body.UID,
 		MeetingAndOccurrenceID: *body.MeetingAndOccurrenceID,
@@ -9005,8 +9047,12 @@ func NewGetItxPastMeetingAttachmentITXPastMeetingAttachmentOK(body *GetItxPastMe
 	if body.FileUploadedBy != nil {
 		v.FileUploadedBy = unmarshalITXUserToMeetingserviceITXUser(body.FileUploadedBy)
 	}
+	res := &meetingservice.GetItxPastMeetingAttachmentResult{
+		Attachment: v,
+	}
+	res.Etag = etag
 
-	return v
+	return res
 }
 
 // NewGetItxPastMeetingAttachmentBadRequest builds a Meeting Service service
@@ -9113,6 +9159,17 @@ func NewUpdateItxPastMeetingAttachmentInternalServerError(body *UpdateItxPastMee
 // update-itx-past-meeting-attachment endpoint NotFound error.
 func NewUpdateItxPastMeetingAttachmentNotFound(body *UpdateItxPastMeetingAttachmentNotFoundResponseBody) *meetingservice.NotFoundError {
 	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewUpdateItxPastMeetingAttachmentPreconditionFailed builds a Meeting Service
+// service update-itx-past-meeting-attachment endpoint PreconditionFailed error.
+func NewUpdateItxPastMeetingAttachmentPreconditionFailed(body *UpdateItxPastMeetingAttachmentPreconditionFailedResponseBody) *meetingservice.PreconditionFailedError {
+	v := &meetingservice.PreconditionFailedError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
@@ -13289,6 +13346,19 @@ func ValidateUpdateItxMeetingAttachmentNotFoundResponseBody(body *UpdateItxMeeti
 	return
 }
 
+// ValidateUpdateItxMeetingAttachmentPreconditionFailedResponseBody runs the
+// validations defined on
+// UpdateItxMeetingAttachmentPreconditionFailedResponseBody
+func ValidateUpdateItxMeetingAttachmentPreconditionFailedResponseBody(body *UpdateItxMeetingAttachmentPreconditionFailedResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
 // ValidateUpdateItxMeetingAttachmentServiceUnavailableResponseBody runs the
 // validations defined on
 // UpdateItxMeetingAttachmentServiceUnavailableResponseBody
@@ -13727,6 +13797,19 @@ func ValidateUpdateItxPastMeetingAttachmentInternalServerErrorResponseBody(body 
 // ValidateUpdateItxPastMeetingAttachmentNotFoundResponseBody runs the
 // validations defined on UpdateItxPastMeetingAttachmentNotFoundResponseBody
 func ValidateUpdateItxPastMeetingAttachmentNotFoundResponseBody(body *UpdateItxPastMeetingAttachmentNotFoundResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateUpdateItxPastMeetingAttachmentPreconditionFailedResponseBody runs
+// the validations defined on
+// UpdateItxPastMeetingAttachmentPreconditionFailedResponseBody
+func ValidateUpdateItxPastMeetingAttachmentPreconditionFailedResponseBody(body *UpdateItxPastMeetingAttachmentPreconditionFailedResponseBody) (err error) {
 	if body.Code == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
 	}
@@ -14760,9 +14843,9 @@ func validateITXPastMeetingParticipantResponseBody(body *ITXPastMeetingParticipa
 	return
 }
 
-// ValidateITXMeetingAttachmentResponse runs the validations defined on
-// ITXMeetingAttachment
-func ValidateITXMeetingAttachmentResponse(body *ITXMeetingAttachmentResponse) (err error) {
+// ValidateITXMeetingAttachmentRecordResponse runs the validations defined on
+// ITXMeetingAttachmentRecord
+func ValidateITXMeetingAttachmentRecordResponse(body *ITXMeetingAttachmentRecordResponse) (err error) {
 	if body.UID == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("uid", "body"))
 	}
@@ -14828,9 +14911,9 @@ func ValidateITXMeetingAttachmentResponse(body *ITXMeetingAttachmentResponse) (e
 	return
 }
 
-// validateITXMeetingAttachmentResponse checks ITXMeetingAttachment and reports
-// errors using the path supplied by its caller
-func validateITXMeetingAttachmentResponse(body *ITXMeetingAttachmentResponse, path string) (err error) {
+// validateITXMeetingAttachmentRecordResponse checks ITXMeetingAttachmentRecord
+// and reports errors using the path supplied by its caller
+func validateITXMeetingAttachmentRecordResponse(body *ITXMeetingAttachmentRecordResponse, path string) (err error) {
 	if body.UID == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("uid", path))
 	}
@@ -14857,6 +14940,284 @@ func validateITXMeetingAttachmentResponse(body *ITXMeetingAttachmentResponse, pa
 	if body.Source != nil {
 		if !(*body.Source == "api" || *body.Source == "description") {
 			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".source", *body.Source, []any{"api", "description"}))
+		}
+	}
+	if body.Category != nil {
+		if !(*body.Category == "Meeting Minutes" || *body.Category == "Notes" || *body.Category == "Presentation" || *body.Category == "Other") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".category", *body.Category, []any{"Meeting Minutes", "Notes", "Presentation", "Other"}))
+		}
+	}
+	if body.FileUploadStatus != nil {
+		if !(*body.FileUploadStatus == "ongoing" || *body.FileUploadStatus == "completed" || *body.FileUploadStatus == "failed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".file_upload_status", *body.FileUploadStatus, []any{"ongoing", "completed", "failed"}))
+		}
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.CreatedBy != nil {
+		if err2 := validateITXUser(body.CreatedBy, path+".created_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	if body.UpdatedBy != nil {
+		if err2 := validateITXUser(body.UpdatedBy, path+".updated_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.FileUploadedBy != nil {
+		if err2 := validateITXUser(body.FileUploadedBy, path+".file_uploaded_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.FileUploadedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".file_uploaded_at", *body.FileUploadedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateITXMeetingAttachmentResponseBody runs the validations defined on
+// ITXMeetingAttachment
+func ValidateITXMeetingAttachmentResponseBody(body *ITXMeetingAttachmentResponseBody) (err error) {
+	if body.UID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("uid", "body"))
+	}
+	if body.MeetingID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("meeting_id", "body"))
+	}
+	if body.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if body.Category == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("category", "body"))
+	}
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.UID != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.uid", *body.UID, goa.FormatUUID))
+	}
+	if body.Type != nil {
+		if !(*body.Type == "file" || *body.Type == "link") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *body.Type, []any{"file", "link"}))
+		}
+	}
+	if body.Source != nil {
+		if !(*body.Source == "api" || *body.Source == "description") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.source", *body.Source, []any{"api", "description"}))
+		}
+	}
+	if body.Category != nil {
+		if !(*body.Category == "Meeting Minutes" || *body.Category == "Notes" || *body.Category == "Presentation" || *body.Category == "Other") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.category", *body.Category, []any{"Meeting Minutes", "Notes", "Presentation", "Other"}))
+		}
+	}
+	if body.FileUploadStatus != nil {
+		if !(*body.FileUploadStatus == "ongoing" || *body.FileUploadStatus == "completed" || *body.FileUploadStatus == "failed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.file_upload_status", *body.FileUploadStatus, []any{"ongoing", "completed", "failed"}))
+		}
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.CreatedBy != nil {
+		if err2 := validateITXUser(body.CreatedBy, "body.created_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	if body.UpdatedBy != nil {
+		if err2 := validateITXUser(body.UpdatedBy, "body.updated_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.FileUploadedBy != nil {
+		if err2 := validateITXUser(body.FileUploadedBy, "body.file_uploaded_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.FileUploadedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.file_uploaded_at", *body.FileUploadedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// validateITXMeetingAttachmentResponseBody checks ITXMeetingAttachment and
+// reports errors using the path supplied by its caller
+func validateITXMeetingAttachmentResponseBody(body *ITXMeetingAttachmentResponseBody, path string) (err error) {
+	if body.UID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("uid", path))
+	}
+	if body.MeetingID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("meeting_id", path))
+	}
+	if body.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", path))
+	}
+	if body.Category == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("category", path))
+	}
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", path))
+	}
+	if body.UID != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".uid", *body.UID, goa.FormatUUID))
+	}
+	if body.Type != nil {
+		if !(*body.Type == "file" || *body.Type == "link") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".type", *body.Type, []any{"file", "link"}))
+		}
+	}
+	if body.Source != nil {
+		if !(*body.Source == "api" || *body.Source == "description") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".source", *body.Source, []any{"api", "description"}))
+		}
+	}
+	if body.Category != nil {
+		if !(*body.Category == "Meeting Minutes" || *body.Category == "Notes" || *body.Category == "Presentation" || *body.Category == "Other") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".category", *body.Category, []any{"Meeting Minutes", "Notes", "Presentation", "Other"}))
+		}
+	}
+	if body.FileUploadStatus != nil {
+		if !(*body.FileUploadStatus == "ongoing" || *body.FileUploadStatus == "completed" || *body.FileUploadStatus == "failed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".file_upload_status", *body.FileUploadStatus, []any{"ongoing", "completed", "failed"}))
+		}
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.CreatedBy != nil {
+		if err2 := validateITXUser(body.CreatedBy, path+".created_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	if body.UpdatedBy != nil {
+		if err2 := validateITXUser(body.UpdatedBy, path+".updated_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.FileUploadedBy != nil {
+		if err2 := validateITXUser(body.FileUploadedBy, path+".file_uploaded_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.FileUploadedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".file_uploaded_at", *body.FileUploadedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateITXPastMeetingAttachmentResponseBody runs the validations defined on
+// ITXPastMeetingAttachment
+func ValidateITXPastMeetingAttachmentResponseBody(body *ITXPastMeetingAttachmentResponseBody) (err error) {
+	if body.UID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("uid", "body"))
+	}
+	if body.MeetingAndOccurrenceID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("meeting_and_occurrence_id", "body"))
+	}
+	if body.MeetingID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("meeting_id", "body"))
+	}
+	if body.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", "body"))
+	}
+	if body.Category == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("category", "body"))
+	}
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", "body"))
+	}
+	if body.UID != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.uid", *body.UID, goa.FormatUUID))
+	}
+	if body.Type != nil {
+		if !(*body.Type == "file" || *body.Type == "link") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.type", *body.Type, []any{"file", "link"}))
+		}
+	}
+	if body.Source != nil {
+		if !(*body.Source == "api" || *body.Source == "scheduled_meeting_api" || *body.Source == "scheduled_meeting_description") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.source", *body.Source, []any{"api", "scheduled_meeting_api", "scheduled_meeting_description"}))
+		}
+	}
+	if body.Category != nil {
+		if !(*body.Category == "Meeting Minutes" || *body.Category == "Notes" || *body.Category == "Presentation" || *body.Category == "Other") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.category", *body.Category, []any{"Meeting Minutes", "Notes", "Presentation", "Other"}))
+		}
+	}
+	if body.FileUploadStatus != nil {
+		if !(*body.FileUploadStatus == "ongoing" || *body.FileUploadStatus == "completed" || *body.FileUploadStatus == "failed") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError("body.file_upload_status", *body.FileUploadStatus, []any{"ongoing", "completed", "failed"}))
+		}
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.CreatedBy != nil {
+		if err2 := validateITXUser(body.CreatedBy, "body.created_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.UpdatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.updated_at", *body.UpdatedAt, goa.FormatDateTime))
+	}
+	if body.UpdatedBy != nil {
+		if err2 := validateITXUser(body.UpdatedBy, "body.updated_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.FileUploadedBy != nil {
+		if err2 := validateITXUser(body.FileUploadedBy, "body.file_uploaded_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.FileUploadedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.file_uploaded_at", *body.FileUploadedAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// validateITXPastMeetingAttachmentResponseBody checks ITXPastMeetingAttachment
+// and reports errors using the path supplied by its caller
+func validateITXPastMeetingAttachmentResponseBody(body *ITXPastMeetingAttachmentResponseBody, path string) (err error) {
+	if body.UID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("uid", path))
+	}
+	if body.MeetingAndOccurrenceID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("meeting_and_occurrence_id", path))
+	}
+	if body.MeetingID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("meeting_id", path))
+	}
+	if body.Type == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("type", path))
+	}
+	if body.Category == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("category", path))
+	}
+	if body.Name == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("name", path))
+	}
+	if body.UID != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".uid", *body.UID, goa.FormatUUID))
+	}
+	if body.Type != nil {
+		if !(*body.Type == "file" || *body.Type == "link") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".type", *body.Type, []any{"file", "link"}))
+		}
+	}
+	if body.Source != nil {
+		if !(*body.Source == "api" || *body.Source == "scheduled_meeting_api" || *body.Source == "scheduled_meeting_description") {
+			err = goa.MergeErrors(err, goa.InvalidEnumValueError(path+".source", *body.Source, []any{"api", "scheduled_meeting_api", "scheduled_meeting_description"}))
 		}
 	}
 	if body.Category != nil {

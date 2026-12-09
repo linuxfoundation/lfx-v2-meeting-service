@@ -6891,7 +6891,7 @@ func DecodeGetItxMeetingAttachmentsResponse(decoder func(*http.Response) goahttp
 		switch resp.StatusCode {
 		case http.StatusOK:
 			var (
-				body []*ITXMeetingAttachmentResponse
+				body []*ITXMeetingAttachmentRecordResponse
 				err  error
 			)
 			err = decoder(resp).Decode(&body)
@@ -6900,7 +6900,7 @@ func DecodeGetItxMeetingAttachmentsResponse(decoder func(*http.Response) goahttp
 			}
 			for _, e := range body {
 				if e != nil {
-					if err2 := validateITXMeetingAttachmentResponse(e, "body[*]"); err2 != nil {
+					if err2 := validateITXMeetingAttachmentRecordResponse(e, "body[*]"); err2 != nil {
 						err = goa.MergeErrors(err, err2)
 					}
 				}
@@ -6908,7 +6908,7 @@ func DecodeGetItxMeetingAttachmentsResponse(decoder func(*http.Response) goahttp
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-meeting-attachments", err)
 			}
-			res := NewGetItxMeetingAttachmentsITXMeetingAttachmentOK(body)
+			res := NewGetItxMeetingAttachmentsITXMeetingAttachmentRecordOK(body)
 			return res, nil
 		case http.StatusBadRequest:
 			var (
@@ -7300,7 +7300,14 @@ func DecodeGetItxMeetingAttachmentResponse(decoder func(*http.Response) goahttp.
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-meeting-attachment", err)
 			}
-			res := NewGetItxMeetingAttachmentITXMeetingAttachmentOK(&body)
+			var (
+				etag *string
+			)
+			etagRaw := resp.Header.Get("Etag")
+			if etagRaw != "" {
+				etag = &etagRaw
+			}
+			res := NewGetItxMeetingAttachmentResultOK(&body, etag)
 			return res, nil
 		case http.StatusBadRequest:
 			var (
@@ -7440,6 +7447,10 @@ func EncodeUpdateItxMeetingAttachmentRequest(encoder func(*http.Request) goahttp
 				req.Header.Set("Authorization", head)
 			}
 		}
+		if p.IfMatch != nil {
+			head := *p.IfMatch
+			req.Header.Set("If-Match", head)
+		}
 		values := req.URL.Query()
 		if p.Version != nil {
 			values.Add("v", *p.Version)
@@ -7462,6 +7473,7 @@ func EncodeUpdateItxMeetingAttachmentRequest(encoder func(*http.Request) goahttp
 //   - "Forbidden" (type *meetingservice.ForbiddenError): http.StatusForbidden
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
+//   - "PreconditionFailed" (type *meetingservice.PreconditionFailedError): http.StatusPreconditionFailed
 //   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - error: internal error
@@ -7544,6 +7556,20 @@ func DecodeUpdateItxMeetingAttachmentResponse(decoder func(*http.Response) goaht
 				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-meeting-attachment", err)
 			}
 			return nil, NewUpdateItxMeetingAttachmentNotFound(&body)
+		case http.StatusPreconditionFailed:
+			var (
+				body UpdateItxMeetingAttachmentPreconditionFailedResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "update-itx-meeting-attachment", err)
+			}
+			err = ValidateUpdateItxMeetingAttachmentPreconditionFailedResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-meeting-attachment", err)
+			}
+			return nil, NewUpdateItxMeetingAttachmentPreconditionFailed(&body)
 		case http.StatusServiceUnavailable:
 			var (
 				body UpdateItxMeetingAttachmentServiceUnavailableResponseBody
@@ -8455,7 +8481,14 @@ func DecodeGetItxPastMeetingAttachmentResponse(decoder func(*http.Response) goah
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-attachment", err)
 			}
-			res := NewGetItxPastMeetingAttachmentITXPastMeetingAttachmentOK(&body)
+			var (
+				etag *string
+			)
+			etagRaw := resp.Header.Get("Etag")
+			if etagRaw != "" {
+				etag = &etagRaw
+			}
+			res := NewGetItxPastMeetingAttachmentResultOK(&body, etag)
 			return res, nil
 		case http.StatusBadRequest:
 			var (
@@ -8595,6 +8628,10 @@ func EncodeUpdateItxPastMeetingAttachmentRequest(encoder func(*http.Request) goa
 				req.Header.Set("Authorization", head)
 			}
 		}
+		if p.IfMatch != nil {
+			head := *p.IfMatch
+			req.Header.Set("If-Match", head)
+		}
 		values := req.URL.Query()
 		if p.Version != nil {
 			values.Add("v", *p.Version)
@@ -8617,6 +8654,7 @@ func EncodeUpdateItxPastMeetingAttachmentRequest(encoder func(*http.Request) goa
 //   - "Forbidden" (type *meetingservice.ForbiddenError): http.StatusForbidden
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
+//   - "PreconditionFailed" (type *meetingservice.PreconditionFailedError): http.StatusPreconditionFailed
 //   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - error: internal error
@@ -8699,6 +8737,20 @@ func DecodeUpdateItxPastMeetingAttachmentResponse(decoder func(*http.Response) g
 				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-past-meeting-attachment", err)
 			}
 			return nil, NewUpdateItxPastMeetingAttachmentNotFound(&body)
+		case http.StatusPreconditionFailed:
+			var (
+				body UpdateItxPastMeetingAttachmentPreconditionFailedResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "update-itx-past-meeting-attachment", err)
+			}
+			err = ValidateUpdateItxPastMeetingAttachmentPreconditionFailedResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-past-meeting-attachment", err)
+			}
+			return nil, NewUpdateItxPastMeetingAttachmentPreconditionFailed(&body)
 		case http.StatusServiceUnavailable:
 			var (
 				body UpdateItxPastMeetingAttachmentServiceUnavailableResponseBody
@@ -9576,11 +9628,11 @@ func unmarshalParticipantSessionResponseBodyToMeetingserviceParticipantSession(v
 	return res
 }
 
-// unmarshalITXMeetingAttachmentResponseToMeetingserviceITXMeetingAttachment
-// builds a value of type *meetingservice.ITXMeetingAttachment from a value of
-// type *ITXMeetingAttachmentResponse.
-func unmarshalITXMeetingAttachmentResponseToMeetingserviceITXMeetingAttachment(v *ITXMeetingAttachmentResponse) *meetingservice.ITXMeetingAttachment {
-	res := &meetingservice.ITXMeetingAttachment{
+// unmarshalITXMeetingAttachmentRecordResponseToMeetingserviceITXMeetingAttachmentRecord
+// builds a value of type *meetingservice.ITXMeetingAttachmentRecord from a
+// value of type *ITXMeetingAttachmentRecordResponse.
+func unmarshalITXMeetingAttachmentRecordResponseToMeetingserviceITXMeetingAttachmentRecord(v *ITXMeetingAttachmentRecordResponse) *meetingservice.ITXMeetingAttachmentRecord {
+	res := &meetingservice.ITXMeetingAttachmentRecord{
 		UID:              *v.UID,
 		MeetingID:        *v.MeetingID,
 		OccurrenceID:     v.OccurrenceID,

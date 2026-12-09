@@ -5678,7 +5678,7 @@ func EncodeDeleteItxPastMeetingParticipantError(encoder func(context.Context, ht
 // returned by the Meeting Service get-itx-meeting-attachments endpoint.
 func EncodeGetItxMeetingAttachmentsResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
 	return func(ctx context.Context, w http.ResponseWriter, v any) error {
-		res, _ := v.([]*meetingservice.ITXMeetingAttachment)
+		res, _ := v.([]*meetingservice.ITXMeetingAttachmentRecord)
 		enc := encoder(ctx, w)
 		body := NewGetItxMeetingAttachmentsResponseBody(res)
 		w.WriteHeader(http.StatusOK)
@@ -6003,9 +6003,12 @@ func EncodeCreateItxMeetingAttachmentError(encoder func(context.Context, http.Re
 // returned by the Meeting Service get-itx-meeting-attachment endpoint.
 func EncodeGetItxMeetingAttachmentResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
 	return func(ctx context.Context, w http.ResponseWriter, v any) error {
-		res, _ := v.(*meetingservice.ITXMeetingAttachment)
+		res, _ := v.(*meetingservice.GetItxMeetingAttachmentResult)
 		enc := encoder(ctx, w)
 		body := NewGetItxMeetingAttachmentResponseBody(res)
+		if res.Etag != nil {
+			w.Header().Set("Etag", *res.Etag)
+		}
 		w.WriteHeader(http.StatusOK)
 		return enc.Encode(body)
 	}
@@ -6191,6 +6194,7 @@ func DecodeUpdateItxMeetingAttachmentRequest(mux goahttp.Muxer, decoder func(*ht
 			attachmentID string
 			version      *string
 			bearerToken  *string
+			ifMatch      *string
 
 			params = mux.Vars(r)
 		)
@@ -6210,10 +6214,14 @@ func DecodeUpdateItxMeetingAttachmentRequest(mux goahttp.Muxer, decoder func(*ht
 		if bearerTokenRaw != "" {
 			bearerToken = &bearerTokenRaw
 		}
+		ifMatchRaw := r.Header.Get("If-Match")
+		if ifMatchRaw != "" {
+			ifMatch = &ifMatchRaw
+		}
 		if err != nil {
 			return payload, err
 		}
-		payload = NewUpdateItxMeetingAttachmentPayload(&body, meetingID, attachmentID, version, bearerToken)
+		payload = NewUpdateItxMeetingAttachmentPayload(&body, meetingID, attachmentID, version, bearerToken, ifMatch)
 		if payload.BearerToken != nil {
 			cred := *payload.BearerToken
 			if index := strings.IndexByte(string(cred), ' '); index >= 0 {
@@ -6288,6 +6296,19 @@ func EncodeUpdateItxMeetingAttachmentError(encoder func(context.Context, http.Re
 			}
 			w.Header().Set("goa-error", res.GoaErrorName())
 			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		case "PreconditionFailed":
+			var res *meetingservice.PreconditionFailedError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewUpdateItxMeetingAttachmentPreconditionFailedResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusPreconditionFailed)
 			return enc.Encode(body)
 		case "ServiceUnavailable":
 			var res *meetingservice.ServiceUnavailableError
@@ -6971,9 +6992,12 @@ func EncodeCreateItxPastMeetingAttachmentError(encoder func(context.Context, htt
 // returned by the Meeting Service get-itx-past-meeting-attachment endpoint.
 func EncodeGetItxPastMeetingAttachmentResponse(encoder func(context.Context, http.ResponseWriter) goahttp.Encoder) func(context.Context, http.ResponseWriter, any) error {
 	return func(ctx context.Context, w http.ResponseWriter, v any) error {
-		res, _ := v.(*meetingservice.ITXPastMeetingAttachment)
+		res, _ := v.(*meetingservice.GetItxPastMeetingAttachmentResult)
 		enc := encoder(ctx, w)
 		body := NewGetItxPastMeetingAttachmentResponseBody(res)
+		if res.Etag != nil {
+			w.Header().Set("Etag", *res.Etag)
+		}
 		w.WriteHeader(http.StatusOK)
 		return enc.Encode(body)
 	}
@@ -7160,6 +7184,7 @@ func DecodeUpdateItxPastMeetingAttachmentRequest(mux goahttp.Muxer, decoder func
 			attachmentID           string
 			version                *string
 			bearerToken            *string
+			ifMatch                *string
 
 			params = mux.Vars(r)
 		)
@@ -7179,10 +7204,14 @@ func DecodeUpdateItxPastMeetingAttachmentRequest(mux goahttp.Muxer, decoder func
 		if bearerTokenRaw != "" {
 			bearerToken = &bearerTokenRaw
 		}
+		ifMatchRaw := r.Header.Get("If-Match")
+		if ifMatchRaw != "" {
+			ifMatch = &ifMatchRaw
+		}
 		if err != nil {
 			return payload, err
 		}
-		payload = NewUpdateItxPastMeetingAttachmentPayload(&body, meetingAndOccurrenceID, attachmentID, version, bearerToken)
+		payload = NewUpdateItxPastMeetingAttachmentPayload(&body, meetingAndOccurrenceID, attachmentID, version, bearerToken, ifMatch)
 		if payload.BearerToken != nil {
 			cred := *payload.BearerToken
 			if index := strings.IndexByte(string(cred), ' '); index >= 0 {
@@ -7257,6 +7286,19 @@ func EncodeUpdateItxPastMeetingAttachmentError(encoder func(context.Context, htt
 			}
 			w.Header().Set("goa-error", res.GoaErrorName())
 			w.WriteHeader(http.StatusNotFound)
+			return enc.Encode(body)
+		case "PreconditionFailed":
+			var res *meetingservice.PreconditionFailedError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewUpdateItxPastMeetingAttachmentPreconditionFailedResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusPreconditionFailed)
 			return enc.Encode(body)
 		case "ServiceUnavailable":
 			var res *meetingservice.ServiceUnavailableError
@@ -7974,11 +8016,11 @@ func marshalMeetingserviceParticipantSessionToParticipantSessionResponseBody(v *
 	return res
 }
 
-// marshalMeetingserviceITXMeetingAttachmentToITXMeetingAttachmentResponse
-// builds a value of type *ITXMeetingAttachmentResponse from a value of type
-// *meetingservice.ITXMeetingAttachment.
-func marshalMeetingserviceITXMeetingAttachmentToITXMeetingAttachmentResponse(v *meetingservice.ITXMeetingAttachment) *ITXMeetingAttachmentResponse {
-	res := &ITXMeetingAttachmentResponse{
+// marshalMeetingserviceITXMeetingAttachmentRecordToITXMeetingAttachmentRecordResponse
+// builds a value of type *ITXMeetingAttachmentRecordResponse from a value of
+// type *meetingservice.ITXMeetingAttachmentRecord.
+func marshalMeetingserviceITXMeetingAttachmentRecordToITXMeetingAttachmentRecordResponse(v *meetingservice.ITXMeetingAttachmentRecord) *ITXMeetingAttachmentRecordResponse {
+	res := &ITXMeetingAttachmentRecordResponse{
 		UID:              v.UID,
 		MeetingID:        v.MeetingID,
 		OccurrenceID:     v.OccurrenceID,

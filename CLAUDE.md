@@ -706,8 +706,8 @@ An attachment applies to all occurrences of a meeting or, through the optional `
 
 - `GET /itx/meetings/{meeting_id}/attachments` - List attachments (optional `occurrence_id` query returns that occurrence's attachments plus the series-wide ones)
 - `POST /itx/meetings/{meeting_id}/attachments` - Create attachment
-- `GET /itx/meetings/{meeting_id}/attachments/{attachment_id}` - Get attachment
-- `PUT /itx/meetings/{meeting_id}/attachments/{attachment_id}` - Update attachment
+- `GET /itx/meetings/{meeting_id}/attachments/{attachment_id}` - Get attachment (returns an `ETag`)
+- `PUT /itx/meetings/{meeting_id}/attachments/{attachment_id}` - Update attachment (optional `If-Match`, `412` if stale)
 - `DELETE /itx/meetings/{meeting_id}/attachments/{attachment_id}` - Delete attachment
 - `POST /itx/meetings/{meeting_id}/attachments/presign` - Get presigned upload URL
 - `GET /itx/meetings/{meeting_id}/attachments/{attachment_id}/download` - Get download URL
@@ -715,8 +715,8 @@ An attachment applies to all occurrences of a meeting or, through the optional `
 ### ITX Past Meeting Attachment Operations
 
 - `POST /itx/past_meetings/{meeting_and_occurrence_id}/attachments` - Create past meeting attachment
-- `GET /itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}` - Get past meeting attachment
-- `PUT /itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}` - Update past meeting attachment
+- `GET /itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}` - Get past meeting attachment (returns an `ETag`)
+- `PUT /itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}` - Update past meeting attachment (optional `If-Match`, `412` if stale)
 - `DELETE /itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}` - Delete past meeting attachment
 - `POST /itx/past_meetings/{meeting_and_occurrence_id}/attachments/presign` - Get presigned upload URL
 - `GET /itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}/download` - Get download URL

@@ -14,7 +14,7 @@ import (
 
 // GetItxMeetingAttachments lists the attachments of a meeting via ITX proxy, optionally only those
 // that apply to one occurrence
-func (s *MeetingsAPI) GetItxMeetingAttachments(ctx context.Context, p *meetingservice.GetItxMeetingAttachmentsPayload) ([]*meetingservice.ITXMeetingAttachment, error) {
+func (s *MeetingsAPI) GetItxMeetingAttachments(ctx context.Context, p *meetingservice.GetItxMeetingAttachmentsPayload) ([]*meetingservice.ITXMeetingAttachmentRecord, error) {
 	resp, err := s.itxMeetingAttachmentService.ListMeetingAttachments(ctx, p.MeetingID, utils.StringValue(p.OccurrenceID))
 	if err != nil {
 		return nil, handleError(ctx, err)
@@ -36,18 +36,22 @@ func (s *MeetingsAPI) CreateItxMeetingAttachment(ctx context.Context, p *meeting
 }
 
 // GetItxMeetingAttachment retrieves a meeting attachment via ITX proxy
-func (s *MeetingsAPI) GetItxMeetingAttachment(ctx context.Context, p *meetingservice.GetItxMeetingAttachmentPayload) (*meetingservice.ITXMeetingAttachment, error) {
+func (s *MeetingsAPI) GetItxMeetingAttachment(ctx context.Context, p *meetingservice.GetItxMeetingAttachmentPayload) (*meetingservice.GetItxMeetingAttachmentResult, error) {
 	resp, err := s.itxMeetingAttachmentService.GetMeetingAttachment(ctx, p.MeetingID, p.AttachmentID)
 	if err != nil {
 		return nil, handleError(ctx, err)
 	}
-	return service.ConvertITXMeetingAttachmentToGoa(resp), nil
+	return &meetingservice.GetItxMeetingAttachmentResult{
+		Attachment: service.ConvertITXMeetingAttachmentToGoa(resp),
+		Etag:       utils.StringPtrOmitEmpty(resp.ETag),
+	}, nil
 }
 
 // UpdateItxMeetingAttachment updates a meeting attachment via ITX proxy.
 // updated_by is stamped by MeetingAttachmentService from the principal on ctx.
 func (s *MeetingsAPI) UpdateItxMeetingAttachment(ctx context.Context, p *meetingservice.UpdateItxMeetingAttachmentPayload) error {
 	req := service.ConvertGoaToITXUpdateMeetingAttachment(p)
+	req.IfMatch = utils.StringValue(p.IfMatch)
 	err := s.itxMeetingAttachmentService.UpdateMeetingAttachment(ctx, p.MeetingID, p.AttachmentID, req)
 	if err != nil {
 		return handleError(ctx, err)

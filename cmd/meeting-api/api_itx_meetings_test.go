@@ -73,6 +73,12 @@ func (f *fakeITX) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		case "/v2/zoom/past_meetings/pm-1":
 			_, _ = w.Write([]byte(`{"past_meeting_id":"pm-1","meeting_id":"mtg-1","project_id":"proj-1","topic":"Weekly"}`))
 			return
+		case "/v2/zoom/meetings/mtg-1/attachments/" + wireAttachmentID:
+			_, _ = w.Write([]byte(`{"id":"` + wireAttachmentID + `","meeting_id":"mtg-1","type":"link","category":"Notes","name":"Agenda","link":"https://example.com/agenda"}`))
+			return
+		case "/v2/zoom/past_meetings/pm-1/attachments/" + wireAttachmentID:
+			_, _ = w.Write([]byte(`{"id":"` + wireAttachmentID + `","meeting_and_occurrence_id":"pm-1","type":"link","category":"Notes","name":"Agenda","link":"https://example.com/agenda"}`))
+			return
 		case "/v2/zoom/past_meetings/pm-1/summaries/" + wireSummaryID:
 			_, _ = w.Write([]byte(`{"id":"` + wireSummaryID + `","meeting_and_occurrence_id":"pm-1","requires_approval":false}`))
 			return
@@ -106,11 +112,17 @@ func newITXTestAPI(t *testing.T, itx *fakeITX) *MeetingsAPI {
 
 		itxPastMeetingService:        itxservice.NewPastMeetingService(client.PastMeetings(), client, mapper, nil),
 		itxPastMeetingSummaryService: itxservice.NewPastMeetingSummaryService(client.PastMeetingSummaries(), nil, nil),
+
+		itxMeetingAttachmentService:     itxservice.NewMeetingAttachmentService(client.MeetingAttachments(), nil),
+		itxPastMeetingAttachmentService: itxservice.NewPastMeetingAttachmentService(client.PastMeetingAttachments(), nil),
 	}
 }
 
 // wireSummaryID is the summary UID the fake ITX serves; the design requires a UUID.
 const wireSummaryID = "456e7890-e89b-12d3-a456-426614174000"
+
+// wireAttachmentID is the attachment ID the fake ITX serves; the design requires a UUID.
+const wireAttachmentID = "123e4567-e89b-12d3-a456-426614174000"
 
 const staleBody = `{"message":"this meeting was changed by someone else since you read it"}`
 
@@ -230,6 +242,10 @@ func newWireTestHandler(api *MeetingsAPI) http.Handler {
 	mount(genhttp.MountUpdateItxPastMeetingHandler, genhttp.NewUpdateItxPastMeetingHandler, meetingsvc.NewUpdateItxPastMeetingEndpoint(api, auth))
 	mount(genhttp.MountGetItxPastMeetingSummaryHandler, genhttp.NewGetItxPastMeetingSummaryHandler, meetingsvc.NewGetItxPastMeetingSummaryEndpoint(api, auth))
 	mount(genhttp.MountUpdateItxPastMeetingSummaryHandler, genhttp.NewUpdateItxPastMeetingSummaryHandler, meetingsvc.NewUpdateItxPastMeetingSummaryEndpoint(api, auth))
+	mount(genhttp.MountGetItxMeetingAttachmentHandler, genhttp.NewGetItxMeetingAttachmentHandler, meetingsvc.NewGetItxMeetingAttachmentEndpoint(api, auth))
+	mount(genhttp.MountUpdateItxMeetingAttachmentHandler, genhttp.NewUpdateItxMeetingAttachmentHandler, meetingsvc.NewUpdateItxMeetingAttachmentEndpoint(api, auth))
+	mount(genhttp.MountGetItxPastMeetingAttachmentHandler, genhttp.NewGetItxPastMeetingAttachmentHandler, meetingsvc.NewGetItxPastMeetingAttachmentEndpoint(api, auth))
+	mount(genhttp.MountUpdateItxPastMeetingAttachmentHandler, genhttp.NewUpdateItxPastMeetingAttachmentHandler, meetingsvc.NewUpdateItxPastMeetingAttachmentEndpoint(api, auth))
 	return mux
 }
 

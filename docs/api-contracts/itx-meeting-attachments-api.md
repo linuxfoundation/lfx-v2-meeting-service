@@ -83,6 +83,14 @@ Retrieves metadata for a specific attachment.
 
 **Authorization**: Requires `viewer` permission on the meeting
 
+**Response Headers**:
+
+```
+ETag: 4
+```
+
+The `ETag` response header carries the attachment's revision, a plain number such as `4`. Send it back as `If-Match` on an update to apply the update only if the attachment has not changed since. It identifies the stored record, not this representation, so it is not a cache validator and should not be used for conditional `GET`s. Uploading the file and moving the attachment to another occurrence also change the record, so they make an `ETag` held earlier stale. The header is absent when ITX returned no revision, which is the case until ITX serves revisions for attachments.
+
 ---
 
 ### Update Meeting Attachment
@@ -99,7 +107,17 @@ Updates an existing attachment's metadata.
 
 **Authorization**: Requires `organizer` permission on the meeting
 
+**Request Headers**:
+
+```
+If-Match: 4 (optional)
+```
+
+**`If-Match` (optional)**: the `ETag` from a `GET` of the attachment. When sent, the update is rejected with `412 Precondition Failed` if the attachment changed since that `ETag` was read, and with `400 Bad Request` if the value is not a plain revision (`*`, weak and signed values are rejected; a quoted number is accepted). Without it, or with an empty value, the update is unconditional. A successful update returns no `ETag`: read the attachment again before updating it a second time. The update leaves the file's upload state (`file_name`, `file_size`, `file_url`, `file_uploaded`, `file_upload_status`, `file_content_type`, `file_uploaded_by` and `file_uploaded_at`) as it is: the upload owns it.
+
 **Returns**: 204 No Content on success
+
+**Error Responses** (in addition to the usual ones): `412 Precondition Failed` when `If-Match` is stale.
 
 ---
 
@@ -520,6 +538,8 @@ For file attachments, use this three-step process:
    - Same UUID value, different field name
 
 6. **Update Returns 204**: PUT endpoint returns 204 No Content with no response body
+
+   **ETag / If-Match**: `GET` of one attachment returns its revision as `ETag`; `PUT` accepts it back as an optional `If-Match` and answers `412 Precondition Failed` if the attachment changed since. The list endpoint returns no `ETag`
 
 7. **Occurrence Scope**: `occurrence_id` is passed through to ITX unchanged and is replaced on every update. See [Occurrence scope](#occurrence-scope)
 

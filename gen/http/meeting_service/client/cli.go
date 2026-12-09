@@ -2397,7 +2397,7 @@ func BuildGetItxMeetingAttachmentPayload(meetingServiceGetItxMeetingAttachmentMe
 
 // BuildUpdateItxMeetingAttachmentPayload builds the payload for the Meeting
 // Service update-itx-meeting-attachment endpoint from CLI flags.
-func BuildUpdateItxMeetingAttachmentPayload(meetingServiceUpdateItxMeetingAttachmentBody *string, meetingServiceUpdateItxMeetingAttachmentMeetingID *string, meetingServiceUpdateItxMeetingAttachmentAttachmentID *string, meetingServiceUpdateItxMeetingAttachmentVersion *string, meetingServiceUpdateItxMeetingAttachmentBearerToken *string) (*meetingservice.UpdateItxMeetingAttachmentPayload, error) {
+func BuildUpdateItxMeetingAttachmentPayload(meetingServiceUpdateItxMeetingAttachmentBody *string, meetingServiceUpdateItxMeetingAttachmentMeetingID *string, meetingServiceUpdateItxMeetingAttachmentAttachmentID *string, meetingServiceUpdateItxMeetingAttachmentVersion *string, meetingServiceUpdateItxMeetingAttachmentBearerToken *string, meetingServiceUpdateItxMeetingAttachmentIfMatch *string) (*meetingservice.UpdateItxMeetingAttachmentPayload, error) {
 	var err error
 	var body UpdateItxMeetingAttachmentRequestBody
 	{
@@ -2454,6 +2454,12 @@ func BuildUpdateItxMeetingAttachmentPayload(meetingServiceUpdateItxMeetingAttach
 			bearerToken = meetingServiceUpdateItxMeetingAttachmentBearerToken
 		}
 	}
+	var ifMatch *string
+	{
+		if meetingServiceUpdateItxMeetingAttachmentIfMatch != nil {
+			ifMatch = meetingServiceUpdateItxMeetingAttachmentIfMatch
+		}
+	}
 	v := &meetingservice.UpdateItxMeetingAttachmentPayload{
 		OccurrenceID: body.OccurrenceID,
 		Type:         body.Type,
@@ -2466,6 +2472,7 @@ func BuildUpdateItxMeetingAttachmentPayload(meetingServiceUpdateItxMeetingAttach
 	v.AttachmentID = attachmentID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 
 	return v, nil
 }
@@ -2747,7 +2754,7 @@ func BuildGetItxPastMeetingAttachmentPayload(meetingServiceGetItxPastMeetingAtta
 
 // BuildUpdateItxPastMeetingAttachmentPayload builds the payload for the
 // Meeting Service update-itx-past-meeting-attachment endpoint from CLI flags.
-func BuildUpdateItxPastMeetingAttachmentPayload(meetingServiceUpdateItxPastMeetingAttachmentBody *string, meetingServiceUpdateItxPastMeetingAttachmentMeetingAndOccurrenceID *string, meetingServiceUpdateItxPastMeetingAttachmentAttachmentID *string, meetingServiceUpdateItxPastMeetingAttachmentVersion *string, meetingServiceUpdateItxPastMeetingAttachmentBearerToken *string) (*meetingservice.UpdateItxPastMeetingAttachmentPayload, error) {
+func BuildUpdateItxPastMeetingAttachmentPayload(meetingServiceUpdateItxPastMeetingAttachmentBody *string, meetingServiceUpdateItxPastMeetingAttachmentMeetingAndOccurrenceID *string, meetingServiceUpdateItxPastMeetingAttachmentAttachmentID *string, meetingServiceUpdateItxPastMeetingAttachmentVersion *string, meetingServiceUpdateItxPastMeetingAttachmentBearerToken *string, meetingServiceUpdateItxPastMeetingAttachmentIfMatch *string) (*meetingservice.UpdateItxPastMeetingAttachmentPayload, error) {
 	var err error
 	var body UpdateItxPastMeetingAttachmentRequestBody
 	{
@@ -2804,6 +2811,12 @@ func BuildUpdateItxPastMeetingAttachmentPayload(meetingServiceUpdateItxPastMeeti
 			bearerToken = meetingServiceUpdateItxPastMeetingAttachmentBearerToken
 		}
 	}
+	var ifMatch *string
+	{
+		if meetingServiceUpdateItxPastMeetingAttachmentIfMatch != nil {
+			ifMatch = meetingServiceUpdateItxPastMeetingAttachmentIfMatch
+		}
+	}
 	v := &meetingservice.UpdateItxPastMeetingAttachmentPayload{
 		Type:        body.Type,
 		Category:    body.Category,
@@ -2815,6 +2828,7 @@ func BuildUpdateItxPastMeetingAttachmentPayload(meetingServiceUpdateItxPastMeeti
 	v.AttachmentID = attachmentID
 	v.Version = version
 	v.BearerToken = bearerToken
+	v.IfMatch = ifMatch
 
 	return v, nil
 }
