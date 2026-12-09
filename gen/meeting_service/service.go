@@ -35,9 +35,11 @@ type Service interface {
 	// was read. If-Match is optional: V2 forwards it to ITX, and without it the
 	// write is unconditional (428 does not apply). A malformed value returns 400.
 	// Semantics: full replacement. Send the whole representation of the meeting,
-	// as returned by GET; the required fields are enforced, and ITX owns the
-	// persistence of omitted optional fields. project_uid is immutable: a value
-	// that differs from the stored one returns 403.
+	// as returned by GET; the required fields are enforced. Exceptions: an omitted
+	// owner, show_meeting_attendees or auto_email_reminder_enabled keeps the
+	// stored value. ITX owns the persistence of any other omitted optional field.
+	// project_uid is immutable: a value that differs from the stored one returns
+	// 403.
 	UpdateItxMeeting(context.Context, *UpdateItxMeetingPayload) (err error)
 	// Get the count of Zoom meetings for a project through ITX API proxy
 	GetItxMeetingCount(context.Context, *GetItxMeetingCountPayload) (res *ITXMeetingCountResponse, err error)
@@ -88,7 +90,9 @@ type Service interface {
 	// (428 does not apply). A malformed value returns 400. Semantics: targeted
 	// change of one occurrence, not a replacement of the meeting. Every body field
 	// is optional, and a field that is omitted is not sent to ITX, so this request
-	// does not change it; ITX owns the persistence of the occurrence.
+	// does not change it. An empty string or zero value counts as omitted, so
+	// topic and agenda cannot be cleared here. ITX owns the persistence of the
+	// occurrence.
 	UpdateItxOccurrence(context.Context, *UpdateItxOccurrencePayload) (err error)
 	// Delete a specific occurrence of a recurring meeting through ITX API proxy.
 	// Accepts an optional JSON body {"note": "..."} (at most 4000 characters) that
@@ -157,7 +161,8 @@ type Service interface {
 	// are sent change, and omitted fields keep their stored values. The ETag is
 	// opaque and covers both records; a value that is not a participant ETag
 	// returns 400. Setting is_invited or is_attended to true creates a missing
-	// record, and to false deletes it.
+	// record, and to false deletes it; creating or deleting a record takes no
+	// If-Match precondition.
 	UpdateItxPastMeetingParticipant(context.Context, *UpdateItxPastMeetingParticipantPayload) (res *ITXPastMeetingParticipant, err error)
 	// Delete a past meeting participant through ITX API proxy - deletes invitee
 	// and/or attendee records as needed

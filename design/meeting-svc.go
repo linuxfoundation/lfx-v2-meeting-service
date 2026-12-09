@@ -192,7 +192,7 @@ var _ = Service("Meeting Service", func() {
 
 	Method("update-itx-meeting", func() {
 		Description("Update a Zoom meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read. " + IfMatchOptionalNote + " " +
-			"Semantics: full replacement. Send the whole representation of the meeting, as returned by GET; the required fields are enforced, and ITX owns the persistence of omitted optional fields. project_uid is immutable: a value that differs from the stored one returns 403.")
+			"Semantics: full replacement. Send the whole representation of the meeting, as returned by GET; the required fields are enforced. Exceptions: an omitted owner, show_meeting_attendees or auto_email_reminder_enabled keeps the stored value. ITX owns the persistence of any other omitted optional field. project_uid is immutable: a value that differs from the stored one returns 403.")
 
 		Security(JWTAuth)
 
@@ -804,7 +804,7 @@ var _ = Service("Meeting Service", func() {
 
 	Method("update-itx-occurrence", func() {
 		Description("Update a specific occurrence of a recurring meeting through ITX API proxy. An optional If-Match header (the ETag of a GET of the meeting) makes the update fail with 412 if the meeting changed since it was read. " + IfMatchOptionalNote + " " +
-			"Semantics: targeted change of one occurrence, not a replacement of the meeting. Every body field is optional, and a field that is omitted is not sent to ITX, so this request does not change it; ITX owns the persistence of the occurrence.")
+			"Semantics: targeted change of one occurrence, not a replacement of the meeting. Every body field is optional, and a field that is omitted is not sent to ITX, so this request does not change it. An empty string or zero value counts as omitted, so topic and agenda cannot be cleared here. ITX owns the persistence of the occurrence.")
 
 		Security(JWTAuth)
 
@@ -1584,7 +1584,7 @@ var _ = Service("Meeting Service", func() {
 
 	Method("update-itx-past-meeting-participant", func() {
 		Description("Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed. An optional If-Match header (the ETag from a GET of the participant) makes the update fail with 412 if a record it changes was modified since it was read. " + IfMatchOptionalNote + " " +
-			"Semantics: partial merge. Only the fields that are sent change, and omitted fields keep their stored values. The ETag is opaque and covers both records; a value that is not a participant ETag returns 400. Setting is_invited or is_attended to true creates a missing record, and to false deletes it.")
+			"Semantics: partial merge. Only the fields that are sent change, and omitted fields keep their stored values. The ETag is opaque and covers both records; a value that is not a participant ETag returns 400. Setting is_invited or is_attended to true creates a missing record, and to false deletes it; creating or deleting a record takes no If-Match precondition.")
 
 		Security(JWTAuth)
 
