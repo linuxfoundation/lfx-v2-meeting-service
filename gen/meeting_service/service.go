@@ -38,8 +38,14 @@ type Service interface {
 	// as returned by GET; the required fields are enforced. Exceptions: an omitted
 	// owner, show_meeting_attendees or auto_email_reminder_enabled keeps the
 	// stored value. ITX owns the persistence of any other omitted optional field.
-	// project_uid is immutable: a value that differs from the stored one returns
-	// 403.
+	// Sending back a GET body is not lossless for artifact access:
+	// artifact_visibility is one shared policy, applied on update to the
+	// recording, transcript and AI summary access of every artifact that is
+	// enabled, while a GET reports a single value (the first of recording,
+	// transcript and AI summary access that is set). If the stored access differs
+	// between artifacts, such as a public recording and a hosts-only transcript,
+	// an update that sends the GET value back makes them all the same. project_uid
+	// is immutable: a value that differs from the stored one returns 403.
 	UpdateItxMeeting(context.Context, *UpdateItxMeetingPayload) (err error)
 	// Get the count of Zoom meetings for a project through ITX API proxy
 	GetItxMeetingCount(context.Context, *GetItxMeetingCountPayload) (res *ITXMeetingCountResponse, err error)
@@ -129,17 +135,19 @@ type Service interface {
 	// was read. If-Match is optional: V2 forwards it to ITX, and without it the
 	// write is unconditional (428 does not apply). A malformed value returns 400.
 	// Semantics: full replacement of the past meeting's editable attributes. Send
-	// the whole set of editable fields. A GET response is not a safe PUT body: GET
-	// can return meeting_type values (for example Board) that PUT rejects with
-	// 400, because PUT accepts only regular or webinar, so omit meeting_type or
-	// send one of those. Optional empty values and false are not sent to ITX, but
-	// meeting_id, occurrence_id, start_time, duration and timezone are always
-	// sent: when omitted they go to ITX as empty strings and 0, so omission does
-	// not preserve them and a client must send their current values on every
-	// update. meeting_id and project_uid are immutable: a value that differs from
-	// the stored one returns 403, and echoing the stored value is accepted. Which
-	// stored fields ITX leaves alone, because other writers own them, is owned by
-	// ITX.
+	// the whole set of editable fields. artifact_visibility is one shared policy
+	// applied to both recording and transcript access, while a GET reports only
+	// the recording access, so sending it back can overwrite a different
+	// transcript access. A GET response is not a safe PUT body: GET can return
+	// meeting_type values (for example Board) that PUT rejects with 400, because
+	// PUT accepts only regular or webinar, so omit meeting_type or send one of
+	// those. Optional empty values and false are not sent to ITX, but meeting_id,
+	// occurrence_id, start_time, duration and timezone are always sent: when
+	// omitted they go to ITX as empty strings and 0, so omission does not preserve
+	// them and a client must send their current values on every update. meeting_id
+	// and project_uid are immutable: a value that differs from the stored one
+	// returns 403, and echoing the stored value is accepted. Which stored fields
+	// ITX leaves alone, because other writers own them, is owned by ITX.
 	UpdateItxPastMeeting(context.Context, *UpdateItxPastMeetingPayload) (err error)
 	// Get a specific past meeting summary through ITX API proxy. The ETag response
 	// header carries the summary's revision for use as If-Match on update
