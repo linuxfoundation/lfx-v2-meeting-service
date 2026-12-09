@@ -237,6 +237,7 @@ func TestConvertMapToSummaryData_Deleted(t *testing.T) {
 		data["deleted_at"] = "2026-12-07T10:00:00Z"
 		data["deleted_by"] = map[string]any{"id": "user-1", "username": "alice", "name": "Alice Example"}
 		// A record that still carries its content must come out stripped.
+		data["summary_title"] = "original title"
 		data["summary_overview"] = "original overview"
 		data["edited_summary_overview"] = "edited overview"
 		data["next_steps"] = []any{"original step"}
@@ -249,6 +250,7 @@ func TestConvertMapToSummaryData_Deleted(t *testing.T) {
 		require.NotNil(t, got.DeletedBy)
 		assert.Equal(t, "user-1", got.DeletedBy.UserID)
 		assert.Equal(t, "alice", got.DeletedBy.Username)
+		assert.Empty(t, got.SummaryTitle)
 		assert.Empty(t, got.Content)
 		assert.Empty(t, got.EditedContent)
 	})
