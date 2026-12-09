@@ -674,7 +674,7 @@ Used by `sessions` on both the recording and the transcript document. The sessio
 | `uuid` | string | Zoom meeting instance UUID |
 | `start_time` | string (RFC3339) | Session start time |
 | `total_size` | int64 | Session total size in bytes |
-| `share_url` | string (optional) | Share URL for the session |
+| `share_url` | string (optional) | Share URL for the session; empty on a deleted recording, and on the transcript document of a deleted transcript |
 
 ### Tags
 
@@ -751,7 +751,7 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 | `title` | string | Meeting topic (from the record's `topic`) |
 | `visibility` | string | The record's `visibility`, copied as is. It does not drive the `public` flag |
 | `recording_files` | []object | The record's `TRANSCRIPT` and `TIMELINE` files only (see [Recording File schema](#recording-file-schema)); never empty for a live transcript, and `null` on a deleted transcript (tombstone) |
-| `sessions` | []object | Recording sessions, the same list as on the recording document (see [Recording Session schema](#recording-session-schema)) |
+| `sessions` | []object | Recording sessions, the same list as on the recording document (see [Recording Session schema](#recording-session-schema)), except that every `share_url` is empty when the transcript or the recording was deleted by a user: the share URLs play the whole recording |
 | `start_time` | string (RFC3339) | Recording start time |
 | `total_size` | int64 | The record's `total_size` in bytes, copied as is (covers all source files, not only the transcript files) |
 | `committees` | []object (optional) | Associated committees sourced from the parent past meeting (see [Committee schema](#committee-schema)) |
@@ -785,7 +785,7 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 | `history_check_relation` | `auditor` |
 | `public` | `true` when the document's `transcript_access` is `"public"`, `false` otherwise |
 
-The `public` flag is derived from `transcript_access`, which is sourced from the **parent past meeting record** at index time (not the recording record's own snapshot). The `transcript_viewer` tuples that the access check resolves are also written from the parent past meeting record's `transcript_access` (see the [FGA contract](fga-contract.md#v1-past-meeting)); this document sends no FGA message. Every past meeting update republishes this document from the current recording record, so a change to the parent's `transcript_access` re-indexes it with the matching `public` flag. When the recording record has no `TRANSCRIPT` or `TIMELINE` files, the transcript document is deleted instead.
+The `public` flag is derived from `transcript_access`, which is sourced from the **parent past meeting record** at index time (not the recording record's own snapshot). The `transcript_viewer` tuples that the access check resolves are also written from the parent past meeting record's `transcript_access` (see the [FGA contract](fga-contract.md#v1-past-meeting)); this document sends no FGA message. Every past meeting update republishes this document from the current recording record, so a change to the parent's `transcript_access` re-indexes it with the matching `public` flag. When the recording record has no `TRANSCRIPT` or `TIMELINE` files and its transcript was not deleted by a user, the transcript document is deleted instead; a transcript deleted by a user stays indexed as a tombstone (see **Deleted transcript**).
 
 ### Search Behavior
 
