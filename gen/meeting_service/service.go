@@ -186,16 +186,19 @@ type Service interface {
 	// cannot be cleared here. The ETag is opaque and covers both records; a value
 	// that is not a participant ETag returns 400. Setting is_invited or
 	// is_attended to false deletes the record. Setting one to true creates a
-	// missing record only when the body also carries data for that record: for an
-	// invitee any invitee field (names, org_name, job_title, committee_role,
-	// committee_voting_status, email, lf_user_id or username); for an attendee any
-	// attendee field (org_name, job_title, committee_role,
-	// committee_voting_status, the is_* flags, zoom_user_name,
-	// mapped_invitee_name, email, lf_user_id or username), and first_name and
+	// missing record only when the body also carries data for that record, and
+	// is_invited and is_attended themselves are not data: for an invitee any of
+	// first_name, last_name, org_name, job_title, committee_role,
+	// committee_voting_status, email, lf_user_id or username; for an attendee any
+	// of org_name, job_title, committee_role, committee_voting_status,
+	// is_verified, is_unknown, is_ai_reconciled, is_auto_matched, zoom_user_name,
+	// mapped_invitee_name, email, lf_user_id or username, and first_name and
 	// last_name alone do not count. Without that data the request succeeds without
 	// creating the record; If-Match is checked only for updates of existing
 	// records: creating a record and is_invited or is_attended false take no
-	// precondition.
+	// precondition, with one exception: an If-Match that names a record (for
+	// example the attendee in i7.a3) returns 412 when that record has been removed
+	// since the GET and the request tries to keep or recreate it.
 	UpdateItxPastMeetingParticipant(context.Context, *UpdateItxPastMeetingParticipantPayload) (res *ITXPastMeetingParticipant, err error)
 	// Delete a past meeting participant through ITX API proxy - deletes invitee
 	// and/or attendee records as needed
