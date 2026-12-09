@@ -191,7 +191,8 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("update-itx-meeting", func() {
-		Description("Update a Zoom meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.")
+		Description("Update a Zoom meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read. " + IfMatchOptionalNote + " " +
+			"Semantics: full replacement. Send the whole representation of the meeting, as returned by GET; the required fields are enforced, and ITX owns the persistence of omitted optional fields. project_uid is immutable: a value that differs from the stored one returns 403.")
 
 		Security(JWTAuth)
 
@@ -475,7 +476,8 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("update-itx-registrant", func() {
-		Description("Update a meeting registrant through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.")
+		Description("Update a meeting registrant through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read. " + IfMatchOptionalNote + " " +
+			"Semantics: full replacement. Send the whole representation of the registrant, as returned by GET; ITX owns the persistence of omitted optional fields, with one exception: an omitted attendance keeps the stored value. user_id and username must be sent back as stored: ITX rejects a changed or omitted value on a linked registrant with 400.")
 
 		Security(JWTAuth)
 
@@ -801,7 +803,8 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("update-itx-occurrence", func() {
-		Description("Update a specific occurrence of a recurring meeting through ITX API proxy. An optional If-Match header (the ETag of a GET of the meeting) makes the update fail with 412 if the meeting changed since it was read.")
+		Description("Update a specific occurrence of a recurring meeting through ITX API proxy. An optional If-Match header (the ETag of a GET of the meeting) makes the update fail with 412 if the meeting changed since it was read. " + IfMatchOptionalNote + " " +
+			"Semantics: targeted change of one occurrence, not a replacement of the meeting. Every body field is optional, and a field that is omitted is not sent to ITX, so this request does not change it; ITX owns the persistence of the occurrence.")
 
 		Security(JWTAuth)
 
@@ -1199,7 +1202,8 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("update-itx-past-meeting", func() {
-		Description("Update a past meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.")
+		Description("Update a past meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read. " + IfMatchOptionalNote + " " +
+			"Semantics: full replacement of the past meeting's editable attributes. Send the whole representation, as returned by GET. meeting_id and project_uid are immutable: a value that differs from the stored one returns 403, and echoing the stored value is accepted. Which stored fields ITX leaves alone, because other writers own them, is owned by ITX.")
 
 		Security(JWTAuth)
 
@@ -1321,7 +1325,8 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("update-itx-past-meeting-summary", func() {
-		Description("Update a past meeting summary through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.")
+		Description("Update a past meeting summary through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read. " + IfMatchOptionalNote + " " +
+			"Semantics: targeted change of the edited content and the approval, not a replacement of the summary. Only edited_content and approved are accepted, and a field that is omitted is not sent to ITX, so this request does not change it. The generated summary content is read-only.")
 
 		Security(JWTAuth)
 
@@ -1578,7 +1583,8 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("update-itx-past-meeting-participant", func() {
-		Description("Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed. An optional If-Match header (the ETag from a GET of the participant) makes the update fail with 412 if a record it changes was modified since it was read.")
+		Description("Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed. An optional If-Match header (the ETag from a GET of the participant) makes the update fail with 412 if a record it changes was modified since it was read. " + IfMatchOptionalNote + " " +
+			"Semantics: partial merge. Only the fields that are sent change, and omitted fields keep their stored values. The ETag is opaque and covers both records; a value that is not a participant ETag returns 400. Setting is_invited or is_attended to true creates a missing record, and to false deletes it.")
 
 		Security(JWTAuth)
 
@@ -1859,7 +1865,8 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("update-itx-meeting-attachment", func() {
-		Description("Update a meeting attachment through ITX API proxy. The update leaves the file's upload state as it is: the upload owns it. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time")
+		Description("Update a meeting attachment through ITX API proxy. The update leaves the file's upload state as it is: the upload owns it. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time. " + IfMatchOptionalNote + " " +
+			"Semantics: full replacement of the attachment's metadata. Send the whole representation, as returned by GET: type, category and name are required, type must match the stored type, and link is required for a link attachment. occurrence_id is replaced on every update. ITX owns the persistence of omitted optional fields. The file upload fields (file_*) are not changed by this request.")
 
 		Security(JWTAuth)
 
@@ -2135,7 +2142,8 @@ var _ = Service("Meeting Service", func() {
 	})
 
 	Method("update-itx-past-meeting-attachment", func() {
-		Description("Update a past meeting attachment through ITX API proxy. The update leaves the file's upload state and the link to the scheduled meeting attachment it was copied from as they are: other writers own them. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time")
+		Description("Update a past meeting attachment through ITX API proxy. The update leaves the file's upload state and the link to the scheduled meeting attachment it was copied from as they are: other writers own them. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time. " + IfMatchOptionalNote + " " +
+			"Semantics: full replacement of the attachment's metadata. Send the whole representation, as returned by GET: type, category and name are required, type must match the stored type, and link is required for a link attachment. ITX owns the persistence of omitted optional fields. The file upload fields (file_*) and source_meeting_attachment_id are not changed by this request.")
 
 		Security(JWTAuth)
 
