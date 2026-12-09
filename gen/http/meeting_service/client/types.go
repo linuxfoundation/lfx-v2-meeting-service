@@ -990,6 +990,11 @@ type CreateItxPastMeetingParticipantResponseBody struct {
 	ModifiedBy *ITXUser `form:"modified_by,omitempty" json:"modified_by,omitempty" xml:"modified_by,omitempty"`
 }
 
+// GetItxPastMeetingParticipantResponseBody is the type of the "Meeting
+// Service" service "get-itx-past-meeting-participant" endpoint HTTP response
+// body.
+type GetItxPastMeetingParticipantResponseBody ITXPastMeetingParticipantResponseBody
+
 // UpdateItxPastMeetingParticipantResponseBody is the type of the "Meeting
 // Service" service "update-itx-past-meeting-participant" endpoint HTTP
 // response body.
@@ -3310,6 +3315,66 @@ type CreateItxPastMeetingParticipantUnauthorizedResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 }
 
+// GetItxPastMeetingParticipantBadRequestResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-participant" endpoint HTTP
+// response body for the "BadRequest" error.
+type GetItxPastMeetingParticipantBadRequestResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// GetItxPastMeetingParticipantForbiddenResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-participant" endpoint HTTP
+// response body for the "Forbidden" error.
+type GetItxPastMeetingParticipantForbiddenResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// GetItxPastMeetingParticipantInternalServerErrorResponseBody is the type of
+// the "Meeting Service" service "get-itx-past-meeting-participant" endpoint
+// HTTP response body for the "InternalServerError" error.
+type GetItxPastMeetingParticipantInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// GetItxPastMeetingParticipantNotFoundResponseBody is the type of the "Meeting
+// Service" service "get-itx-past-meeting-participant" endpoint HTTP response
+// body for the "NotFound" error.
+type GetItxPastMeetingParticipantNotFoundResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// GetItxPastMeetingParticipantServiceUnavailableResponseBody is the type of
+// the "Meeting Service" service "get-itx-past-meeting-participant" endpoint
+// HTTP response body for the "ServiceUnavailable" error.
+type GetItxPastMeetingParticipantServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// GetItxPastMeetingParticipantUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-participant" endpoint HTTP
+// response body for the "Unauthorized" error.
+type GetItxPastMeetingParticipantUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
 // UpdateItxPastMeetingParticipantBadRequestResponseBody is the type of the
 // "Meeting Service" service "update-itx-past-meeting-participant" endpoint
 // HTTP response body for the "BadRequest" error.
@@ -3344,6 +3409,16 @@ type UpdateItxPastMeetingParticipantInternalServerErrorResponseBody struct {
 // "Meeting Service" service "update-itx-past-meeting-participant" endpoint
 // HTTP response body for the "NotFound" error.
 type UpdateItxPastMeetingParticipantNotFoundResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// UpdateItxPastMeetingParticipantPreconditionFailedResponseBody is the type of
+// the "Meeting Service" service "update-itx-past-meeting-participant" endpoint
+// HTTP response body for the "PreconditionFailed" error.
+type UpdateItxPastMeetingParticipantPreconditionFailedResponseBody struct {
 	// HTTP status code
 	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
 	// Error message
@@ -4570,6 +4645,79 @@ type ParticipantSessionResponseBody struct {
 	LeaveTime *string `form:"leave_time,omitempty" json:"leave_time,omitempty" xml:"leave_time,omitempty"`
 	// Reason for leaving
 	LeaveReason *string `form:"leave_reason,omitempty" json:"leave_reason,omitempty" xml:"leave_reason,omitempty"`
+}
+
+// ITXPastMeetingParticipantResponseBody is used to define fields on response
+// body types.
+type ITXPastMeetingParticipantResponseBody struct {
+	// Participant identifier (invitee_id or attendee_id or both)
+	ID *string `form:"id,omitempty" json:"id,omitempty" xml:"id,omitempty"`
+	// Invitee record UUID (if is_invited=true)
+	InviteeID *string `form:"invitee_id,omitempty" json:"invitee_id,omitempty" xml:"invitee_id,omitempty"`
+	// Attendee record UUID (if is_attended=true)
+	AttendeeID *string `form:"attendee_id,omitempty" json:"attendee_id,omitempty" xml:"attendee_id,omitempty"`
+	// Past meeting ID (meeting_id-occurrence_id)
+	PastMeetingID *string `form:"past_meeting_id,omitempty" json:"past_meeting_id,omitempty" xml:"past_meeting_id,omitempty"`
+	// Meeting ID
+	MeetingID *string `form:"meeting_id,omitempty" json:"meeting_id,omitempty" xml:"meeting_id,omitempty"`
+	// Primary email address
+	Email *string `form:"email,omitempty" json:"email,omitempty" xml:"email,omitempty"`
+	// First name
+	FirstName *string `form:"first_name,omitempty" json:"first_name,omitempty" xml:"first_name,omitempty"`
+	// Last name
+	LastName *string `form:"last_name,omitempty" json:"last_name,omitempty" xml:"last_name,omitempty"`
+	// LF SSO username
+	Username *string `form:"username,omitempty" json:"username,omitempty" xml:"username,omitempty"`
+	// LF user ID (Salesforce ID)
+	LfUserID *string `form:"lf_user_id,omitempty" json:"lf_user_id,omitempty" xml:"lf_user_id,omitempty"`
+	// Organization name
+	OrgName *string `form:"org_name,omitempty" json:"org_name,omitempty" xml:"org_name,omitempty"`
+	// Job title
+	JobTitle *string `form:"job_title,omitempty" json:"job_title,omitempty" xml:"job_title,omitempty"`
+	// Whether org has LF membership
+	OrgIsMember *bool `form:"org_is_member,omitempty" json:"org_is_member,omitempty" xml:"org_is_member,omitempty"`
+	// Whether org has project membership
+	OrgIsProjectMember *bool `form:"org_is_project_member,omitempty" json:"org_is_project_member,omitempty" xml:"org_is_project_member,omitempty"`
+	// Associated committee UUID
+	CommitteeID *string `form:"committee_id,omitempty" json:"committee_id,omitempty" xml:"committee_id,omitempty"`
+	// Role within committee
+	CommitteeRole *string `form:"committee_role,omitempty" json:"committee_role,omitempty" xml:"committee_role,omitempty"`
+	// Whether participant is a committee member
+	IsCommitteeMember *bool `form:"is_committee_member,omitempty" json:"is_committee_member,omitempty" xml:"is_committee_member,omitempty"`
+	// Voting status in committee
+	CommitteeVotingStatus *string `form:"committee_voting_status,omitempty" json:"committee_voting_status,omitempty" xml:"committee_voting_status,omitempty"`
+	// URL to profile picture
+	AvatarURL *string `form:"avatar_url,omitempty" json:"avatar_url,omitempty" xml:"avatar_url,omitempty"`
+	// Whether the participant was invited/registered to this past meeting
+	IsInvited *bool `form:"is_invited,omitempty" json:"is_invited,omitempty" xml:"is_invited,omitempty"`
+	// Whether the participant attended this past meeting
+	IsAttended *bool `form:"is_attended,omitempty" json:"is_attended,omitempty" xml:"is_attended,omitempty"`
+	// Whether the attendee has been verified (attendees only)
+	IsVerified *bool `form:"is_verified,omitempty" json:"is_verified,omitempty" xml:"is_verified,omitempty"`
+	// Whether attendee is marked as unknown (attendees only)
+	IsUnknown *bool `form:"is_unknown,omitempty" json:"is_unknown,omitempty" xml:"is_unknown,omitempty"`
+	// Whether the attendee record was updated via AI reconciliation (attendees
+	// only)
+	IsAiReconciled *bool `form:"is_ai_reconciled,omitempty" json:"is_ai_reconciled,omitempty" xml:"is_ai_reconciled,omitempty"`
+	// Whether the attendee name was auto-matched to a registrant's email
+	// (attendees only)
+	IsAutoMatched *bool `form:"is_auto_matched,omitempty" json:"is_auto_matched,omitempty" xml:"is_auto_matched,omitempty"`
+	// Zoom display name of the attendee (attendees only)
+	ZoomUserName *string `form:"zoom_user_name,omitempty" json:"zoom_user_name,omitempty" xml:"zoom_user_name,omitempty"`
+	// Full name of the invitee the attendee was matched to (attendees only)
+	MappedInviteeName *string `form:"mapped_invitee_name,omitempty" json:"mapped_invitee_name,omitempty" xml:"mapped_invitee_name,omitempty"`
+	// Array of session objects with join/leave times (attendees only)
+	Sessions []*ParticipantSessionResponseBody `form:"sessions,omitempty" json:"sessions,omitempty" xml:"sessions,omitempty"`
+	// Average attendance percentage (attendees only, calculated)
+	AverageAttendance *int `form:"average_attendance,omitempty" json:"average_attendance,omitempty" xml:"average_attendance,omitempty"`
+	// Creation timestamp (RFC3339)
+	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
+	// Creator user info
+	CreatedBy *ITXUser `form:"created_by,omitempty" json:"created_by,omitempty" xml:"created_by,omitempty"`
+	// Last modified timestamp (RFC3339)
+	ModifiedAt *string `form:"modified_at,omitempty" json:"modified_at,omitempty" xml:"modified_at,omitempty"`
+	// Last modifier user info
+	ModifiedBy *ITXUser `form:"modified_by,omitempty" json:"modified_by,omitempty" xml:"modified_by,omitempty"`
 }
 
 // ITXMeetingAttachmentResponse is used to define fields on response body types.
@@ -7794,6 +7942,131 @@ func NewCreateItxPastMeetingParticipantUnauthorized(body *CreateItxPastMeetingPa
 	return v
 }
 
+// NewGetItxPastMeetingParticipantResultOK builds a "Meeting Service" service
+// "get-itx-past-meeting-participant" endpoint result from a HTTP "OK" response.
+func NewGetItxPastMeetingParticipantResultOK(body *GetItxPastMeetingParticipantResponseBody, etag *string) *meetingservice.GetItxPastMeetingParticipantResult {
+	v := &meetingservice.ITXPastMeetingParticipant{
+		ID:                    body.ID,
+		InviteeID:             body.InviteeID,
+		AttendeeID:            body.AttendeeID,
+		PastMeetingID:         body.PastMeetingID,
+		MeetingID:             body.MeetingID,
+		Email:                 body.Email,
+		FirstName:             body.FirstName,
+		LastName:              body.LastName,
+		Username:              body.Username,
+		LfUserID:              body.LfUserID,
+		OrgName:               body.OrgName,
+		JobTitle:              body.JobTitle,
+		OrgIsMember:           body.OrgIsMember,
+		OrgIsProjectMember:    body.OrgIsProjectMember,
+		CommitteeID:           body.CommitteeID,
+		CommitteeRole:         body.CommitteeRole,
+		IsCommitteeMember:     body.IsCommitteeMember,
+		CommitteeVotingStatus: body.CommitteeVotingStatus,
+		AvatarURL:             body.AvatarURL,
+		IsInvited:             body.IsInvited,
+		IsAttended:            body.IsAttended,
+		IsVerified:            body.IsVerified,
+		IsUnknown:             body.IsUnknown,
+		IsAiReconciled:        body.IsAiReconciled,
+		IsAutoMatched:         body.IsAutoMatched,
+		ZoomUserName:          body.ZoomUserName,
+		MappedInviteeName:     body.MappedInviteeName,
+		AverageAttendance:     body.AverageAttendance,
+		CreatedAt:             body.CreatedAt,
+		ModifiedAt:            body.ModifiedAt,
+	}
+	if body.Sessions != nil {
+		v.Sessions = make([]*meetingservice.ParticipantSession, len(body.Sessions))
+		for i, val := range body.Sessions {
+			if val == nil {
+				v.Sessions[i] = nil
+				continue
+			}
+			v.Sessions[i] = unmarshalParticipantSessionResponseBodyToMeetingserviceParticipantSession(val)
+		}
+	}
+	if body.CreatedBy != nil {
+		v.CreatedBy = unmarshalITXUserToMeetingserviceITXUser(body.CreatedBy)
+	}
+	if body.ModifiedBy != nil {
+		v.ModifiedBy = unmarshalITXUserToMeetingserviceITXUser(body.ModifiedBy)
+	}
+	res := &meetingservice.GetItxPastMeetingParticipantResult{
+		Participant: v,
+	}
+	res.Etag = etag
+
+	return res
+}
+
+// NewGetItxPastMeetingParticipantBadRequest builds a Meeting Service service
+// get-itx-past-meeting-participant endpoint BadRequest error.
+func NewGetItxPastMeetingParticipantBadRequest(body *GetItxPastMeetingParticipantBadRequestResponseBody) *meetingservice.BadRequestError {
+	v := &meetingservice.BadRequestError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewGetItxPastMeetingParticipantForbidden builds a Meeting Service service
+// get-itx-past-meeting-participant endpoint Forbidden error.
+func NewGetItxPastMeetingParticipantForbidden(body *GetItxPastMeetingParticipantForbiddenResponseBody) *meetingservice.ForbiddenError {
+	v := &meetingservice.ForbiddenError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewGetItxPastMeetingParticipantInternalServerError builds a Meeting Service
+// service get-itx-past-meeting-participant endpoint InternalServerError error.
+func NewGetItxPastMeetingParticipantInternalServerError(body *GetItxPastMeetingParticipantInternalServerErrorResponseBody) *meetingservice.InternalServerError {
+	v := &meetingservice.InternalServerError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewGetItxPastMeetingParticipantNotFound builds a Meeting Service service
+// get-itx-past-meeting-participant endpoint NotFound error.
+func NewGetItxPastMeetingParticipantNotFound(body *GetItxPastMeetingParticipantNotFoundResponseBody) *meetingservice.NotFoundError {
+	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewGetItxPastMeetingParticipantServiceUnavailable builds a Meeting Service
+// service get-itx-past-meeting-participant endpoint ServiceUnavailable error.
+func NewGetItxPastMeetingParticipantServiceUnavailable(body *GetItxPastMeetingParticipantServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
+	v := &meetingservice.ServiceUnavailableError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewGetItxPastMeetingParticipantUnauthorized builds a Meeting Service service
+// get-itx-past-meeting-participant endpoint Unauthorized error.
+func NewGetItxPastMeetingParticipantUnauthorized(body *GetItxPastMeetingParticipantUnauthorizedResponseBody) *meetingservice.UnauthorizedError {
+	v := &meetingservice.UnauthorizedError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
 // NewUpdateItxPastMeetingParticipantITXPastMeetingParticipantOK builds a
 // "Meeting Service" service "update-itx-past-meeting-participant" endpoint
 // result from a HTTP "OK" response.
@@ -7888,6 +8161,18 @@ func NewUpdateItxPastMeetingParticipantInternalServerError(body *UpdateItxPastMe
 // update-itx-past-meeting-participant endpoint NotFound error.
 func NewUpdateItxPastMeetingParticipantNotFound(body *UpdateItxPastMeetingParticipantNotFoundResponseBody) *meetingservice.NotFoundError {
 	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewUpdateItxPastMeetingParticipantPreconditionFailed builds a Meeting
+// Service service update-itx-past-meeting-participant endpoint
+// PreconditionFailed error.
+func NewUpdateItxPastMeetingParticipantPreconditionFailed(body *UpdateItxPastMeetingParticipantPreconditionFailedResponseBody) *meetingservice.PreconditionFailedError {
+	v := &meetingservice.PreconditionFailedError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
@@ -9647,6 +9932,44 @@ func ValidateGetItxPastMeetingChatResponseBody(body *GetItxPastMeetingChatRespon
 // ValidateCreateItxPastMeetingParticipantResponseBody runs the validations
 // defined on CreateItxPastMeetingParticipantResponseBody
 func ValidateCreateItxPastMeetingParticipantResponseBody(body *CreateItxPastMeetingParticipantResponseBody) (err error) {
+	if body.Email != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.email", *body.Email, goa.FormatEmail))
+	}
+	if body.CommitteeID != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.committee_id", *body.CommitteeID, goa.FormatUUID))
+	}
+	if body.AvatarURL != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.avatar_url", *body.AvatarURL, goa.FormatURI))
+	}
+	for _, e := range body.Sessions {
+		if e != nil {
+			if err2 := validateParticipantSessionResponseBody(e, "body.sessions[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.CreatedBy != nil {
+		if err2 := validateITXUser(body.CreatedBy, "body.created_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.ModifiedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.modified_at", *body.ModifiedAt, goa.FormatDateTime))
+	}
+	if body.ModifiedBy != nil {
+		if err2 := validateITXUser(body.ModifiedBy, "body.modified_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
+// ValidateGetItxPastMeetingParticipantResponseBody runs the validations
+// defined on GetItxPastMeetingParticipantResponseBody
+func ValidateGetItxPastMeetingParticipantResponseBody(body *GetItxPastMeetingParticipantResponseBody) (err error) {
 	if body.Email != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.email", *body.Email, goa.FormatEmail))
 	}
@@ -12461,6 +12784,80 @@ func ValidateCreateItxPastMeetingParticipantUnauthorizedResponseBody(body *Creat
 	return
 }
 
+// ValidateGetItxPastMeetingParticipantBadRequestResponseBody runs the
+// validations defined on GetItxPastMeetingParticipantBadRequestResponseBody
+func ValidateGetItxPastMeetingParticipantBadRequestResponseBody(body *GetItxPastMeetingParticipantBadRequestResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateGetItxPastMeetingParticipantForbiddenResponseBody runs the
+// validations defined on GetItxPastMeetingParticipantForbiddenResponseBody
+func ValidateGetItxPastMeetingParticipantForbiddenResponseBody(body *GetItxPastMeetingParticipantForbiddenResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateGetItxPastMeetingParticipantInternalServerErrorResponseBody runs the
+// validations defined on
+// GetItxPastMeetingParticipantInternalServerErrorResponseBody
+func ValidateGetItxPastMeetingParticipantInternalServerErrorResponseBody(body *GetItxPastMeetingParticipantInternalServerErrorResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateGetItxPastMeetingParticipantNotFoundResponseBody runs the
+// validations defined on GetItxPastMeetingParticipantNotFoundResponseBody
+func ValidateGetItxPastMeetingParticipantNotFoundResponseBody(body *GetItxPastMeetingParticipantNotFoundResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateGetItxPastMeetingParticipantServiceUnavailableResponseBody runs the
+// validations defined on
+// GetItxPastMeetingParticipantServiceUnavailableResponseBody
+func ValidateGetItxPastMeetingParticipantServiceUnavailableResponseBody(body *GetItxPastMeetingParticipantServiceUnavailableResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateGetItxPastMeetingParticipantUnauthorizedResponseBody runs the
+// validations defined on GetItxPastMeetingParticipantUnauthorizedResponseBody
+func ValidateGetItxPastMeetingParticipantUnauthorizedResponseBody(body *GetItxPastMeetingParticipantUnauthorizedResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
 // ValidateUpdateItxPastMeetingParticipantBadRequestResponseBody runs the
 // validations defined on UpdateItxPastMeetingParticipantBadRequestResponseBody
 func ValidateUpdateItxPastMeetingParticipantBadRequestResponseBody(body *UpdateItxPastMeetingParticipantBadRequestResponseBody) (err error) {
@@ -12501,6 +12898,19 @@ func ValidateUpdateItxPastMeetingParticipantInternalServerErrorResponseBody(body
 // ValidateUpdateItxPastMeetingParticipantNotFoundResponseBody runs the
 // validations defined on UpdateItxPastMeetingParticipantNotFoundResponseBody
 func ValidateUpdateItxPastMeetingParticipantNotFoundResponseBody(body *UpdateItxPastMeetingParticipantNotFoundResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateUpdateItxPastMeetingParticipantPreconditionFailedResponseBody runs
+// the validations defined on
+// UpdateItxPastMeetingParticipantPreconditionFailedResponseBody
+func ValidateUpdateItxPastMeetingParticipantPreconditionFailedResponseBody(body *UpdateItxPastMeetingParticipantPreconditionFailedResponseBody) (err error) {
 	if body.Code == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
 	}
@@ -14269,6 +14679,83 @@ func validateParticipantSessionResponseBody(body *ParticipantSessionResponseBody
 	}
 	if body.LeaveTime != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat(path+".leave_time", *body.LeaveTime, goa.FormatDateTime))
+	}
+	return
+}
+
+// ValidateITXPastMeetingParticipantResponseBody runs the validations defined
+// on ITXPastMeetingParticipant
+func ValidateITXPastMeetingParticipantResponseBody(body *ITXPastMeetingParticipantResponseBody) (err error) {
+	if body.Email != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.email", *body.Email, goa.FormatEmail))
+	}
+	if body.CommitteeID != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.committee_id", *body.CommitteeID, goa.FormatUUID))
+	}
+	if body.AvatarURL != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.avatar_url", *body.AvatarURL, goa.FormatURI))
+	}
+	for _, e := range body.Sessions {
+		if e != nil {
+			if err2 := validateParticipantSessionResponseBody(e, "body.sessions[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.CreatedBy != nil {
+		if err2 := validateITXUser(body.CreatedBy, "body.created_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.ModifiedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.modified_at", *body.ModifiedAt, goa.FormatDateTime))
+	}
+	if body.ModifiedBy != nil {
+		if err2 := validateITXUser(body.ModifiedBy, "body.modified_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	return
+}
+
+// validateITXPastMeetingParticipantResponseBody checks
+// ITXPastMeetingParticipant and reports errors using the path supplied by its
+// caller
+func validateITXPastMeetingParticipantResponseBody(body *ITXPastMeetingParticipantResponseBody, path string) (err error) {
+	if body.Email != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".email", *body.Email, goa.FormatEmail))
+	}
+	if body.CommitteeID != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".committee_id", *body.CommitteeID, goa.FormatUUID))
+	}
+	if body.AvatarURL != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".avatar_url", *body.AvatarURL, goa.FormatURI))
+	}
+	for _, e := range body.Sessions {
+		if e != nil {
+			if err2 := validateParticipantSessionResponseBody(e, path+".sessions[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	if body.CreatedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".created_at", *body.CreatedAt, goa.FormatDateTime))
+	}
+	if body.CreatedBy != nil {
+		if err2 := validateITXUser(body.CreatedBy, path+".created_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
+	}
+	if body.ModifiedAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".modified_at", *body.ModifiedAt, goa.FormatDateTime))
+	}
+	if body.ModifiedBy != nil {
+		if err2 := validateITXUser(body.ModifiedBy, path+".modified_by"); err2 != nil {
+			err = goa.MergeErrors(err, err2)
+		}
 	}
 	return
 }

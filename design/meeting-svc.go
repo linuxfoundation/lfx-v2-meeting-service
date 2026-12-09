@@ -1530,8 +1530,55 @@ var _ = Service("Meeting Service", func() {
 		})
 	})
 
+	Method("get-itx-past-meeting-participant", func() {
+		Description("Get a past meeting participant through ITX API proxy - the merged view of its invitee and attendee records. The ETag response header carries the revisions of those records, combined, for use as If-Match on update")
+
+		Security(JWTAuth)
+
+		Payload(func() {
+			BearerTokenAttribute()
+			VersionAttribute()
+			Attribute("past_meeting_id", String, "Past meeting ID (meeting_id-occurrence_id format)", func() {
+				Example("12343245463-1630560600000")
+			})
+			Attribute("participant_id", String, "Participant ID (invitee_id or attendee_id)", func() {
+				Example("ea1e8536-a985-4cf5-b981-a170927a1d11")
+			})
+			Required("past_meeting_id", "participant_id")
+		})
+
+		Result(func() {
+			Attribute("participant", ITXPastMeetingParticipant)
+			EtagAttribute()
+			Required("participant")
+		})
+
+		Error("BadRequest", BadRequestError, "Invalid request")
+		Error("Unauthorized", UnauthorizedError, "Unauthorized")
+		Error("Forbidden", ForbiddenError, "Forbidden")
+		Error("NotFound", NotFoundError, "Participant not found")
+		Error("InternalServerError", InternalServerError, "Internal server error")
+		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
+
+		HTTP(func() {
+			GET("/itx/past_meetings/{past_meeting_id}/participants/{participant_id}")
+			Param("version:v")
+			Header("bearer_token:Authorization")
+			Response(StatusOK, func() {
+				Body("participant")
+				Header("etag:ETag")
+			})
+			Response("BadRequest", StatusBadRequest)
+			Response("Unauthorized", StatusUnauthorized)
+			Response("Forbidden", StatusForbidden)
+			Response("NotFound", StatusNotFound)
+			Response("InternalServerError", StatusInternalServerError)
+			Response("ServiceUnavailable", StatusServiceUnavailable)
+		})
+	})
+
 	Method("update-itx-past-meeting-participant", func() {
-		Description("Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed")
+		Description("Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed. An optional If-Match header (the ETag from a GET of the participant) makes the update fail with 412 if a record it changes was modified since it was read.")
 
 		Security(JWTAuth)
 
@@ -1598,6 +1645,8 @@ var _ = Service("Meeting Service", func() {
 				Example("John Doe")
 			})
 
+			IfMatchAttribute()
+
 			Required("past_meeting_id", "participant_id")
 		})
 
@@ -1607,6 +1656,7 @@ var _ = Service("Meeting Service", func() {
 		Error("Unauthorized", UnauthorizedError, "Unauthorized")
 		Error("Forbidden", ForbiddenError, "Forbidden")
 		Error("NotFound", NotFoundError, "Participant not found")
+		Error("PreconditionFailed", PreconditionFailedError, "If-Match is stale: the participant changed since it was read")
 		Error("InternalServerError", InternalServerError, "Internal server error")
 		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
 
@@ -1614,11 +1664,13 @@ var _ = Service("Meeting Service", func() {
 			PUT("/itx/past_meetings/{past_meeting_id}/participants/{participant_id}")
 			Param("version:v")
 			Header("bearer_token:Authorization")
+			Header("if_match:If-Match")
 			Response(StatusOK)
 			Response("BadRequest", StatusBadRequest)
 			Response("Unauthorized", StatusUnauthorized)
 			Response("Forbidden", StatusForbidden)
 			Response("NotFound", StatusNotFound)
+			Response("PreconditionFailed", StatusPreconditionFailed)
 			Response("InternalServerError", StatusInternalServerError)
 			Response("ServiceUnavailable", StatusServiceUnavailable)
 		})

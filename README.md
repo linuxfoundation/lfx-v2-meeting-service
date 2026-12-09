@@ -452,7 +452,8 @@ Access the live docs when the service is running:
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/itx/past_meetings/{past_meeting_id}/participants` | POST | Add participant |
-| `/itx/past_meetings/{past_meeting_id}/participants/{participant_id}` | PUT | Update participant |
+| `/itx/past_meetings/{past_meeting_id}/participants/{participant_id}` | GET | Get participant (returns an `ETag`) |
+| `/itx/past_meetings/{past_meeting_id}/participants/{participant_id}` | PUT | Update participant (optional `If-Match`; `412` if a changed record is stale; creates and deletes are unconditional) |
 | `/itx/past_meetings/{past_meeting_id}/participants/{participant_id}` | DELETE | Delete participant |
 
 #### ITX Meeting Attachment Operations

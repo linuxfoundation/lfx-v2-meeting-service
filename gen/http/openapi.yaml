@@ -3155,11 +3155,90 @@ paths:
             security:
                 - jwt_header_Authorization: []
     /itx/past_meetings/{past_meeting_id}/participants/{participant_id}:
+        get:
+            tags:
+                - Meeting Service
+            summary: get-itx-past-meeting-participant Meeting Service
+            description: Get a past meeting participant through ITX API proxy - the merged view of its invitee and attendee records. The ETag response header carries the revisions of those records, combined, for use as If-Match on update
+            operationId: Meeting Service#get-itx-past-meeting-participant
+            parameters:
+                - name: v
+                  in: query
+                  description: Version of the API
+                  required: false
+                  type: string
+                  enum:
+                    - "1"
+                - name: past_meeting_id
+                  in: path
+                  description: Past meeting ID (meeting_id-occurrence_id format)
+                  required: true
+                  type: string
+                - name: participant_id
+                  in: path
+                  description: Participant ID (invitee_id or attendee_id)
+                  required: true
+                  type: string
+            responses:
+                "200":
+                    description: OK response.
+                    schema:
+                        $ref: '#/definitions/MeetingServiceGetItxPastMeetingParticipantResponseBody'
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            type: string
+                "400":
+                    description: 'BadRequest: Invalid request'
+                    schema:
+                        $ref: '#/definitions/BadRequestError'
+                        required:
+                            - code
+                            - message
+                "401":
+                    description: 'Unauthorized: Unauthorized'
+                    schema:
+                        $ref: '#/definitions/UnauthorizedError'
+                        required:
+                            - code
+                            - message
+                "403":
+                    description: 'Forbidden: Forbidden'
+                    schema:
+                        $ref: '#/definitions/ForbiddenError'
+                        required:
+                            - code
+                            - message
+                "404":
+                    description: 'NotFound: Participant not found'
+                    schema:
+                        $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "500":
+                    description: 'InternalServerError: Internal server error'
+                    schema:
+                        $ref: '#/definitions/InternalServerError'
+                        required:
+                            - code
+                            - message
+                "503":
+                    description: 'ServiceUnavailable: Service unavailable'
+                    schema:
+                        $ref: '#/definitions/ServiceUnavailableError'
+                        required:
+                            - code
+                            - message
+            schemes:
+                - http
+            security:
+                - jwt_header_Authorization: []
         put:
             tags:
                 - Meeting Service
             summary: update-itx-past-meeting-participant Meeting Service
-            description: Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed
+            description: Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed. An optional If-Match header (the ETag from a GET of the participant) makes the update fail with 412 if a record it changes was modified since it was read.
             operationId: Meeting Service#update-itx-past-meeting-participant
             parameters:
                 - name: v
@@ -3178,6 +3257,11 @@ paths:
                   in: path
                   description: Participant ID (invitee_id or attendee_id)
                   required: true
+                  type: string
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  required: false
                   type: string
                 - name: Update-Itx-Past-Meeting-ParticipantRequestBody
                   in: body
@@ -3214,6 +3298,13 @@ paths:
                     description: 'NotFound: Participant not found'
                     schema:
                         $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the participant changed since it was read'
+                    schema:
+                        $ref: '#/definitions/PreconditionFailedError'
                         required:
                             - code
                             - message
@@ -6086,6 +6177,9 @@ definitions:
     MeetingServiceGetItxMeetingResponseBody:
         title: MeetingServiceGetItxMeetingResponseBody
         $ref: '#/definitions/ITXZoomMeetingResponse'
+    MeetingServiceGetItxPastMeetingParticipantResponseBody:
+        title: MeetingServiceGetItxPastMeetingParticipantResponseBody
+        $ref: '#/definitions/ITXPastMeetingParticipant'
     MeetingServiceGetItxPastMeetingResponseBody:
         title: MeetingServiceGetItxPastMeetingResponseBody
         $ref: '#/definitions/ITXPastZoomMeeting'

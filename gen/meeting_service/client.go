@@ -49,6 +49,7 @@ type Client struct {
 	UpdateItxPastMeetingSummaryEndpoint           goa.Endpoint
 	GetItxPastMeetingChatEndpoint                 goa.Endpoint
 	CreateItxPastMeetingParticipantEndpoint       goa.Endpoint
+	GetItxPastMeetingParticipantEndpoint          goa.Endpoint
 	UpdateItxPastMeetingParticipantEndpoint       goa.Endpoint
 	DeleteItxPastMeetingParticipantEndpoint       goa.Endpoint
 	GetItxMeetingAttachmentsEndpoint              goa.Endpoint
@@ -67,7 +68,7 @@ type Client struct {
 }
 
 // NewClient initializes a "Meeting Service" service client given the endpoints.
-func NewClient(readyz, livez, createItxMeeting, getItxMeeting, deleteItxMeeting, updateItxMeeting, getItxMeetingCount, createItxRegistrant, selfRegisterItxMeeting, selfUnregisterItxMeeting, getItxRegistrant, updateItxRegistrant, deleteItxRegistrant, getItxJoinLink, getItxRegistrantIcs, resendItxRegistrantInvitation, selfResendItxRegistrantInvitation, resendItxMeetingInvitations, registerItxCommitteeMembers, updateItxOccurrence, deleteItxOccurrence, submitItxMeetingResponse, createItxPastMeeting, getItxPastMeeting, deleteItxPastMeeting, deleteItxPastMeetingRecording, deleteItxPastMeetingTranscript, deleteItxPastMeetingSummary, updateItxPastMeeting, getItxPastMeetingSummary, updateItxPastMeetingSummary, getItxPastMeetingChat, createItxPastMeetingParticipant, updateItxPastMeetingParticipant, deleteItxPastMeetingParticipant, getItxMeetingAttachments, createItxMeetingAttachment, getItxMeetingAttachment, updateItxMeetingAttachment, deleteItxMeetingAttachment, createItxMeetingAttachmentPresign, getItxMeetingAttachmentDownload, createItxPastMeetingAttachment, getItxPastMeetingAttachment, updateItxPastMeetingAttachment, deleteItxPastMeetingAttachment, createItxPastMeetingAttachmentPresign, getItxPastMeetingAttachmentDownload goa.Endpoint) *Client {
+func NewClient(readyz, livez, createItxMeeting, getItxMeeting, deleteItxMeeting, updateItxMeeting, getItxMeetingCount, createItxRegistrant, selfRegisterItxMeeting, selfUnregisterItxMeeting, getItxRegistrant, updateItxRegistrant, deleteItxRegistrant, getItxJoinLink, getItxRegistrantIcs, resendItxRegistrantInvitation, selfResendItxRegistrantInvitation, resendItxMeetingInvitations, registerItxCommitteeMembers, updateItxOccurrence, deleteItxOccurrence, submitItxMeetingResponse, createItxPastMeeting, getItxPastMeeting, deleteItxPastMeeting, deleteItxPastMeetingRecording, deleteItxPastMeetingTranscript, deleteItxPastMeetingSummary, updateItxPastMeeting, getItxPastMeetingSummary, updateItxPastMeetingSummary, getItxPastMeetingChat, createItxPastMeetingParticipant, getItxPastMeetingParticipant, updateItxPastMeetingParticipant, deleteItxPastMeetingParticipant, getItxMeetingAttachments, createItxMeetingAttachment, getItxMeetingAttachment, updateItxMeetingAttachment, deleteItxMeetingAttachment, createItxMeetingAttachmentPresign, getItxMeetingAttachmentDownload, createItxPastMeetingAttachment, getItxPastMeetingAttachment, updateItxPastMeetingAttachment, deleteItxPastMeetingAttachment, createItxPastMeetingAttachmentPresign, getItxPastMeetingAttachmentDownload goa.Endpoint) *Client {
 	return &Client{
 		ReadyzEndpoint:                                readyz,
 		LivezEndpoint:                                 livez,
@@ -102,6 +103,7 @@ func NewClient(readyz, livez, createItxMeeting, getItxMeeting, deleteItxMeeting,
 		UpdateItxPastMeetingSummaryEndpoint:           updateItxPastMeetingSummary,
 		GetItxPastMeetingChatEndpoint:                 getItxPastMeetingChat,
 		CreateItxPastMeetingParticipantEndpoint:       createItxPastMeetingParticipant,
+		GetItxPastMeetingParticipantEndpoint:          getItxPastMeetingParticipant,
 		UpdateItxPastMeetingParticipantEndpoint:       updateItxPastMeetingParticipant,
 		DeleteItxPastMeetingParticipantEndpoint:       deleteItxPastMeetingParticipant,
 		GetItxMeetingAttachmentsEndpoint:              getItxMeetingAttachments,
@@ -680,6 +682,25 @@ func (c *Client) CreateItxPastMeetingParticipant(ctx context.Context, p *CreateI
 	return ires.(*ITXPastMeetingParticipant), nil
 }
 
+// GetItxPastMeetingParticipant calls the "get-itx-past-meeting-participant"
+// endpoint of the "Meeting Service" service.
+// GetItxPastMeetingParticipant may return the following errors:
+//   - "BadRequest" (type *BadRequestError): Invalid request
+//   - "Unauthorized" (type *UnauthorizedError): Unauthorized
+//   - "Forbidden" (type *ForbiddenError): Forbidden
+//   - "NotFound" (type *NotFoundError): Participant not found
+//   - "InternalServerError" (type *InternalServerError): Internal server error
+//   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
+//   - error: internal error
+func (c *Client) GetItxPastMeetingParticipant(ctx context.Context, p *GetItxPastMeetingParticipantPayload) (res *GetItxPastMeetingParticipantResult, err error) {
+	var ires any
+	ires, err = c.GetItxPastMeetingParticipantEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*GetItxPastMeetingParticipantResult), nil
+}
+
 // UpdateItxPastMeetingParticipant calls the
 // "update-itx-past-meeting-participant" endpoint of the "Meeting Service"
 // service.
@@ -688,6 +709,7 @@ func (c *Client) CreateItxPastMeetingParticipant(ctx context.Context, p *CreateI
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
 //   - "NotFound" (type *NotFoundError): Participant not found
+//   - "PreconditionFailed" (type *PreconditionFailedError): If-Match is stale: the participant changed since it was read
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error

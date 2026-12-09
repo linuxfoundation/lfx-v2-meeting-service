@@ -25,7 +25,28 @@ func (c *Client) CreateInvitee(ctx context.Context, pastMeetingID string, req *i
 	})
 }
 
-// UpdateInvitee updates an invitee for a past meeting via the ITX proxy.
+// GetInvitee retrieves a single invitee of a past meeting via the ITX proxy. The ETag response header, the
+// invitee's revision, is returned in the ETag field.
+func (c *Client) GetInvitee(ctx context.Context, pastMeetingID, inviteeID string) (*itx.InviteeResponse, error) {
+	invitee, header, err := doJSONTypedWithHeaders[itx.InviteeResponse](c, ctx, apiRequest{
+		method:          http.MethodGet,
+		path:            "/v2/zoom/past_meetings/%s/invitees/%s",
+		pathArgs:        []any{pastMeetingID, inviteeID},
+		accept:          acceptJSON,
+		debugOp:         "GetInvitee",
+		debugFields:     []any{"pastMeetingID", pastMeetingID, "inviteeID", inviteeID},
+		parseError:      "failed to unmarshal response",
+		skipResponseLog: true,
+	})
+	if err != nil {
+		return nil, err
+	}
+	invitee.ETag = header.Get("ETag")
+	return invitee, nil
+}
+
+// UpdateInvitee updates an invitee for a past meeting via the ITX proxy. A non-empty req.IfMatch makes the update
+// conditional on the invitee's revision.
 // ITX returns 204 No Content on success; doJSONTypedOptional returns (nil, nil)
 // on an empty body, preserving the pre-refactor behaviour of always returning nil.
 func (c *Client) UpdateInvitee(ctx context.Context, pastMeetingID, inviteeID string, req *itx.UpdateInviteeRequest) (*itx.InviteeResponse, error) {
@@ -34,6 +55,7 @@ func (c *Client) UpdateInvitee(ctx context.Context, pastMeetingID, inviteeID str
 		path:            "/v2/zoom/past_meetings/%s/invitees/%s",
 		pathArgs:        []any{pastMeetingID, inviteeID},
 		body:            req,
+		headers:         ifMatchHeaders(req.IfMatch),
 		debugOp:         "UpdateInvitee",
 		debugFields:     []any{"pastMeetingID", pastMeetingID, "inviteeID", inviteeID},
 		skipBodyLog:     true,
@@ -71,7 +93,7 @@ func (c *Client) CreateAttendee(ctx context.Context, pastMeetingID string, req *
 // meeting via the ITX proxy. Used to refetch ground truth after a 204 No
 // Content update response, since ITX omits changed fields it did not return.
 func (c *Client) GetAttendee(ctx context.Context, pastMeetingID, attendeeID string) (*itx.AttendeeResponse, error) {
-	return doJSONTyped[itx.AttendeeResponse](c, ctx, apiRequest{
+	attendee, header, err := doJSONTypedWithHeaders[itx.AttendeeResponse](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/past_meetings/%s/attendees/%s",
 		pathArgs:        []any{pastMeetingID, attendeeID},
@@ -81,9 +103,15 @@ func (c *Client) GetAttendee(ctx context.Context, pastMeetingID, attendeeID stri
 		parseError:      "failed to unmarshal response",
 		skipResponseLog: true,
 	})
+	if err != nil {
+		return nil, err
+	}
+	attendee.ETag = header.Get("ETag")
+	return attendee, nil
 }
 
-// UpdateAttendee updates an attendee for a past meeting via the ITX proxy.
+// UpdateAttendee updates an attendee for a past meeting via the ITX proxy. A non-empty req.IfMatch makes the update
+// conditional on the attendee's revision.
 // ITX returns 204 No Content on success; doJSONTypedOptional returns (nil, nil)
 // on an empty body, preserving the pre-refactor behaviour of always returning nil.
 func (c *Client) UpdateAttendee(ctx context.Context, pastMeetingID, attendeeID string, req *itx.UpdateAttendeeRequest) (*itx.AttendeeResponse, error) {
@@ -92,6 +120,7 @@ func (c *Client) UpdateAttendee(ctx context.Context, pastMeetingID, attendeeID s
 		path:            "/v2/zoom/past_meetings/%s/attendees/%s",
 		pathArgs:        []any{pastMeetingID, attendeeID},
 		body:            req,
+		headers:         ifMatchHeaders(req.IfMatch),
 		debugOp:         "UpdateAttendee",
 		debugFields:     []any{"pastMeetingID", pastMeetingID, "attendeeID", attendeeID},
 		skipBodyLog:     true,

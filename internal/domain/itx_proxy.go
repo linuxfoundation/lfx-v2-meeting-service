@@ -58,6 +58,7 @@ type ITXPastMeetingSummaryClient interface {
 // ITXInviteeClient defines the interface for ITX invitee operations
 type ITXInviteeClient interface {
 	CreateInvitee(ctx context.Context, pastMeetingID string, req *itx.CreateInviteeRequest) (*itx.InviteeResponse, error)
+	GetInvitee(ctx context.Context, pastMeetingID, inviteeID string) (*itx.InviteeResponse, error)
 	UpdateInvitee(ctx context.Context, pastMeetingID, inviteeID string, req *itx.UpdateInviteeRequest) (*itx.InviteeResponse, error)
 	DeleteInvitee(ctx context.Context, pastMeetingID, inviteeID string) error
 }
