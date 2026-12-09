@@ -132,10 +132,14 @@ type Service interface {
 	// the whole set of editable fields. A GET response is not a safe PUT body: GET
 	// can return meeting_type values (for example Board) that PUT rejects with
 	// 400, because PUT accepts only regular or webinar, so omit meeting_type or
-	// send one of those. An empty value or false is not sent to ITX. meeting_id
-	// and project_uid are immutable: a value that differs from the stored one
-	// returns 403, and echoing the stored value is accepted. Which stored fields
-	// ITX leaves alone, because other writers own them, is owned by ITX.
+	// send one of those. Optional empty values and false are not sent to ITX, but
+	// meeting_id, occurrence_id, start_time, duration and timezone are always
+	// sent: when omitted they go to ITX as empty strings and 0, so omission does
+	// not preserve them and a client must send their current values on every
+	// update. meeting_id and project_uid are immutable: a value that differs from
+	// the stored one returns 403, and echoing the stored value is accepted. Which
+	// stored fields ITX leaves alone, because other writers own them, is owned by
+	// ITX.
 	UpdateItxPastMeeting(context.Context, *UpdateItxPastMeetingPayload) (err error)
 	// Get a specific past meeting summary through ITX API proxy. The ETag response
 	// header carries the summary's revision for use as If-Match on update
@@ -173,9 +177,17 @@ type Service interface {
 	// every invitee update. is_verified false is not sent, so a verified attendee
 	// cannot be cleared here. The ETag is opaque and covers both records; a value
 	// that is not a participant ETag returns 400. Setting is_invited or
-	// is_attended to true creates a missing record, and to false deletes it;
-	// If-Match is checked only for updates of existing records: creating a record
-	// and is_invited or is_attended false take no precondition.
+	// is_attended to false deletes the record. Setting one to true creates a
+	// missing record only when the body also carries data for that record: for an
+	// invitee any invitee field (names, org_name, job_title, committee_role,
+	// committee_voting_status, email, lf_user_id or username); for an attendee any
+	// attendee field (org_name, job_title, committee_role,
+	// committee_voting_status, the is_* flags, zoom_user_name,
+	// mapped_invitee_name, email, lf_user_id or username), and first_name and
+	// last_name alone do not count. Without that data the request succeeds without
+	// creating the record; If-Match is checked only for updates of existing
+	// records: creating a record and is_invited or is_attended false take no
+	// precondition.
 	UpdateItxPastMeetingParticipant(context.Context, *UpdateItxPastMeetingParticipantPayload) (res *ITXPastMeetingParticipant, err error)
 	// Delete a past meeting participant through ITX API proxy - deletes invitee
 	// and/or attendee records as needed
