@@ -60,8 +60,10 @@ type Service interface {
 	// header (the ETag from a GET) makes the update fail with 412 if it changed
 	// since it was read. If-Match is optional: V2 forwards it to ITX, and without
 	// it the write is unconditional (428 does not apply). A malformed value
-	// returns 400. Semantics: full replacement. Send the whole representation of
-	// the registrant, as returned by GET; ITX owns the persistence of omitted
+	// returns 400. Semantics: full replacement. Send the registrant's editable
+	// fields, the same ones as on create plus user_id. The read-only fields of a
+	// GET (id, type, counts, invite delivery and audit fields) are ignored, and an
+	// empty value or false is not sent to ITX. ITX owns the persistence of omitted
 	// optional fields, with one exception: an omitted attendance keeps the stored
 	// value. user_id and username must be sent back as stored: ITX rejects a
 	// changed or omitted value on a linked registrant with 400.
@@ -90,9 +92,12 @@ type Service interface {
 	// (428 does not apply). A malformed value returns 400. Semantics: targeted
 	// change of one occurrence, not a replacement of the meeting. Every body field
 	// is optional, and a field that is omitted is not sent to ITX, so this request
-	// does not change it. An empty string or zero value counts as omitted, so
-	// topic and agenda cannot be cleared here. ITX owns the persistence of the
-	// occurrence.
+	// does not change it. An empty topic or agenda counts as omitted, so neither
+	// can be cleared here. duration and start_time must be omitted to stay
+	// unchanged: a duration of 0 or an empty start_time fails validation with 400.
+	// recurrence is sent as one object: a partial recurrence sends an omitted type
+	// or repeat_interval as 0, so send those two whenever recurrence is sent. ITX
+	// owns the persistence of the occurrence.
 	UpdateItxOccurrence(context.Context, *UpdateItxOccurrencePayload) (err error)
 	// Delete a specific occurrence of a recurring meeting through ITX API proxy.
 	// Accepts an optional JSON body {"note": "..."} (at most 4000 characters) that
@@ -124,10 +129,13 @@ type Service interface {
 	// was read. If-Match is optional: V2 forwards it to ITX, and without it the
 	// write is unconditional (428 does not apply). A malformed value returns 400.
 	// Semantics: full replacement of the past meeting's editable attributes. Send
-	// the whole representation, as returned by GET. meeting_id and project_uid are
-	// immutable: a value that differs from the stored one returns 403, and echoing
-	// the stored value is accepted. Which stored fields ITX leaves alone, because
-	// other writers own them, is owned by ITX.
+	// the whole set of editable fields. A GET response is not a safe PUT body: GET
+	// can return meeting_type values (for example Board) that PUT rejects with
+	// 400, because PUT accepts only regular or webinar, so omit meeting_type or
+	// send one of those. An empty value or false is not sent to ITX. meeting_id
+	// and project_uid are immutable: a value that differs from the stored one
+	// returns 403, and echoing the stored value is accepted. Which stored fields
+	// ITX leaves alone, because other writers own them, is owned by ITX.
 	UpdateItxPastMeeting(context.Context, *UpdateItxPastMeetingPayload) (err error)
 	// Get a specific past meeting summary through ITX API proxy. The ETag response
 	// header carries the summary's revision for use as If-Match on update
@@ -158,11 +166,16 @@ type Service interface {
 	// changes was modified since it was read. If-Match is optional: V2 forwards it
 	// to ITX, and without it the write is unconditional (428 does not apply). A
 	// malformed value returns 400. Semantics: partial merge. Only the fields that
-	// are sent change, and omitted fields keep their stored values. The ETag is
-	// opaque and covers both records; a value that is not a participant ETag
-	// returns 400. Setting is_invited or is_attended to true creates a missing
-	// record, and to false deletes it; creating or deleting a record takes no
-	// If-Match precondition.
+	// are sent change, and omitted fields keep their stored values, with these
+	// exceptions. Invitee fields are applied only when is_invited is true; without
+	// it they are ignored. first_name and last_name are always sent to ITX, which
+	// requires them, so an omitted one is sent as an empty string: send both on
+	// every invitee update. is_verified false is not sent, so a verified attendee
+	// cannot be cleared here. The ETag is opaque and covers both records; a value
+	// that is not a participant ETag returns 400. Setting is_invited or
+	// is_attended to true creates a missing record, and to false deletes it;
+	// If-Match is checked only for updates of existing records: creating a record
+	// and is_invited or is_attended false take no precondition.
 	UpdateItxPastMeetingParticipant(context.Context, *UpdateItxPastMeetingParticipantPayload) (res *ITXPastMeetingParticipant, err error)
 	// Delete a past meeting participant through ITX API proxy - deletes invitee
 	// and/or attendee records as needed
