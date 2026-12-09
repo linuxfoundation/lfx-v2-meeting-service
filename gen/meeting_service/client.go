@@ -696,13 +696,13 @@ func (c *Client) DeleteItxPastMeetingParticipant(ctx context.Context, p *DeleteI
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error
-func (c *Client) GetItxMeetingAttachments(ctx context.Context, p *GetItxMeetingAttachmentsPayload) (res []*ITXMeetingAttachment, err error) {
+func (c *Client) GetItxMeetingAttachments(ctx context.Context, p *GetItxMeetingAttachmentsPayload) (res []*ITXMeetingAttachmentRecord, err error) {
 	var ires any
 	ires, err = c.GetItxMeetingAttachmentsEndpoint(ctx, p)
 	if err != nil {
 		return
 	}
-	return ires.([]*ITXMeetingAttachment), nil
+	return ires.([]*ITXMeetingAttachmentRecord), nil
 }
 
 // CreateItxMeetingAttachment calls the "create-itx-meeting-attachment"
@@ -734,13 +734,13 @@ func (c *Client) CreateItxMeetingAttachment(ctx context.Context, p *CreateItxMee
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error
-func (c *Client) GetItxMeetingAttachment(ctx context.Context, p *GetItxMeetingAttachmentPayload) (res *ITXMeetingAttachment, err error) {
+func (c *Client) GetItxMeetingAttachment(ctx context.Context, p *GetItxMeetingAttachmentPayload) (res *GetItxMeetingAttachmentResult, err error) {
 	var ires any
 	ires, err = c.GetItxMeetingAttachmentEndpoint(ctx, p)
 	if err != nil {
 		return
 	}
-	return ires.(*ITXMeetingAttachment), nil
+	return ires.(*GetItxMeetingAttachmentResult), nil
 }
 
 // UpdateItxMeetingAttachment calls the "update-itx-meeting-attachment"
@@ -750,6 +750,7 @@ func (c *Client) GetItxMeetingAttachment(ctx context.Context, p *GetItxMeetingAt
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
 //   - "NotFound" (type *NotFoundError): Attachment not found
+//   - "PreconditionFailed" (type *PreconditionFailedError): If-Match is stale: the resource changed since it was read
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error
@@ -843,13 +844,13 @@ func (c *Client) CreateItxPastMeetingAttachment(ctx context.Context, p *CreateIt
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error
-func (c *Client) GetItxPastMeetingAttachment(ctx context.Context, p *GetItxPastMeetingAttachmentPayload) (res *ITXPastMeetingAttachment, err error) {
+func (c *Client) GetItxPastMeetingAttachment(ctx context.Context, p *GetItxPastMeetingAttachmentPayload) (res *GetItxPastMeetingAttachmentResult, err error) {
 	var ires any
 	ires, err = c.GetItxPastMeetingAttachmentEndpoint(ctx, p)
 	if err != nil {
 		return
 	}
-	return ires.(*ITXPastMeetingAttachment), nil
+	return ires.(*GetItxPastMeetingAttachmentResult), nil
 }
 
 // UpdateItxPastMeetingAttachment calls the
@@ -860,6 +861,7 @@ func (c *Client) GetItxPastMeetingAttachment(ctx context.Context, p *GetItxPastM
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
 //   - "NotFound" (type *NotFoundError): Attachment not found
+//   - "PreconditionFailed" (type *PreconditionFailedError): If-Match is stale: the resource changed since it was read
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error

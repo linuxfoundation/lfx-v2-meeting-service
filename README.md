@@ -459,8 +459,8 @@ Access the live docs when the service is running:
 |----------|--------|-------------|
 | `/itx/meetings/{meeting_id}/attachments` | GET | List attachments (optional `occurrence_id` filter) |
 | `/itx/meetings/{meeting_id}/attachments` | POST | Create attachment (optional `occurrence_id` scope) |
-| `/itx/meetings/{meeting_id}/attachments/{attachment_id}` | GET | Get attachment metadata |
-| `/itx/meetings/{meeting_id}/attachments/{attachment_id}` | PUT | Update attachment |
+| `/itx/meetings/{meeting_id}/attachments/{attachment_id}` | GET | Get attachment metadata (returns an `ETag`) |
+| `/itx/meetings/{meeting_id}/attachments/{attachment_id}` | PUT | Update attachment (optional `If-Match`, `412` if stale) |
 | `/itx/meetings/{meeting_id}/attachments/{attachment_id}` | DELETE | Delete attachment |
 | `/itx/meetings/{meeting_id}/attachments/presign` | POST | Generate presigned upload URL |
 | `/itx/meetings/{meeting_id}/attachments/{attachment_id}/download` | GET | Get download URL |
@@ -470,8 +470,8 @@ Access the live docs when the service is running:
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/itx/past_meetings/{meeting_and_occurrence_id}/attachments` | POST | Create past meeting attachment |
-| `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}` | GET | Get attachment metadata |
-| `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}` | PUT | Update attachment |
+| `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}` | GET | Get attachment metadata (returns an `ETag`) |
+| `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}` | PUT | Update attachment (optional `If-Match`, `412` if stale) |
 | `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}` | DELETE | Delete attachment |
 | `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/presign` | POST | Generate presigned upload URL |
 | `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}/download` | GET | Get download URL |

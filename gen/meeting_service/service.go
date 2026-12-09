@@ -122,12 +122,19 @@ type Service interface {
 	// List the attachments of a meeting through ITX API proxy. With occurrence_id,
 	// returns the attachments that apply to that occurrence: the ones scoped to it
 	// plus the ones that apply to all occurrences
-	GetItxMeetingAttachments(context.Context, *GetItxMeetingAttachmentsPayload) (res []*ITXMeetingAttachment, err error)
+	GetItxMeetingAttachments(context.Context, *GetItxMeetingAttachmentsPayload) (res []*ITXMeetingAttachmentRecord, err error)
 	// Create a meeting attachment through ITX API proxy
 	CreateItxMeetingAttachment(context.Context, *CreateItxMeetingAttachmentPayload) (res *ITXMeetingAttachment, err error)
-	// Get a meeting attachment through ITX API proxy
-	GetItxMeetingAttachment(context.Context, *GetItxMeetingAttachmentPayload) (res *ITXMeetingAttachment, err error)
-	// Update a meeting attachment through ITX API proxy
+	// Get a meeting attachment through ITX API proxy. The ETag response header
+	// carries the attachment's revision for use as If-Match on update. Uploading
+	// the file and moving the attachment to another occurrence also change the
+	// record, so they make an ETag held earlier stale
+	GetItxMeetingAttachment(context.Context, *GetItxMeetingAttachmentPayload) (res *GetItxMeetingAttachmentResult, err error)
+	// Update a meeting attachment through ITX API proxy. The update leaves the
+	// file's upload state as it is: the upload owns it. An optional If-Match
+	// header (the ETag from a GET) makes the update fail with 412 if the
+	// attachment changed since it was read. A successful update returns no ETag:
+	// read the attachment again before updating it a second time
 	UpdateItxMeetingAttachment(context.Context, *UpdateItxMeetingAttachmentPayload) (err error)
 	// Delete a meeting attachment through ITX API proxy
 	DeleteItxMeetingAttachment(context.Context, *DeleteItxMeetingAttachmentPayload) (err error)
@@ -138,8 +145,13 @@ type Service interface {
 	// Create a past meeting attachment through ITX API proxy
 	CreateItxPastMeetingAttachment(context.Context, *CreateItxPastMeetingAttachmentPayload) (res *ITXPastMeetingAttachment, err error)
 	// Get a past meeting attachment through ITX API proxy
-	GetItxPastMeetingAttachment(context.Context, *GetItxPastMeetingAttachmentPayload) (res *ITXPastMeetingAttachment, err error)
-	// Update a past meeting attachment through ITX API proxy
+	GetItxPastMeetingAttachment(context.Context, *GetItxPastMeetingAttachmentPayload) (res *GetItxPastMeetingAttachmentResult, err error)
+	// Update a past meeting attachment through ITX API proxy. The update leaves
+	// the file's upload state and the link to the scheduled meeting attachment it
+	// was copied from as they are: other writers own them. An optional If-Match
+	// header (the ETag from a GET) makes the update fail with 412 if the
+	// attachment changed since it was read. A successful update returns no ETag:
+	// read the attachment again before updating it a second time
 	UpdateItxPastMeetingAttachment(context.Context, *UpdateItxPastMeetingAttachmentPayload) (err error)
 	// Delete a past meeting attachment through ITX API proxy
 	DeleteItxPastMeetingAttachment(context.Context, *DeleteItxPastMeetingAttachmentPayload) (err error)
@@ -650,6 +662,14 @@ type GetItxMeetingAttachmentPayload struct {
 	AttachmentID string
 }
 
+// GetItxMeetingAttachmentResult is the result type of the Meeting Service
+// service get-itx-meeting-attachment method.
+type GetItxMeetingAttachmentResult struct {
+	Attachment *ITXMeetingAttachment
+	// ETag header value
+	Etag *string
+}
+
 // GetItxMeetingAttachmentsPayload is the payload type of the Meeting Service
 // service get-itx-meeting-attachments method.
 type GetItxMeetingAttachmentsPayload struct {
@@ -718,6 +738,14 @@ type GetItxPastMeetingAttachmentPayload struct {
 	MeetingAndOccurrenceID string
 	// Attachment ID
 	AttachmentID string
+}
+
+// GetItxPastMeetingAttachmentResult is the result type of the Meeting Service
+// service get-itx-past-meeting-attachment method.
+type GetItxPastMeetingAttachmentResult struct {
+	Attachment *ITXPastMeetingAttachment
+	// ETag header value
+	Etag *string
 }
 
 // GetItxPastMeetingChatPayload is the payload type of the Meeting Service
@@ -922,6 +950,53 @@ type ITXMeetingAttachmentPresignResponse struct {
 	UpdatedAt *string
 	// User who last updated the attachment
 	UpdatedBy *ITXUser
+}
+
+type ITXMeetingAttachmentRecord struct {
+	// Attachment ID
+	UID string
+	// Meeting ID
+	MeetingID string
+	// Occurrence this attachment is scoped to (the occurrence start time as a unix
+	// timestamp). Omitted when the attachment applies to all occurrences of the
+	// meeting
+	OccurrenceID *string
+	// Attachment type
+	Type string
+	// Attachment source origin
+	Source *string
+	// Attachment category
+	Category string
+	// External link URL (for link-type attachments)
+	Link *string
+	// Attachment name or file name
+	Name string
+	// Optional description of the attachment
+	Description *string
+	// File name (for file-type attachments)
+	FileName *string
+	// File size in bytes (for file-type attachments)
+	FileSize *int64
+	// S3 key path (for file-type attachments)
+	FileURL *string
+	// Whether the file has been uploaded to S3
+	FileUploaded *bool
+	// Upload status
+	FileUploadStatus *string
+	// MIME type of the file
+	FileContentType *string
+	// ISO 8601 timestamp
+	CreatedAt *string
+	// User who created the attachment
+	CreatedBy *ITXUser
+	// ISO 8601 timestamp
+	UpdatedAt *string
+	// User who last updated the attachment
+	UpdatedBy *ITXUser
+	// User who uploaded the file
+	FileUploadedBy *ITXUser
+	// ISO 8601 timestamp when file was uploaded
+	FileUploadedAt *string
 }
 
 // ITXMeetingCountResponse is the result type of the Meeting Service service
@@ -1635,6 +1710,8 @@ type UpdateItxMeetingAttachmentPayload struct {
 	Name string
 	// Optional description
 	Description *string
+	// If-Match header value for conditional requests
+	IfMatch *string
 }
 
 // UpdateItxMeetingPayload is the payload type of the Meeting Service service
@@ -1748,6 +1825,8 @@ type UpdateItxPastMeetingAttachmentPayload struct {
 	Name string
 	// Optional description
 	Description *string
+	// If-Match header value for conditional requests
+	IfMatch *string
 }
 
 // UpdateItxPastMeetingParticipantPayload is the payload type of the Meeting

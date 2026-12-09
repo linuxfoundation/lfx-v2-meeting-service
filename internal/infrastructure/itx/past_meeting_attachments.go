@@ -55,7 +55,7 @@ func (c *Client) CreatePastMeetingAttachment(ctx context.Context, meetingAndOccu
 
 // GetPastMeetingAttachment retrieves a past meeting attachment by ID.
 func (c *Client) GetPastMeetingAttachment(ctx context.Context, meetingAndOccurrenceID, attachmentID string) (*itx.PastMeetingAttachment, error) {
-	return doJSONTyped[itx.PastMeetingAttachment](c, ctx, apiRequest{
+	attachment, header, err := doJSONTypedWithHeaders[itx.PastMeetingAttachment](c, ctx, apiRequest{
 		method:      http.MethodGet,
 		path:        "/v2/zoom/past_meetings/%s/attachments/%s",
 		pathArgs:    []any{meetingAndOccurrenceID, attachmentID},
@@ -64,15 +64,22 @@ func (c *Client) GetPastMeetingAttachment(ctx context.Context, meetingAndOccurre
 		debugFields: []any{"meetingAndOccurrenceID", meetingAndOccurrenceID, "attachmentID", attachmentID},
 		parseError:  "failed to parse ITX response",
 	})
+	if err != nil {
+		return nil, err
+	}
+	attachment.ETag = header.Get("ETag")
+	return attachment, nil
 }
 
-// UpdatePastMeetingAttachment updates a past meeting attachment.
+// UpdatePastMeetingAttachment updates a past meeting attachment. A non-empty req.IfMatch makes the update
+// conditional on the attachment's revision.
 func (c *Client) UpdatePastMeetingAttachment(ctx context.Context, meetingAndOccurrenceID, attachmentID string, req *itx.UpdatePastMeetingAttachmentRequest) error {
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodPut,
 		path:        "/v2/zoom/past_meetings/%s/attachments/%s",
 		pathArgs:    []any{meetingAndOccurrenceID, attachmentID},
 		body:        req,
+		headers:     ifMatchHeaders(req.IfMatch),
 		accept:      acceptJSON,
 		debugOp:     "UpdatePastMeetingAttachment",
 		debugFields: []any{"meetingAndOccurrenceID", meetingAndOccurrenceID, "attachmentID", attachmentID},

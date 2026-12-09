@@ -80,6 +80,10 @@ type AttachmentDownloadResponse struct {
 
 // MeetingAttachment represents a meeting attachment
 type MeetingAttachment struct {
+	// ETag is the ETag response header of a GET from ITX: the attachment's revision. It is transport metadata,
+	// not part of the resource.
+	ETag string `json:"-"`
+
 	ID               string            `json:"id"`                           // Attachment ID (UUID)
 	MeetingID        string            `json:"meeting_id"`                   // Meeting ID
 	OccurrenceID     string            `json:"occurrence_id,omitempty"`      // Single occurrence the attachment is scoped to (unix timestamp); omitted for all occurrences
@@ -123,10 +127,18 @@ type UpdateMeetingAttachmentRequest struct {
 	Name         string            `json:"name"`                    // Required: Attachment name
 	Description  string            `json:"description,omitempty"`   // Optional description
 	UpdatedBy    *CreatedUpdatedBy `json:"updated_by"`              // Required: User who updated the attachment
+
+	// IfMatch is sent to ITX as the If-Match request header: the update only applies if the attachment is still at
+	// this revision. It is transport metadata, not part of the request body.
+	IfMatch string `json:"-"`
 }
 
 // PastMeetingAttachment represents a past meeting attachment
 type PastMeetingAttachment struct {
+	// ETag is the ETag response header of a GET from ITX: the attachment's revision. It is transport metadata,
+	// not part of the resource.
+	ETag string `json:"-"`
+
 	ID                     string            `json:"id"`                           // Attachment ID (UUID)
 	MeetingAndOccurrenceID string            `json:"meeting_and_occurrence_id"`    // Past meeting and occurrence ID
 	MeetingID              string            `json:"meeting_id"`                   // Meeting ID
@@ -168,4 +180,8 @@ type UpdatePastMeetingAttachmentRequest struct {
 	Name        string            `json:"name"`                  // Required: Attachment name
 	Description string            `json:"description,omitempty"` // Optional description
 	UpdatedBy   *CreatedUpdatedBy `json:"updated_by"`            // Required: User who updated the attachment
+
+	// IfMatch is sent to ITX as the If-Match request header: the update only applies if the attachment is still at
+	// this revision. It is transport metadata, not part of the request body.
+	IfMatch string `json:"-"`
 }

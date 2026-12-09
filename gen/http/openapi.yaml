@@ -446,7 +446,7 @@ paths:
                     schema:
                         type: array
                         items:
-                            $ref: '#/definitions/ITXMeetingAttachment'
+                            $ref: '#/definitions/ITXMeetingAttachmentRecord'
                 "400":
                     description: 'BadRequest: Bad request'
                     schema:
@@ -583,7 +583,7 @@ paths:
             tags:
                 - Meeting Service
             summary: get-itx-meeting-attachment Meeting Service
-            description: Get a meeting attachment through ITX API proxy
+            description: Get a meeting attachment through ITX API proxy. The ETag response header carries the attachment's revision for use as If-Match on update. Uploading the file and moving the attachment to another occurrence also change the record, so they make an ETag held earlier stale
             operationId: Meeting Service#get-itx-meeting-attachment
             parameters:
                 - name: v
@@ -608,13 +608,17 @@ paths:
                 "200":
                     description: OK response.
                     schema:
-                        $ref: '#/definitions/ITXMeetingAttachment'
+                        $ref: '#/definitions/MeetingServiceGetItxMeetingAttachmentResponseBody'
                         required:
                             - uid
                             - meeting_id
                             - type
                             - category
                             - name
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            type: string
                 "400":
                     description: 'BadRequest: Bad request'
                     schema:
@@ -665,7 +669,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-meeting-attachment Meeting Service
-            description: Update a meeting attachment through ITX API proxy
+            description: 'Update a meeting attachment through ITX API proxy. The update leaves the file''s upload state as it is: the upload owns it. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time'
             operationId: Meeting Service#update-itx-meeting-attachment
             parameters:
                 - name: v
@@ -686,6 +690,11 @@ paths:
                   required: true
                   type: string
                   format: uuid
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  required: false
+                  type: string
                 - name: Update-Itx-Meeting-AttachmentRequestBody
                   in: body
                   required: true
@@ -723,6 +732,13 @@ paths:
                     description: 'NotFound: Attachment not found'
                     schema:
                         $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    schema:
+                        $ref: '#/definitions/PreconditionFailedError'
                         required:
                             - code
                             - message
@@ -2387,7 +2403,7 @@ paths:
                 "200":
                     description: OK response.
                     schema:
-                        $ref: '#/definitions/ITXPastMeetingAttachment'
+                        $ref: '#/definitions/MeetingServiceGetItxPastMeetingAttachmentResponseBody'
                         required:
                             - uid
                             - meeting_and_occurrence_id
@@ -2395,6 +2411,10 @@ paths:
                             - type
                             - category
                             - name
+                    headers:
+                        ETag:
+                            description: ETag header value
+                            type: string
                 "400":
                     description: 'BadRequest: Bad request'
                     schema:
@@ -2445,7 +2465,7 @@ paths:
             tags:
                 - Meeting Service
             summary: update-itx-past-meeting-attachment Meeting Service
-            description: Update a past meeting attachment through ITX API proxy
+            description: 'Update a past meeting attachment through ITX API proxy. The update leaves the file''s upload state and the link to the scheduled meeting attachment it was copied from as they are: other writers own them. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time'
             operationId: Meeting Service#update-itx-past-meeting-attachment
             parameters:
                 - name: v
@@ -2466,6 +2486,11 @@ paths:
                   required: true
                   type: string
                   format: uuid
+                - name: If-Match
+                  in: header
+                  description: If-Match header value for conditional requests
+                  required: false
+                  type: string
                 - name: Update-Itx-Past-Meeting-AttachmentRequestBody
                   in: body
                   required: true
@@ -2503,6 +2528,13 @@ paths:
                     description: 'NotFound: Attachment not found'
                     schema:
                         $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "412":
+                    description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
+                    schema:
+                        $ref: '#/definitions/PreconditionFailedError'
                         required:
                             - code
                             - message
@@ -3709,26 +3741,26 @@ definitions:
             created_at:
                 type: string
                 description: ISO 8601 timestamp
-                example: "2003-03-27T16:05:15Z"
+                example: "1995-11-11T23:09:13Z"
                 format: date-time
             created_by:
                 $ref: '#/definitions/ITXUser'
             description:
                 type: string
                 description: Optional description of the attachment
-                example: Rerum dicta ea in iusto molestias officia.
+                example: Perspiciatis accusamus.
             file_content_type:
                 type: string
                 description: MIME type of the file
-                example: Beatae ut commodi error rerum.
+                example: Voluptates eius omnis dolor nobis nihil officia.
             file_name:
                 type: string
                 description: File name (for file-type attachments)
-                example: Commodi nesciunt architecto nostrum.
+                example: Quod mollitia temporibus ducimus consequatur ex.
             file_size:
                 type: integer
                 description: File size in bytes (for file-type attachments)
-                example: 7134420285742268451
+                example: 5970225172501659216
                 format: int64
             file_upload_status:
                 type: string
@@ -3741,30 +3773,30 @@ definitions:
             file_uploaded:
                 type: boolean
                 description: Whether the file has been uploaded to S3
-                example: false
+                example: true
             file_uploaded_at:
                 type: string
                 description: ISO 8601 timestamp when file was uploaded
-                example: "1970-12-22T21:28:51Z"
+                example: "1984-02-10T01:15:09Z"
                 format: date-time
             file_uploaded_by:
                 $ref: '#/definitions/ITXUser'
             file_url:
                 type: string
                 description: S3 key path (for file-type attachments)
-                example: Sapiente ea.
+                example: Voluptatem non repellat ipsa veniam.
             link:
                 type: string
                 description: External link URL (for link-type attachments)
-                example: Accusantium molestiae sit culpa culpa.
+                example: Dolorem vero asperiores qui dolor.
             meeting_id:
                 type: string
                 description: Meeting ID
-                example: Assumenda amet assumenda ex eaque temporibus minima.
+                example: In nemo blanditiis sint eos voluptas.
             name:
                 type: string
                 description: Attachment name or file name
-                example: Non corrupti.
+                example: Dolores aspernatur reiciendis ipsum rerum.
             occurrence_id:
                 type: string
                 description: Occurrence this attachment is scoped to (the occurrence start time as a unix timestamp). Omitted when the attachment applies to all occurrences of the meeting
@@ -3791,40 +3823,40 @@ definitions:
             updated_at:
                 type: string
                 description: ISO 8601 timestamp
-                example: "1983-10-23T06:13:28Z"
+                example: "2006-02-28T23:33:17Z"
                 format: date-time
             updated_by:
                 $ref: '#/definitions/ITXUser'
         description: Meeting attachment from ITX service
         example:
             category: Presentation
-            created_at: "2003-03-27T16:05:15Z"
+            created_at: "1995-11-11T23:09:13Z"
             created_by:
                 email: john.doe@example.com
                 name: John Doe
                 profile_picture: https://example.com/avatar.jpg
                 username: jdoe
-            description: Rerum dicta ea in iusto molestias officia.
-            file_content_type: Beatae ut commodi error rerum.
-            file_name: Commodi nesciunt architecto nostrum.
-            file_size: 7134420285742268451
+            description: Perspiciatis accusamus.
+            file_content_type: Voluptates eius omnis dolor nobis nihil officia.
+            file_name: Quod mollitia temporibus ducimus consequatur ex.
+            file_size: 5970225172501659216
             file_upload_status: completed
-            file_uploaded: false
-            file_uploaded_at: "1970-12-22T21:28:51Z"
+            file_uploaded: true
+            file_uploaded_at: "1984-02-10T01:15:09Z"
             file_uploaded_by:
                 email: john.doe@example.com
                 name: John Doe
                 profile_picture: https://example.com/avatar.jpg
                 username: jdoe
-            file_url: Sapiente ea.
-            link: Accusantium molestiae sit culpa culpa.
-            meeting_id: Assumenda amet assumenda ex eaque temporibus minima.
-            name: Non corrupti.
+            file_url: Voluptatem non repellat ipsa veniam.
+            link: Dolorem vero asperiores qui dolor.
+            meeting_id: In nemo blanditiis sint eos voluptas.
+            name: Dolores aspernatur reiciendis ipsum rerum.
             occurrence_id: "1788000000"
             source: api
             type: file
             uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
-            updated_at: "1983-10-23T06:13:28Z"
+            updated_at: "2006-02-28T23:33:17Z"
             updated_by:
                 email: john.doe@example.com
                 name: John Doe
@@ -3934,6 +3966,148 @@ definitions:
             - uid
             - meeting_id
             - file_url
+    ITXMeetingAttachmentRecord:
+        title: ITXMeetingAttachmentRecord
+        type: object
+        properties:
+            category:
+                type: string
+                description: Attachment category
+                example: Presentation
+                enum:
+                    - Meeting Minutes
+                    - Notes
+                    - Presentation
+                    - Other
+            created_at:
+                type: string
+                description: ISO 8601 timestamp
+                example: "1975-11-20T10:07:11Z"
+                format: date-time
+            created_by:
+                $ref: '#/definitions/ITXUser'
+            description:
+                type: string
+                description: Optional description of the attachment
+                example: Corrupti quisquam quia quia delectus.
+            file_content_type:
+                type: string
+                description: MIME type of the file
+                example: Consectetur sit necessitatibus.
+            file_name:
+                type: string
+                description: File name (for file-type attachments)
+                example: Sed optio quia.
+            file_size:
+                type: integer
+                description: File size in bytes (for file-type attachments)
+                example: 7337556739523615692
+                format: int64
+            file_upload_status:
+                type: string
+                description: Upload status
+                example: completed
+                enum:
+                    - ongoing
+                    - completed
+                    - failed
+            file_uploaded:
+                type: boolean
+                description: Whether the file has been uploaded to S3
+                example: true
+            file_uploaded_at:
+                type: string
+                description: ISO 8601 timestamp when file was uploaded
+                example: "2014-10-28T22:26:36Z"
+                format: date-time
+            file_uploaded_by:
+                $ref: '#/definitions/ITXUser'
+            file_url:
+                type: string
+                description: S3 key path (for file-type attachments)
+                example: Consectetur quo alias laboriosam saepe.
+            link:
+                type: string
+                description: External link URL (for link-type attachments)
+                example: Tempore non nemo et.
+            meeting_id:
+                type: string
+                description: Meeting ID
+                example: Aperiam aperiam excepturi expedita aut ab eius.
+            name:
+                type: string
+                description: Attachment name or file name
+                example: Ab veniam aut.
+            occurrence_id:
+                type: string
+                description: Occurrence this attachment is scoped to (the occurrence start time as a unix timestamp). Omitted when the attachment applies to all occurrences of the meeting
+                example: "1788000000"
+            source:
+                type: string
+                description: Attachment source origin
+                example: api
+                enum:
+                    - api
+                    - description
+            type:
+                type: string
+                description: Attachment type
+                example: file
+                enum:
+                    - file
+                    - link
+            uid:
+                type: string
+                description: Attachment ID
+                example: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+                format: uuid
+            updated_at:
+                type: string
+                description: ISO 8601 timestamp
+                example: "2012-04-06T00:40:14Z"
+                format: date-time
+            updated_by:
+                $ref: '#/definitions/ITXUser'
+        example:
+            category: Presentation
+            created_at: "1975-11-20T10:07:11Z"
+            created_by:
+                email: john.doe@example.com
+                name: John Doe
+                profile_picture: https://example.com/avatar.jpg
+                username: jdoe
+            description: Corrupti quisquam quia quia delectus.
+            file_content_type: Consectetur sit necessitatibus.
+            file_name: Sed optio quia.
+            file_size: 7337556739523615692
+            file_upload_status: completed
+            file_uploaded: true
+            file_uploaded_at: "2014-10-28T22:26:36Z"
+            file_uploaded_by:
+                email: john.doe@example.com
+                name: John Doe
+                profile_picture: https://example.com/avatar.jpg
+                username: jdoe
+            file_url: Consectetur quo alias laboriosam saepe.
+            link: Tempore non nemo et.
+            meeting_id: Aperiam aperiam excepturi expedita aut ab eius.
+            name: Ab veniam aut.
+            occurrence_id: "1788000000"
+            source: api
+            type: file
+            uid: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+            updated_at: "2012-04-06T00:40:14Z"
+            updated_by:
+                email: john.doe@example.com
+                name: John Doe
+                profile_picture: https://example.com/avatar.jpg
+                username: jdoe
+        required:
+            - uid
+            - meeting_id
+            - type
+            - category
+            - name
     ITXMeetingCountResponse:
         title: ITXMeetingCountResponse
         type: object
@@ -5962,9 +6136,15 @@ definitions:
                 username: jdoe
             user_id: lfx-user-123
             username: testuser
+    MeetingServiceGetItxMeetingAttachmentResponseBody:
+        title: MeetingServiceGetItxMeetingAttachmentResponseBody
+        $ref: '#/definitions/ITXMeetingAttachment'
     MeetingServiceGetItxMeetingResponseBody:
         title: MeetingServiceGetItxMeetingResponseBody
         $ref: '#/definitions/ITXZoomMeetingResponse'
+    MeetingServiceGetItxPastMeetingAttachmentResponseBody:
+        title: MeetingServiceGetItxPastMeetingAttachmentResponseBody
+        $ref: '#/definitions/ITXPastMeetingAttachment'
     MeetingServiceGetItxPastMeetingParticipantResponseBody:
         title: MeetingServiceGetItxPastMeetingParticipantResponseBody
         $ref: '#/definitions/ITXPastMeetingParticipant'

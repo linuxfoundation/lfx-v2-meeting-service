@@ -52,6 +52,14 @@ Retrieves metadata for a specific past meeting attachment.
 
 **Authorization**: Requires `viewer` permission on the meeting
 
+**Response Headers**:
+
+```
+ETag: 4
+```
+
+The `ETag` response header carries the attachment's revision, a plain number such as `4`. Send it back as `If-Match` on an update to apply the update only if the attachment has not changed since. It identifies the stored record, not this representation, so it is not a cache validator and should not be used for conditional `GET`s. Uploading the file also changes the record, so it makes an `ETag` held earlier stale. The header is absent when ITX returned no revision, which is the case until ITX serves revisions for attachments.
+
 ---
 
 ### Update Past Meeting Attachment
@@ -68,7 +76,17 @@ Updates an existing past meeting attachment's metadata.
 
 **Authorization**: Requires `organizer` permission on the meeting
 
+**Request Headers**:
+
+```
+If-Match: 4 (optional)
+```
+
+**`If-Match` (optional)**: the `ETag` from a `GET` of the attachment. When sent, the update is rejected with `412 Precondition Failed` if the attachment changed since that `ETag` was read, and with `400 Bad Request` if the value is not a plain revision (`*`, weak and signed values are rejected; a quoted number is accepted). Without it, or with an empty value, the update is unconditional. A successful update returns no `ETag`: read the attachment again before updating it a second time. The update leaves the file's upload state (`file_name`, `file_size`, `file_url`, `file_uploaded`, `file_upload_status`, `file_content_type`, `file_uploaded_by` and `file_uploaded_at`) and `source_meeting_attachment_id` (the link to the scheduled meeting attachment it was copied from) as they are: other writers own them.
+
 **Returns**: 204 No Content on success
+
+**Error Responses** (in addition to the usual ones): `412 Precondition Failed` when `If-Match` is stale.
 
 ---
 
@@ -478,6 +496,8 @@ For file attachments, use this three-step process:
    - Same UUID value, different field name
 
 6. **Update Returns 204**: PUT endpoint returns 204 No Content with no response body
+
+   **ETag / If-Match**: `GET` returns the attachment's revision as `ETag`; `PUT` accepts it back as an optional `If-Match` and answers `412 Precondition Failed` if the attachment changed since
 
 7. **File Size Limits**: Check with ITX service for maximum file size limits
 
