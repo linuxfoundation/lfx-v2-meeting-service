@@ -405,6 +405,8 @@ func TestPastMeetingService_DeletePastMeetingArtifacts(t *testing.T) {
 			require.NotNil(t, client.deleted[artifact].DeletedBy)
 			assert.Equal(t, "alice", client.deleted[artifact].DeletedBy.Username)
 			assert.Equal(t, "Alice Example", client.deleted[artifact].DeletedBy.Name)
+			assert.Empty(t, client.deleted[artifact].DeletedBy.Email, "the email must not reach ITX, which indexes updated_by")
+			assert.Empty(t, client.deleted[artifact].DeletedBy.ProfilePicture)
 			assert.Len(t, client.deleted, 1, "only the requested artifact is deleted")
 		})
 

@@ -85,7 +85,9 @@ func (a auditStamper) buildDeletedBy(ctx context.Context) (*itx.DeletePastMeetin
 		slog.WarnContext(ctx, "no authenticated user to record as deleted_by; rejecting the deletion")
 		return nil, domain.NewForbiddenError("the user deleting this cannot be identified")
 	}
-	return &itx.DeletePastMeetingArtifactRequest{DeletedBy: user}, nil
+	// ITX copies this user into updated_by / modified_by, which are indexed as-is, so the email and profile picture
+	// are left out: only the username and name may reach the index.
+	return &itx.DeletePastMeetingArtifactRequest{DeletedBy: &itx.User{Username: user.Username, Name: user.Name}}, nil
 }
 
 // buildRequestingUserFromProfile constructs an *itx.User from an already-resolved

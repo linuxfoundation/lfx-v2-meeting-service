@@ -1553,12 +1553,6 @@ type PastMeetingSummary struct {
 	CreatedAt string
 	// Update timestamp (RFC3339)
 	UpdatedAt string
-	// Deletion timestamp (RFC3339); present only when a user deleted the summary,
-	// in which case the content is empty
-	DeletedAt *string
-	// Username of the user who deleted the summary; present only when it was
-	// deleted and the deleter is known
-	DeletedBy *string
 }
 
 // Zoom-specific configuration for a past meeting summary

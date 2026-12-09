@@ -27,7 +27,7 @@ Deletes the transcript of a past meeting. ITX moves the transcript files to Zoom
 
 **Authorization**: Requires `organizer` on `v1_past_meeting:{past_meeting_id}` (checked by Heimdall), the same as deleting the past meeting. The past meeting in the path is also the key ITX deletes under, so the service has nothing further to bind.
 
-**Request Body**: none. The proxy sends ITX `{"deleted_by": {...}}` itself, taken from the authenticated principal (username, name and email; the V2 API has no user ID to send). It is never read from the client. A request without an authenticated user is refused with `403` before ITX is called.
+**Request Body**: none. The proxy sends ITX `{"deleted_by": {...}}` itself, taken from the authenticated principal (username and name only, because ITX copies it into the indexed `updated_by`; the V2 API has no user ID to send). It is never read from the client. A request without an authenticated user is refused with `403` before ITX is called.
 
 **Response**: `204 No Content`. Deleting an artifact that is already deleted also returns `204`.
 

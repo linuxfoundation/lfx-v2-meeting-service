@@ -304,7 +304,7 @@ func TestPastMeetingSummaryService_DeletePastMeetingSummary(t *testing.T) {
 		assert.Equal(t, "Alice Example", client.deleteReq.DeletedBy.Name)
 	})
 
-	t.Run("stamps username and email when the profile cannot be resolved", func(t *testing.T) {
+	t.Run("stamps only the username when the profile cannot be resolved, never the email", func(t *testing.T) {
 		client := &fakePastMeetingSummaryClient{}
 		svc := NewPastMeetingSummaryService(client, &fakeUserMetadataReader{err: errors.New("nats down")}, nil)
 
@@ -312,7 +312,7 @@ func TestPastMeetingSummaryService_DeletePastMeetingSummary(t *testing.T) {
 
 		require.NotNil(t, client.deleteReq.DeletedBy)
 		assert.Equal(t, "alice", client.deleteReq.DeletedBy.Username)
-		assert.Equal(t, "alice@example.com", client.deleteReq.DeletedBy.Email)
+		assert.Empty(t, client.deleteReq.DeletedBy.Email)
 	})
 
 	t.Run("deleting twice reaches ITX both times without a lookup", func(t *testing.T) {
