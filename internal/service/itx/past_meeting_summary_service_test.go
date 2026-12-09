@@ -24,6 +24,17 @@ type fakePastMeetingSummaryClient struct {
 	getSummaryID  string
 	getResp       *itx.PastMeetingSummaryResponse
 	getErr        error
+	deleteCalls   int
+	deleteReq     *itx.DeletePastMeetingArtifactRequest
+	deleteIDs     [2]string
+	deleteErr     error
+}
+
+func (f *fakePastMeetingSummaryClient) DeletePastMeetingSummary(_ context.Context, pastMeetingID, summaryID string, req *itx.DeletePastMeetingArtifactRequest) error {
+	f.deleteCalls++
+	f.deleteReq = req
+	f.deleteIDs = [2]string{pastMeetingID, summaryID}
+	return f.deleteErr
 }
 
 func (f *fakePastMeetingSummaryClient) GetPastMeetingSummary(_ context.Context, pastMeetingID, summaryID string) (*itx.PastMeetingSummaryResponse, error) {
@@ -272,5 +283,67 @@ func TestPastMeetingSummaryService_GetPastMeetingSummary(t *testing.T) {
 		require.NoError(t, err)
 		require.NotNil(t, resp)
 		assert.Zero(t, authz.calls)
+	})
+}
+
+func TestPastMeetingSummaryService_DeletePastMeetingSummary(t *testing.T) {
+	t.Run("deletes the summary and stamps the requesting user as deleted_by", func(t *testing.T) {
+		client := &fakePastMeetingSummaryClient{}
+		reader := &fakeUserMetadataReader{profile: &domain.UserProfile{
+			Username: "alice", Name: "Alice Example", Email: "alice@example.com",
+		}}
+		svc := NewPastMeetingSummaryService(client, reader, nil)
+
+		require.NoError(t, svc.DeletePastMeetingSummary(ctxWithPrincipal("alice", ""), "pm-1", "sum-1"))
+
+		assert.Equal(t, 1, client.deleteCalls)
+		assert.Equal(t, [2]string{"pm-1", "sum-1"}, client.deleteIDs)
+		require.NotNil(t, client.deleteReq)
+		require.NotNil(t, client.deleteReq.DeletedBy)
+		assert.Equal(t, "alice", client.deleteReq.DeletedBy.Username)
+		assert.Equal(t, "Alice Example", client.deleteReq.DeletedBy.Name)
+	})
+
+	t.Run("stamps only the username when the profile cannot be resolved, never the email", func(t *testing.T) {
+		client := &fakePastMeetingSummaryClient{}
+		svc := NewPastMeetingSummaryService(client, &fakeUserMetadataReader{err: errors.New("nats down")}, nil)
+
+		require.NoError(t, svc.DeletePastMeetingSummary(ctxWithPrincipal("alice", "alice@example.com"), "pm-1", "sum-1"))
+
+		require.NotNil(t, client.deleteReq.DeletedBy)
+		assert.Equal(t, "alice", client.deleteReq.DeletedBy.Username)
+		assert.Empty(t, client.deleteReq.DeletedBy.Email)
+	})
+
+	t.Run("deleting twice reaches ITX both times without a lookup", func(t *testing.T) {
+		// ITX hides a deleted summary from its GET, so a lookup here would turn the repeat into a 404 before ITX
+		// could finish clearing its cache.
+		client := &fakePastMeetingSummaryClient{}
+		svc := NewPastMeetingSummaryService(client, nil, nil)
+
+		require.NoError(t, svc.DeletePastMeetingSummary(ctxWithPrincipal("alice", ""), "pm-1", "sum-1"))
+		require.NoError(t, svc.DeletePastMeetingSummary(ctxWithPrincipal("alice", ""), "pm-1", "sum-1"))
+
+		assert.Equal(t, 2, client.deleteCalls)
+		assert.Zero(t, client.getCalls, "no summary lookup before the delete")
+	})
+
+	t.Run("without an authenticated user nothing is deleted", func(t *testing.T) {
+		client := &fakePastMeetingSummaryClient{}
+		svc := NewPastMeetingSummaryService(client, nil, nil)
+
+		err := svc.DeletePastMeetingSummary(context.Background(), "pm-1", "sum-1")
+
+		assert.Equal(t, domain.ErrorTypeForbidden, domain.GetErrorType(err))
+		assert.Zero(t, client.deleteCalls)
+	})
+
+	t.Run("an error from ITX, such as a summary of another past meeting, is returned", func(t *testing.T) {
+		client := &fakePastMeetingSummaryClient{deleteErr: domain.NewNotFoundError("past meeting summary not found")}
+		svc := NewPastMeetingSummaryService(client, nil, nil)
+
+		err := svc.DeletePastMeetingSummary(ctxWithPrincipal("alice", ""), "pm-1", "sum-1")
+
+		assert.Equal(t, domain.ErrorTypeNotFound, domain.GetErrorType(err))
 	})
 }

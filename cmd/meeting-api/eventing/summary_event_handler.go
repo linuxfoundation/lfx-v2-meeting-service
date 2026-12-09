@@ -13,6 +13,7 @@ import (
 
 	indexerConstants "github.com/linuxfoundation/lfx-v2-indexer-service/pkg/constants"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain/models"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/v1objects"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/models/itx"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/summaryformat"
@@ -125,6 +126,13 @@ type summaryDBRaw struct {
 
 	// ModifiedBy is the user who last modified the summary.
 	ModifiedBy models.UpdatedBy `json:"modified_by"`
+
+	// DeletedAt is when a user deleted the summary (RFC3339), empty if nobody did. The record is then a tombstone
+	// whose content has been cleared.
+	DeletedAt string `json:"deleted_at"`
+
+	// DeletedBy is the user who deleted the summary.
+	DeletedBy *v1objects.DeletedBy `json:"deleted_by"`
 }
 
 // UnmarshalJSON implements custom unmarshaling for summaryDBRaw.
@@ -369,7 +377,7 @@ func convertMapToSummaryData(
 	createdAt, _ := parseTime(rawSummary.CreatedAt)
 	updatedAt, _ := parseTime(rawSummary.ModifiedAt)
 
-	return &models.SummaryEventData{
+	summary := &models.SummaryEventData{
 		ID:                      rawSummary.ID,
 		MeetingAndOccurrenceID:  rawSummary.MeetingAndOccurrenceID,
 		MeetingID:               rawSummary.MeetingID,
@@ -397,5 +405,14 @@ func convertMapToSummaryData(
 		UpdatedAt: updatedAt,
 		CreatedBy: models.CreatedBy(rawSummary.CreatedBy),
 		UpdatedBy: models.UpdatedBy(rawSummary.ModifiedBy),
-	}, nil
+	}
+	// A deleted summary stays indexed as a tombstone with when and by whom it was deleted. ITX has cleared its
+	// content; it is dropped here too, so the document never carries any.
+	if rawSummary.DeletedAt != "" {
+		summary.SummaryTitle = ""
+		summary.Content = ""
+		summary.EditedContent = ""
+		summary.DeletedAt, summary.DeletedBy = deletionOf(rawSummary.DeletedAt, rawSummary.DeletedBy, updatedAt)
+	}
+	return summary, nil
 }

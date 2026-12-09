@@ -75,6 +75,21 @@ func (a auditStamper) buildRequestingUser(ctx context.Context) *itx.User {
 	return user
 }
 
+// buildDeletedBy returns the body of an ITX request that deletes a past meeting artifact (recording, transcript or
+// summary), with the requesting user as deleted_by. ITX keeps a tombstone that records who deleted the artifact, so
+// unlike the audit stamps of other writes this one is required: without a principal on ctx the deletion is refused
+// (403) before ITX is called, instead of leaving a tombstone that names nobody.
+func (a auditStamper) buildDeletedBy(ctx context.Context) (*itx.DeletePastMeetingArtifactRequest, error) {
+	user := a.buildRequestingUser(ctx)
+	if user == nil || user.Username == "" {
+		slog.WarnContext(ctx, "no authenticated user to record as deleted_by; rejecting the deletion")
+		return nil, domain.NewForbiddenError("the user deleting this cannot be identified")
+	}
+	// ITX copies this user into updated_by / modified_by, which are indexed as-is, so the email and profile picture
+	// are left out: only the username and name may reach the index.
+	return &itx.DeletePastMeetingArtifactRequest{DeletedBy: &itx.User{Username: user.Username, Name: user.Name}}, nil
+}
+
 // buildRequestingUserFromProfile constructs an *itx.User from an already-resolved
 // *domain.UserProfile, skipping the NATS round-trip. Use this when the caller has
 // already called ResolveProfile (e.g. for field enrichment) and wants to reuse the

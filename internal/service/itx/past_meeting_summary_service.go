@@ -109,3 +109,18 @@ func (s *PastMeetingSummaryService) UpdatePastMeetingSummary(ctx context.Context
 	req.ModifiedBy = s.buildRequestingUser(ctx)
 	return s.summaryClient.UpdatePastMeetingSummary(ctx, pastMeetingID, summaryID, req)
 }
+
+// DeletePastMeetingSummary deletes a past meeting summary via ITX proxy, stamping the requesting user as deleted_by.
+// Heimdall authorizes the organizer relation on the past meeting ID in the path, not on the summary ID, so the
+// summary has to belong to that meeting. ITX checks that itself and answers 404 for a summary of another meeting, so
+// there is no lookup here: ITX hides a deleted summary from its GET, which would make deleting twice fail before it
+// reached ITX, and ITX has to see the repeat to finish clearing its cache. A summary that was already deleted
+// succeeds, so deleting twice returns 204.
+func (s *PastMeetingSummaryService) DeletePastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string) error {
+	req, err := s.buildDeletedBy(ctx)
+	if err != nil {
+		return err
+	}
+
+	return s.summaryClient.DeletePastMeetingSummary(ctx, pastMeetingID, summaryID, req)
+}

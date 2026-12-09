@@ -1086,6 +1086,118 @@ var _ = Service("Meeting Service", func() {
 		})
 	})
 
+	// Past meeting recording, transcript and summary deletion. Each is proxied to ITX, which deletes the asset from
+	// Zoom and keeps the record as a tombstone (deleted_at / deleted_by) so a late Zoom webhook cannot restore it.
+	// The caller's identity is stamped by the service as deleted_by; none of the three takes a request body.
+	Method("delete-itx-past-meeting-recording", func() {
+		Description("Delete a past meeting's recording (the video, audio and chat files) through ITX API proxy. The files are moved to Zoom's trash. Deleting twice succeeds.")
+
+		Security(JWTAuth)
+
+		Payload(func() {
+			BearerTokenAttribute()
+			VersionAttribute()
+			Attribute("past_meeting_id", String, "Past meeting ID (meeting_id-occurrence_id)", func() {
+				Example("12343245463-1630560600000")
+			})
+			Required("past_meeting_id")
+		})
+
+		Error("BadRequest", BadRequestError, "Bad request")
+		Error("Unauthorized", UnauthorizedError, "Unauthorized")
+		Error("Forbidden", ForbiddenError, "Forbidden")
+		Error("NotFound", NotFoundError, "Past meeting or recording not found")
+		Error("InternalServerError", InternalServerError, "Internal server error")
+		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
+
+		HTTP(func() {
+			DELETE("/itx/past_meetings/{past_meeting_id}/recording")
+			Param("version:v")
+			Header("bearer_token:Authorization")
+			Response(StatusNoContent)
+			Response("BadRequest", StatusBadRequest)
+			Response("Unauthorized", StatusUnauthorized)
+			Response("Forbidden", StatusForbidden)
+			Response("NotFound", StatusNotFound)
+			Response("InternalServerError", StatusInternalServerError)
+			Response("ServiceUnavailable", StatusServiceUnavailable)
+		})
+	})
+
+	Method("delete-itx-past-meeting-transcript", func() {
+		Description("Delete a past meeting's transcript through ITX API proxy. The transcript files are moved to Zoom's trash. Deleting twice succeeds.")
+
+		Security(JWTAuth)
+
+		Payload(func() {
+			BearerTokenAttribute()
+			VersionAttribute()
+			Attribute("past_meeting_id", String, "Past meeting ID (meeting_id-occurrence_id)", func() {
+				Example("12343245463-1630560600000")
+			})
+			Required("past_meeting_id")
+		})
+
+		Error("BadRequest", BadRequestError, "Bad request")
+		Error("Unauthorized", UnauthorizedError, "Unauthorized")
+		Error("Forbidden", ForbiddenError, "Forbidden")
+		Error("NotFound", NotFoundError, "Past meeting or transcript not found")
+		Error("InternalServerError", InternalServerError, "Internal server error")
+		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
+
+		HTTP(func() {
+			DELETE("/itx/past_meetings/{past_meeting_id}/transcript")
+			Param("version:v")
+			Header("bearer_token:Authorization")
+			Response(StatusNoContent)
+			Response("BadRequest", StatusBadRequest)
+			Response("Unauthorized", StatusUnauthorized)
+			Response("Forbidden", StatusForbidden)
+			Response("NotFound", StatusNotFound)
+			Response("InternalServerError", StatusInternalServerError)
+			Response("ServiceUnavailable", StatusServiceUnavailable)
+		})
+	})
+
+	Method("delete-itx-past-meeting-summary", func() {
+		Description("Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and its content is cleared from the record. Deleting twice succeeds.")
+
+		Security(JWTAuth)
+
+		Payload(func() {
+			BearerTokenAttribute()
+			VersionAttribute()
+			Attribute("past_meeting_id", String, "Past meeting ID (meeting_id-occurrence_id)", func() {
+				Example("12343245463-1630560600000")
+			})
+			Attribute("summary_uid", String, "Summary UID", func() {
+				Example("456e7890-e89b-12d3-a456-426614174000")
+				Format(FormatUUID)
+			})
+			Required("past_meeting_id", "summary_uid")
+		})
+
+		Error("BadRequest", BadRequestError, "Bad request")
+		Error("Unauthorized", UnauthorizedError, "Unauthorized")
+		Error("Forbidden", ForbiddenError, "Forbidden")
+		Error("NotFound", NotFoundError, "Summary not found")
+		Error("InternalServerError", InternalServerError, "Internal server error")
+		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
+
+		HTTP(func() {
+			DELETE("/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}")
+			Param("version:v")
+			Header("bearer_token:Authorization")
+			Response(StatusNoContent)
+			Response("BadRequest", StatusBadRequest)
+			Response("Unauthorized", StatusUnauthorized)
+			Response("Forbidden", StatusForbidden)
+			Response("NotFound", StatusNotFound)
+			Response("InternalServerError", StatusInternalServerError)
+			Response("ServiceUnavailable", StatusServiceUnavailable)
+		})
+	})
+
 	Method("update-itx-past-meeting", func() {
 		Description("Update a past meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read.")
 

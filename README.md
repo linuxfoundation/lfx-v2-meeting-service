@@ -76,7 +76,7 @@ The service is a stateless HTTP proxy built using a clean architecture pattern:
 - **ITX Meeting Operations**: Full CRUD operations for meetings via ITX API
 - **ITX Registrant Operations**: Complete registrant management via ITX API
 - **ITX Past Meeting Operations**: Full CRUD operations for past meeting records via ITX API
-- **ITX Past Meeting Summary Operations**: Retrieve and update AI-generated meeting summaries
+- **ITX Past Meeting Summary Operations**: Retrieve, update and delete AI-generated meeting summaries; recordings and transcripts can be deleted too
 - **Past Meeting Chat**: Read the chat saved with a past meeting's recording as parsed text, fetched server side from the recording record's CHAT file (not proxied from ITX)
 - **ITX Past Meeting Participant Operations**: Add, update, and delete past meeting participants
 - **ITX Attachment Operations**: Create, read, update, delete, presign, and download attachments on both active meetings and past meetings, and list the attachments of an active meeting. A meeting attachment applies to all occurrences or, through an optional `occurrence_id`, to one single occurrence
@@ -430,6 +430,8 @@ Access the live docs when the service is running:
 | `/itx/past_meetings/{past_meeting_id}` | GET | Get past meeting; returns an `ETag` |
 | `/itx/past_meetings/{past_meeting_id}` | PUT | Update past meeting; optional `If-Match` (`412` if stale) |
 | `/itx/past_meetings/{past_meeting_id}` | DELETE | Delete past meeting |
+| `/itx/past_meetings/{past_meeting_id}/recording` | DELETE | Delete the recording (`organizer`); moved to Zoom's trash (the ITX record is kept as a tombstone) |
+| `/itx/past_meetings/{past_meeting_id}/transcript` | DELETE | Delete the transcript (`organizer`); moved to Zoom's trash (the ITX record is kept as a tombstone) |
 
 #### ITX Past Meeting Summary Operations
 
@@ -437,6 +439,7 @@ Access the live docs when the service is running:
 |----------|--------|-------------|
 | `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | GET | Get AI-generated summary; returns an `ETag` |
 | `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | PUT | Update summary; optional `If-Match` (`412` if stale) |
+| `/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` | DELETE | Delete summary (`organizer`); deleted in Zoom, kept as a tombstone |
 
 #### ITX Past Meeting Chat Operations
 

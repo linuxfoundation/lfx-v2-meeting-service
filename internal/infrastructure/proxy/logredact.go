@@ -20,6 +20,7 @@ var auditFieldsForResponseRedaction = []string{
 	"updated_by",
 	"modified_by",
 	"file_uploaded_by",
+	"deleted_by",
 }
 
 // credentialFieldsForResponseRedaction lists the JSON keys on ITX response

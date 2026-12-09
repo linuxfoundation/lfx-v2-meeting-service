@@ -606,6 +606,8 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 
 **Indexed on:** every create or update of the recording record. Deleting the record sends a `deleted` message for this document and for the transcript document. The record is skipped (not indexed) when its `proj_id` is empty or has no v2 project mapping.
 
+**Deleted recording:** when a user deletes the recording (`DELETE /itx/past_meetings/{id}/recording`), ITX removes the recording files and clears the share URLs on the record and sets `recording_deleted_at` and `recording_deleted_by`. The record is indexed as usual, so the document stays: `recording_files` is empty, every session's share URL is empty, and `deleted_at` and `deleted_by` carry the deletion. The `public` flag and access relation are unchanged. A `deleted_at` that does not parse falls back to `updated_at`, so a deleted recording is never indexed as live.
+
 **File split:** each entry in the record's `recording_files` goes to exactly one document, by its Zoom `file_type`:
 
 | `file_type` | Document |
@@ -642,6 +644,8 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 | `updated_at` | string (RFC3339) | Last update time (from the record's `modified_at`) |
 | `created_by` | object | User who created the record (see [User Reference schema](#user-reference-schema)) |
 | `updated_by` | object | User who last updated the record (see [User Reference schema](#user-reference-schema)) |
+| `deleted_at` | string (RFC3339, optional) | Set when a user deleted this artifact. The document is then a tombstone: see **Deleted recording** in [V1 Past Meeting Recording](#v1-past-meeting-recording) |
+| `deleted_by` | object (optional) | User who deleted it (see [User Reference schema](#user-reference-schema)); only `user_id`, `username` and `name` are indexed, never the email or profile picture; omitted when the record does not name one |
 
 #### Recording File Schema
 
@@ -670,7 +674,7 @@ Used by `sessions` on both the recording and the transcript document. The sessio
 | `uuid` | string | Zoom meeting instance UUID |
 | `start_time` | string (RFC3339) | Session start time |
 | `total_size` | int64 | Session total size in bytes |
-| `share_url` | string (optional) | Share URL for the session |
+| `share_url` | string (optional) | Share URL for the session; empty on a deleted recording, and on the transcript document of a deleted transcript |
 
 ### Tags
 
@@ -726,7 +730,9 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 
 **Built by:** the recording handler (`handlePastMeetingRecordingUpdate` / `convertMapToRecordingData` in `cmd/meeting-api/eventing/recording_event_handler.go`), from the same v1 `itx-zoom-past-meetings-recordings.{meeting_and_occurrence_id}` record as the [recording document](#v1-past-meeting-recording). There is no separate transcript record in v1.
 
-**Indexed on:** every create or update of the recording record that has at least one `TRANSCRIPT` or `TIMELINE` file. A create or update of a record without such files sends a `deleted` message for this document instead, as does deleting the recording record.
+**Indexed on:** every create or update of the recording record that has at least one `TRANSCRIPT` or `TIMELINE` file, or whose transcript was deleted by a user (see **Deleted transcript**). A create or update of a record with neither sends a `deleted` message for this document instead, as does deleting the recording record.
+
+**Deleted transcript:** when a user deletes the transcript (`DELETE /itx/past_meetings/{id}/transcript`), ITX removes the transcript files and sets `transcript_deleted_at` and `transcript_deleted_by` on the record. The transcript document is then kept as a tombstone instead of being deleted: `recording_files` is empty and `deleted_at` and `deleted_by` carry the deletion. It keeps the parent's `transcript_access`, so the same people see the tombstone as saw the transcript.
 
 ### Data Schema
 
@@ -744,8 +750,8 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 | `transcript_access` | string | Sourced from the **parent past meeting record** (authoritative); falls back to `"meeting_hosts"` when empty. The recording record's own snapshot is overridden at index time |
 | `title` | string | Meeting topic (from the record's `topic`) |
 | `visibility` | string | The record's `visibility`, copied as is. It does not drive the `public` flag |
-| `recording_files` | []object | The record's `TRANSCRIPT` and `TIMELINE` files only (see [Recording File schema](#recording-file-schema)); never empty |
-| `sessions` | []object | Recording sessions, the same list as on the recording document (see [Recording Session schema](#recording-session-schema)) |
+| `recording_files` | []object | The record's `TRANSCRIPT` and `TIMELINE` files only (see [Recording File schema](#recording-file-schema)); never empty for a live transcript, and `null` on a deleted transcript (tombstone) |
+| `sessions` | []object | Recording sessions, the same list as on the recording document (see [Recording Session schema](#recording-session-schema)), except that every `share_url` is empty when the transcript or the recording was deleted by a user: the share URLs play the whole recording |
 | `start_time` | string (RFC3339) | Recording start time |
 | `total_size` | int64 | The record's `total_size` in bytes, copied as is (covers all source files, not only the transcript files) |
 | `committees` | []object (optional) | Associated committees sourced from the parent past meeting (see [Committee schema](#committee-schema)) |
@@ -753,6 +759,8 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 | `updated_at` | string (RFC3339) | Last update time (from the record's `modified_at`) |
 | `created_by` | object | User who created the record (see [User Reference schema](#user-reference-schema)) |
 | `updated_by` | object | User who last updated the record (see [User Reference schema](#user-reference-schema)) |
+| `deleted_at` | string (RFC3339, optional) | Set when a user deleted this artifact. The document is then a tombstone: see **Deleted transcript** in [V1 Past Meeting Transcript](#v1-past-meeting-transcript) |
+| `deleted_by` | object (optional) | User who deleted it (see [User Reference schema](#user-reference-schema)); only `user_id`, `username` and `name` are indexed, never the email or profile picture; omitted when the record does not name one |
 
 ### Tags
 
@@ -777,7 +785,7 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 | `history_check_relation` | `auditor` |
 | `public` | `true` when the document's `transcript_access` is `"public"`, `false` otherwise |
 
-The `public` flag is derived from `transcript_access`, which is sourced from the **parent past meeting record** at index time (not the recording record's own snapshot). The `transcript_viewer` tuples that the access check resolves are also written from the parent past meeting record's `transcript_access` (see the [FGA contract](fga-contract.md#v1-past-meeting)); this document sends no FGA message. Every past meeting update republishes this document from the current recording record, so a change to the parent's `transcript_access` re-indexes it with the matching `public` flag. When the recording record has no `TRANSCRIPT` or `TIMELINE` files, the transcript document is deleted instead.
+The `public` flag is derived from `transcript_access`, which is sourced from the **parent past meeting record** at index time (not the recording record's own snapshot). The `transcript_viewer` tuples that the access check resolves are also written from the parent past meeting record's `transcript_access` (see the [FGA contract](fga-contract.md#v1-past-meeting)); this document sends no FGA message. Every past meeting update republishes this document from the current recording record, so a change to the parent's `transcript_access` re-indexes it with the matching `public` flag. When the recording record has no `TRANSCRIPT` or `TIMELINE` files and its transcript was not deleted by a user, the transcript document is deleted instead; a transcript deleted by a user stays indexed as a tombstone (see **Deleted transcript**).
 
 ### Search Behavior
 
@@ -806,6 +814,8 @@ The `public` flag is derived from `transcript_access`, which is sourced from the
 **Source struct:** `internal/domain/models/event_models.go` — `SummaryEventData`
 
 **Indexed on:** create, update, delete of an AI-generated past meeting summary.
+
+**Deleted summary:** when a user deletes a summary (`DELETE /itx/past_meetings/{id}/summaries/{summary_uid}`), ITX clears its content and sets `deleted_at` and `deleted_by` on the record, and the summary is indexed as usual: it stays in the index with empty `content` and `edited_content` and the deletion in `deleted_at` and `deleted_by`. Its access relation and `public` flag follow the same rules as a live summary. A `deleted_at` that does not parse falls back to `updated_at`.
 
 ### Data Schema
 
@@ -838,6 +848,8 @@ The `public` flag is derived from `transcript_access`, which is sourced from the
 | `updated_at` | string (RFC3339) | Last update time |
 | `created_by` | object | User who created the record (see [User Reference schema](#user-reference-schema)) |
 | `updated_by` | object | User who last updated the record (see [User Reference schema](#user-reference-schema)) |
+| `deleted_at` | string (RFC3339, optional) | Set when a user deleted this artifact. The document is then a tombstone: see **Deleted summary** in [V1 Past Meeting Summary](#v1-past-meeting-summary) |
+| `deleted_by` | object (optional) | User who deleted it (see [User Reference schema](#user-reference-schema)); only `user_id`, `username` and `name` are indexed, never the email or profile picture; omitted when the record does not name one |
 
 The summary document does not carry `ai_summary_access`. That attribute belongs to the parent past meeting (see [V1 Past Meeting](#v1-past-meeting)). It only decides the summary's `public` flag below, and only once the summary is approved or does not require approval; the access relation follows the summary's approval state. Readers that need it should read the parent `v1_past_meeting` document, not the summary's `data`.
 

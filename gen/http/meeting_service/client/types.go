@@ -2721,6 +2721,186 @@ type DeleteItxPastMeetingUnauthorizedResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 }
 
+// DeleteItxPastMeetingRecordingBadRequestResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-recording" endpoint HTTP
+// response body for the "BadRequest" error.
+type DeleteItxPastMeetingRecordingBadRequestResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingRecordingForbiddenResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-recording" endpoint HTTP
+// response body for the "Forbidden" error.
+type DeleteItxPastMeetingRecordingForbiddenResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingRecordingInternalServerErrorResponseBody is the type of
+// the "Meeting Service" service "delete-itx-past-meeting-recording" endpoint
+// HTTP response body for the "InternalServerError" error.
+type DeleteItxPastMeetingRecordingInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingRecordingNotFoundResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-recording" endpoint HTTP
+// response body for the "NotFound" error.
+type DeleteItxPastMeetingRecordingNotFoundResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingRecordingServiceUnavailableResponseBody is the type of
+// the "Meeting Service" service "delete-itx-past-meeting-recording" endpoint
+// HTTP response body for the "ServiceUnavailable" error.
+type DeleteItxPastMeetingRecordingServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingRecordingUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-recording" endpoint HTTP
+// response body for the "Unauthorized" error.
+type DeleteItxPastMeetingRecordingUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingTranscriptBadRequestResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "BadRequest" error.
+type DeleteItxPastMeetingTranscriptBadRequestResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingTranscriptForbiddenResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "Forbidden" error.
+type DeleteItxPastMeetingTranscriptForbiddenResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingTranscriptInternalServerErrorResponseBody is the type of
+// the "Meeting Service" service "delete-itx-past-meeting-transcript" endpoint
+// HTTP response body for the "InternalServerError" error.
+type DeleteItxPastMeetingTranscriptInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingTranscriptNotFoundResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "NotFound" error.
+type DeleteItxPastMeetingTranscriptNotFoundResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingTranscriptServiceUnavailableResponseBody is the type of
+// the "Meeting Service" service "delete-itx-past-meeting-transcript" endpoint
+// HTTP response body for the "ServiceUnavailable" error.
+type DeleteItxPastMeetingTranscriptServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingTranscriptUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "Unauthorized" error.
+type DeleteItxPastMeetingTranscriptUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingSummaryBadRequestResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-summary" endpoint HTTP
+// response body for the "BadRequest" error.
+type DeleteItxPastMeetingSummaryBadRequestResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingSummaryForbiddenResponseBody is the type of the "Meeting
+// Service" service "delete-itx-past-meeting-summary" endpoint HTTP response
+// body for the "Forbidden" error.
+type DeleteItxPastMeetingSummaryForbiddenResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingSummaryInternalServerErrorResponseBody is the type of
+// the "Meeting Service" service "delete-itx-past-meeting-summary" endpoint
+// HTTP response body for the "InternalServerError" error.
+type DeleteItxPastMeetingSummaryInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingSummaryNotFoundResponseBody is the type of the "Meeting
+// Service" service "delete-itx-past-meeting-summary" endpoint HTTP response
+// body for the "NotFound" error.
+type DeleteItxPastMeetingSummaryNotFoundResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingSummaryServiceUnavailableResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-summary" endpoint HTTP
+// response body for the "ServiceUnavailable" error.
+type DeleteItxPastMeetingSummaryServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxPastMeetingSummaryUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "delete-itx-past-meeting-summary" endpoint HTTP
+// response body for the "Unauthorized" error.
+type DeleteItxPastMeetingSummaryUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
 // UpdateItxPastMeetingBadRequestResponseBody is the type of the "Meeting
 // Service" service "update-itx-past-meeting" endpoint HTTP response body for
 // the "BadRequest" error.
@@ -7089,6 +7269,205 @@ func NewDeleteItxPastMeetingServiceUnavailable(body *DeleteItxPastMeetingService
 // NewDeleteItxPastMeetingUnauthorized builds a Meeting Service service
 // delete-itx-past-meeting endpoint Unauthorized error.
 func NewDeleteItxPastMeetingUnauthorized(body *DeleteItxPastMeetingUnauthorizedResponseBody) *meetingservice.UnauthorizedError {
+	v := &meetingservice.UnauthorizedError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingRecordingBadRequest builds a Meeting Service service
+// delete-itx-past-meeting-recording endpoint BadRequest error.
+func NewDeleteItxPastMeetingRecordingBadRequest(body *DeleteItxPastMeetingRecordingBadRequestResponseBody) *meetingservice.BadRequestError {
+	v := &meetingservice.BadRequestError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingRecordingForbidden builds a Meeting Service service
+// delete-itx-past-meeting-recording endpoint Forbidden error.
+func NewDeleteItxPastMeetingRecordingForbidden(body *DeleteItxPastMeetingRecordingForbiddenResponseBody) *meetingservice.ForbiddenError {
+	v := &meetingservice.ForbiddenError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingRecordingInternalServerError builds a Meeting Service
+// service delete-itx-past-meeting-recording endpoint InternalServerError error.
+func NewDeleteItxPastMeetingRecordingInternalServerError(body *DeleteItxPastMeetingRecordingInternalServerErrorResponseBody) *meetingservice.InternalServerError {
+	v := &meetingservice.InternalServerError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingRecordingNotFound builds a Meeting Service service
+// delete-itx-past-meeting-recording endpoint NotFound error.
+func NewDeleteItxPastMeetingRecordingNotFound(body *DeleteItxPastMeetingRecordingNotFoundResponseBody) *meetingservice.NotFoundError {
+	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingRecordingServiceUnavailable builds a Meeting Service
+// service delete-itx-past-meeting-recording endpoint ServiceUnavailable error.
+func NewDeleteItxPastMeetingRecordingServiceUnavailable(body *DeleteItxPastMeetingRecordingServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
+	v := &meetingservice.ServiceUnavailableError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingRecordingUnauthorized builds a Meeting Service
+// service delete-itx-past-meeting-recording endpoint Unauthorized error.
+func NewDeleteItxPastMeetingRecordingUnauthorized(body *DeleteItxPastMeetingRecordingUnauthorizedResponseBody) *meetingservice.UnauthorizedError {
+	v := &meetingservice.UnauthorizedError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingTranscriptBadRequest builds a Meeting Service service
+// delete-itx-past-meeting-transcript endpoint BadRequest error.
+func NewDeleteItxPastMeetingTranscriptBadRequest(body *DeleteItxPastMeetingTranscriptBadRequestResponseBody) *meetingservice.BadRequestError {
+	v := &meetingservice.BadRequestError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingTranscriptForbidden builds a Meeting Service service
+// delete-itx-past-meeting-transcript endpoint Forbidden error.
+func NewDeleteItxPastMeetingTranscriptForbidden(body *DeleteItxPastMeetingTranscriptForbiddenResponseBody) *meetingservice.ForbiddenError {
+	v := &meetingservice.ForbiddenError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingTranscriptInternalServerError builds a Meeting
+// Service service delete-itx-past-meeting-transcript endpoint
+// InternalServerError error.
+func NewDeleteItxPastMeetingTranscriptInternalServerError(body *DeleteItxPastMeetingTranscriptInternalServerErrorResponseBody) *meetingservice.InternalServerError {
+	v := &meetingservice.InternalServerError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingTranscriptNotFound builds a Meeting Service service
+// delete-itx-past-meeting-transcript endpoint NotFound error.
+func NewDeleteItxPastMeetingTranscriptNotFound(body *DeleteItxPastMeetingTranscriptNotFoundResponseBody) *meetingservice.NotFoundError {
+	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingTranscriptServiceUnavailable builds a Meeting Service
+// service delete-itx-past-meeting-transcript endpoint ServiceUnavailable error.
+func NewDeleteItxPastMeetingTranscriptServiceUnavailable(body *DeleteItxPastMeetingTranscriptServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
+	v := &meetingservice.ServiceUnavailableError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingTranscriptUnauthorized builds a Meeting Service
+// service delete-itx-past-meeting-transcript endpoint Unauthorized error.
+func NewDeleteItxPastMeetingTranscriptUnauthorized(body *DeleteItxPastMeetingTranscriptUnauthorizedResponseBody) *meetingservice.UnauthorizedError {
+	v := &meetingservice.UnauthorizedError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingSummaryBadRequest builds a Meeting Service service
+// delete-itx-past-meeting-summary endpoint BadRequest error.
+func NewDeleteItxPastMeetingSummaryBadRequest(body *DeleteItxPastMeetingSummaryBadRequestResponseBody) *meetingservice.BadRequestError {
+	v := &meetingservice.BadRequestError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingSummaryForbidden builds a Meeting Service service
+// delete-itx-past-meeting-summary endpoint Forbidden error.
+func NewDeleteItxPastMeetingSummaryForbidden(body *DeleteItxPastMeetingSummaryForbiddenResponseBody) *meetingservice.ForbiddenError {
+	v := &meetingservice.ForbiddenError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingSummaryInternalServerError builds a Meeting Service
+// service delete-itx-past-meeting-summary endpoint InternalServerError error.
+func NewDeleteItxPastMeetingSummaryInternalServerError(body *DeleteItxPastMeetingSummaryInternalServerErrorResponseBody) *meetingservice.InternalServerError {
+	v := &meetingservice.InternalServerError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingSummaryNotFound builds a Meeting Service service
+// delete-itx-past-meeting-summary endpoint NotFound error.
+func NewDeleteItxPastMeetingSummaryNotFound(body *DeleteItxPastMeetingSummaryNotFoundResponseBody) *meetingservice.NotFoundError {
+	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingSummaryServiceUnavailable builds a Meeting Service
+// service delete-itx-past-meeting-summary endpoint ServiceUnavailable error.
+func NewDeleteItxPastMeetingSummaryServiceUnavailable(body *DeleteItxPastMeetingSummaryServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
+	v := &meetingservice.ServiceUnavailableError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxPastMeetingSummaryUnauthorized builds a Meeting Service service
+// delete-itx-past-meeting-summary endpoint Unauthorized error.
+func NewDeleteItxPastMeetingSummaryUnauthorized(body *DeleteItxPastMeetingSummaryUnauthorizedResponseBody) *meetingservice.UnauthorizedError {
 	v := &meetingservice.UnauthorizedError{
 		Code:    *body.Code,
 		Message: *body.Message,
@@ -11818,6 +12197,228 @@ func ValidateDeleteItxPastMeetingServiceUnavailableResponseBody(body *DeleteItxP
 // ValidateDeleteItxPastMeetingUnauthorizedResponseBody runs the validations
 // defined on DeleteItxPastMeetingUnauthorizedResponseBody
 func ValidateDeleteItxPastMeetingUnauthorizedResponseBody(body *DeleteItxPastMeetingUnauthorizedResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingRecordingBadRequestResponseBody runs the
+// validations defined on DeleteItxPastMeetingRecordingBadRequestResponseBody
+func ValidateDeleteItxPastMeetingRecordingBadRequestResponseBody(body *DeleteItxPastMeetingRecordingBadRequestResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingRecordingForbiddenResponseBody runs the
+// validations defined on DeleteItxPastMeetingRecordingForbiddenResponseBody
+func ValidateDeleteItxPastMeetingRecordingForbiddenResponseBody(body *DeleteItxPastMeetingRecordingForbiddenResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingRecordingInternalServerErrorResponseBody runs
+// the validations defined on
+// DeleteItxPastMeetingRecordingInternalServerErrorResponseBody
+func ValidateDeleteItxPastMeetingRecordingInternalServerErrorResponseBody(body *DeleteItxPastMeetingRecordingInternalServerErrorResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingRecordingNotFoundResponseBody runs the
+// validations defined on DeleteItxPastMeetingRecordingNotFoundResponseBody
+func ValidateDeleteItxPastMeetingRecordingNotFoundResponseBody(body *DeleteItxPastMeetingRecordingNotFoundResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingRecordingServiceUnavailableResponseBody runs the
+// validations defined on
+// DeleteItxPastMeetingRecordingServiceUnavailableResponseBody
+func ValidateDeleteItxPastMeetingRecordingServiceUnavailableResponseBody(body *DeleteItxPastMeetingRecordingServiceUnavailableResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingRecordingUnauthorizedResponseBody runs the
+// validations defined on DeleteItxPastMeetingRecordingUnauthorizedResponseBody
+func ValidateDeleteItxPastMeetingRecordingUnauthorizedResponseBody(body *DeleteItxPastMeetingRecordingUnauthorizedResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingTranscriptBadRequestResponseBody runs the
+// validations defined on DeleteItxPastMeetingTranscriptBadRequestResponseBody
+func ValidateDeleteItxPastMeetingTranscriptBadRequestResponseBody(body *DeleteItxPastMeetingTranscriptBadRequestResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingTranscriptForbiddenResponseBody runs the
+// validations defined on DeleteItxPastMeetingTranscriptForbiddenResponseBody
+func ValidateDeleteItxPastMeetingTranscriptForbiddenResponseBody(body *DeleteItxPastMeetingTranscriptForbiddenResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingTranscriptInternalServerErrorResponseBody runs
+// the validations defined on
+// DeleteItxPastMeetingTranscriptInternalServerErrorResponseBody
+func ValidateDeleteItxPastMeetingTranscriptInternalServerErrorResponseBody(body *DeleteItxPastMeetingTranscriptInternalServerErrorResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingTranscriptNotFoundResponseBody runs the
+// validations defined on DeleteItxPastMeetingTranscriptNotFoundResponseBody
+func ValidateDeleteItxPastMeetingTranscriptNotFoundResponseBody(body *DeleteItxPastMeetingTranscriptNotFoundResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingTranscriptServiceUnavailableResponseBody runs
+// the validations defined on
+// DeleteItxPastMeetingTranscriptServiceUnavailableResponseBody
+func ValidateDeleteItxPastMeetingTranscriptServiceUnavailableResponseBody(body *DeleteItxPastMeetingTranscriptServiceUnavailableResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingTranscriptUnauthorizedResponseBody runs the
+// validations defined on DeleteItxPastMeetingTranscriptUnauthorizedResponseBody
+func ValidateDeleteItxPastMeetingTranscriptUnauthorizedResponseBody(body *DeleteItxPastMeetingTranscriptUnauthorizedResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingSummaryBadRequestResponseBody runs the
+// validations defined on DeleteItxPastMeetingSummaryBadRequestResponseBody
+func ValidateDeleteItxPastMeetingSummaryBadRequestResponseBody(body *DeleteItxPastMeetingSummaryBadRequestResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingSummaryForbiddenResponseBody runs the
+// validations defined on DeleteItxPastMeetingSummaryForbiddenResponseBody
+func ValidateDeleteItxPastMeetingSummaryForbiddenResponseBody(body *DeleteItxPastMeetingSummaryForbiddenResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingSummaryInternalServerErrorResponseBody runs the
+// validations defined on
+// DeleteItxPastMeetingSummaryInternalServerErrorResponseBody
+func ValidateDeleteItxPastMeetingSummaryInternalServerErrorResponseBody(body *DeleteItxPastMeetingSummaryInternalServerErrorResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingSummaryNotFoundResponseBody runs the validations
+// defined on DeleteItxPastMeetingSummaryNotFoundResponseBody
+func ValidateDeleteItxPastMeetingSummaryNotFoundResponseBody(body *DeleteItxPastMeetingSummaryNotFoundResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingSummaryServiceUnavailableResponseBody runs the
+// validations defined on
+// DeleteItxPastMeetingSummaryServiceUnavailableResponseBody
+func ValidateDeleteItxPastMeetingSummaryServiceUnavailableResponseBody(body *DeleteItxPastMeetingSummaryServiceUnavailableResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxPastMeetingSummaryUnauthorizedResponseBody runs the
+// validations defined on DeleteItxPastMeetingSummaryUnauthorizedResponseBody
+func ValidateDeleteItxPastMeetingSummaryUnauthorizedResponseBody(body *DeleteItxPastMeetingSummaryUnauthorizedResponseBody) (err error) {
 	if body.Code == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
 	}

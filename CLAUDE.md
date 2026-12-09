@@ -139,6 +139,7 @@ The service follows a clean architecture pattern with:
 - **ITX Registrant Operations**: Complete registrant management via ITX API
 - **ITX Past Meeting Operations**: Full CRUD operations for past meeting records via ITX API
 - **ITX Past Meeting Summary Operations**: Retrieve and update AI-generated meeting summaries
+- **ITX Past Meeting Artifact Deletion**: Delete a past meeting's recording, transcript or AI summary (`organizer` on the past meeting). ITX deletes the asset from Zoom and keeps a tombstone (`deleted_at` / `deleted_by`); the service stamps `deleted_by` from the principal and the event pipeline indexes the tombstone with no files, URLs or content (see [Recording and Transcript Deletion](docs/api-contracts/itx-past-meeting-recordings-api.md), [Summary Deletion](docs/api-contracts/itx-past-meeting-summaries-api.md))
 - **Past Meeting Chat**: Returns the chat saved with a past meeting's recording as parsed text. Not an ITX proxy: the service reads the recording record from the `v1-objects` KV bucket, fetches the `CHAT` file(s) from the provider server side (15 s, 5 MB, `text/*` or `application/octet-stream`, HTML refused by label and by content), returns only messages sent to everyone, and never returns or logs the provider link (see [Past Meeting Chat API contract](docs/api-contracts/itx-past-meeting-chat-api.md))
 - **ITX Attachment Operations**: Create, read, update, delete, presign, and download attachments on both active meetings and past meetings, and list the attachments of an active meeting. A meeting attachment applies to all occurrences or, through an optional `occurrence_id`, to one single occurrence
 - **Event Processing**: NATS JetStream KV bucket watching for v1→v2 data sync (see [Event Processing Documentation](docs/event-processing.md))
@@ -391,11 +392,11 @@ func TestRegistrantService_CreateRegistrant(t *testing.T) {
 
 ### Audit Stamping
 
-Every ITX write request that supports `created_by`/`updated_by` must carry a stamped `*itx.User`. The `auditStamper` in `internal/service/itx/audit.go` is embedded by all ITX services. Call `buildRequestingUser(ctx)` to resolve the principal from context. It degrades gracefully: full profile on happy path (via UserMetadataReader NATS round-trip), `{username, email}` only when NATS is unavailable or returns an error, and `nil` when there is no principal on ctx. Never fail the caller's request due to audit resolution errors.
+Every ITX write request that supports `created_by`/`updated_by` must carry a stamped `*itx.User`. The `auditStamper` in `internal/service/itx/audit.go` is embedded by all ITX services. Call `buildRequestingUser(ctx)` to resolve the principal from context. It degrades gracefully: full profile on happy path (via UserMetadataReader NATS round-trip), `{username, email}` only when NATS is unavailable or returns an error, and `nil` when there is no principal on ctx. Never fail the caller's request due to audit resolution errors. The one exception is `buildDeletedBy` (deletion tombstones), which refuses with `403` when ctx has no principal, because a deletion nobody can be held to must not happen.
 
 ### PII Redaction in Logs
 
-User-identity fields (`created_by`, `updated_by`, `modified_by`, `file_uploaded_by`) must never appear in plaintext in debug logs:
+User-identity fields (`created_by`, `updated_by`, `modified_by`, `deleted_by`, `file_uploaded_by`) must never appear in plaintext in debug logs:
 
 - `itx.User` and `itx.CreatedUpdatedBy` implement `slog.LogValuer` and emit only `username` when logged as a slog attribute value
 - `requestJSONForLog(req)` and `responseJSONForLog(respBody)` in `internal/infrastructure/proxy/logredact.go` handle the harder case of audit fields nested inside a JSON-encoded body — use these when passing bodies to `slog.DebugContext`
@@ -581,7 +582,7 @@ Converters in `cmd/meeting-api/service/`:
 ### 3. Missing audit stamp on a write request
 
 **Problem**: An ITX write request goes out without `created_by` or `updated_by`, so audit fields in ITX are empty.  
-**Solution**: Every write service method must embed `auditStamper` and call `buildRequestingUser(ctx)` (for full User shape) or `buildRequestingCreatedUpdatedBy(ctx)` (for attachment endpoints that use `CreatedUpdatedBy`). The stamper degrades gracefully — it never fails the request.
+**Solution**: Every write service method must embed `auditStamper` and call `buildRequestingUser(ctx)` (for full User shape) or `buildRequestingCreatedUpdatedBy(ctx)` (for attachment endpoints that use `CreatedUpdatedBy`). The stamper degrades gracefully — it never fails the request (except `buildDeletedBy`, which returns `403` when there is no principal).
 
 ### 4. PII leaking into debug logs
 
@@ -679,11 +680,14 @@ All V2 functionality has been removed. The service is now a lightweight stateles
 - `GET /itx/past_meetings/{past_meeting_id}` - Get past meeting (returns an `ETag`)
 - `PUT /itx/past_meetings/{past_meeting_id}` - Update past meeting (optional `If-Match`, `412` if stale)
 - `DELETE /itx/past_meetings/{past_meeting_id}` - Delete past meeting
+- `DELETE /itx/past_meetings/{past_meeting_id}/recording` - Delete the recording (`organizer`); ITX keeps a tombstone
+- `DELETE /itx/past_meetings/{past_meeting_id}/transcript` - Delete the transcript (`organizer`); ITX keeps a tombstone
 
 ### ITX Past Meeting Summary Operations
 
 - `GET /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Get past meeting summary (returns an `ETag`)
 - `PUT /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Update past meeting summary (optional `If-Match`, `412` if stale)
+- `DELETE /itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}` - Delete past meeting summary (`organizer`); ITX keeps a tombstone
 
 ### Past Meeting Chat Operations
 

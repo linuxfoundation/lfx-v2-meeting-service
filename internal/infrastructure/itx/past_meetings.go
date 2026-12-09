@@ -72,6 +72,45 @@ func (c *Client) DeletePastMeeting(ctx context.Context, pastMeetingID string) er
 	})
 }
 
+// DeletePastMeetingRecording deletes a past meeting's recording through ITX, which deletes the files from Zoom.
+func (c *Client) DeletePastMeetingRecording(ctx context.Context, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error {
+	return c.doNoContent(ctx, apiRequest{
+		method:      http.MethodDelete,
+		path:        "/v2/zoom/past_meetings/%s/recording",
+		pathArgs:    []any{pastMeetingID},
+		body:        req,
+		skipBodyLog: true,
+		debugOp:     "DeletePastMeetingRecording",
+		debugFields: []any{"pastMeetingID", pastMeetingID},
+	})
+}
+
+// DeletePastMeetingTranscript deletes a past meeting's transcript through ITX, which deletes the files from Zoom.
+func (c *Client) DeletePastMeetingTranscript(ctx context.Context, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error {
+	return c.doNoContent(ctx, apiRequest{
+		method:      http.MethodDelete,
+		path:        "/v2/zoom/past_meetings/%s/transcript",
+		pathArgs:    []any{pastMeetingID},
+		body:        req,
+		skipBodyLog: true,
+		debugOp:     "DeletePastMeetingTranscript",
+		debugFields: []any{"pastMeetingID", pastMeetingID},
+	})
+}
+
+// DeletePastMeetingSummary deletes a past meeting's AI summary through ITX, which deletes it from Zoom.
+func (c *Client) DeletePastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string, req *itx.DeletePastMeetingArtifactRequest) error {
+	return c.doNoContent(ctx, apiRequest{
+		method:      http.MethodDelete,
+		path:        "/v2/zoom/past_meetings/%s/summaries/%s",
+		pathArgs:    []any{pastMeetingID, summaryID},
+		body:        req,
+		skipBodyLog: true,
+		debugOp:     "DeletePastMeetingSummary",
+		debugFields: []any{"pastMeetingID", pastMeetingID, "summaryID", summaryID},
+	})
+}
+
 // GetPastMeetingSummary retrieves a past meeting summary from ITX.
 func (c *Client) GetPastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string) (*itx.PastMeetingSummaryResponse, error) {
 	summary, header, err := doJSONTypedWithHeaders[itx.PastMeetingSummaryResponse](c, ctx, apiRequest{
