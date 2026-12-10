@@ -22,6 +22,11 @@ func EtagAttribute() {
 	})
 }
 
+// IfMatchOptionalNote is appended to the description of every ITX-proxied PUT. If-Match is optional on these
+// endpoints because ITX also serves callers that send no revision, so the V2 layer never answers 428 for them.
+const IfMatchOptionalNote = "If-Match is optional: V2 forwards it to ITX, and without it the write is unconditional " +
+	"(428 does not apply). A malformed value returns 400."
+
 // IfMatchAttribute is a reusable If-Match header attribute (for conditional requests).
 func IfMatchAttribute() {
 	Attribute("if_match", String, "If-Match header value for conditional requests", func() {

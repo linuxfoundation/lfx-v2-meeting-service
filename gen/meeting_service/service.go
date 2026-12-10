@@ -32,7 +32,20 @@ type Service interface {
 	DeleteItxMeeting(context.Context, *DeleteItxMeetingPayload, io.ReadCloser) (err error)
 	// Update a Zoom meeting through ITX API proxy. An optional If-Match header
 	// (the ETag from a GET) makes the update fail with 412 if it changed since it
-	// was read.
+	// was read. If-Match is optional: V2 forwards it to ITX, and without it the
+	// write is unconditional (428 does not apply). A malformed value returns 400.
+	// Semantics: full replacement. Send the whole representation of the meeting,
+	// as returned by GET; the required fields are enforced. Exceptions: an omitted
+	// owner, show_meeting_attendees or auto_email_reminder_enabled keeps the
+	// stored value. ITX owns the persistence of any other omitted optional field.
+	// Sending back a GET body is not lossless for artifact access:
+	// artifact_visibility is one shared policy, applied on update to the
+	// recording, transcript and AI summary access of every artifact that is
+	// enabled, while a GET reports a single value (the first of recording,
+	// transcript and AI summary access that is set). If the stored access differs
+	// between artifacts, such as a public recording and a hosts-only transcript,
+	// an update that sends the GET value back makes them all the same. project_uid
+	// is immutable: a value that differs from the stored one returns 403.
 	UpdateItxMeeting(context.Context, *UpdateItxMeetingPayload) (err error)
 	// Get the count of Zoom meetings for a project through ITX API proxy
 	GetItxMeetingCount(context.Context, *GetItxMeetingCountPayload) (res *ITXMeetingCountResponse, err error)
@@ -51,7 +64,15 @@ type Service interface {
 	GetItxRegistrant(context.Context, *GetItxRegistrantPayload) (res *GetItxRegistrantResult, err error)
 	// Update a meeting registrant through ITX API proxy. An optional If-Match
 	// header (the ETag from a GET) makes the update fail with 412 if it changed
-	// since it was read.
+	// since it was read. If-Match is optional: V2 forwards it to ITX, and without
+	// it the write is unconditional (428 does not apply). A malformed value
+	// returns 400. Semantics: full replacement. Send the registrant's editable
+	// fields, the same ones as on create plus user_id. The read-only fields of a
+	// GET (id, type, counts, invite delivery and audit fields) are ignored, and an
+	// empty value or false is not sent to ITX. ITX owns the persistence of omitted
+	// optional fields, with one exception: an omitted attendance keeps the stored
+	// value. user_id and username must be sent back as stored: ITX rejects a
+	// changed or omitted value on a linked registrant with 400.
 	UpdateItxRegistrant(context.Context, *UpdateItxRegistrantPayload) (err error)
 	// Delete a meeting registrant through ITX API proxy
 	DeleteItxRegistrant(context.Context, *DeleteItxRegistrantPayload) (err error)
@@ -72,7 +93,17 @@ type Service interface {
 	RegisterItxCommitteeMembers(context.Context, *RegisterItxCommitteeMembersPayload) (err error)
 	// Update a specific occurrence of a recurring meeting through ITX API proxy.
 	// An optional If-Match header (the ETag of a GET of the meeting) makes the
-	// update fail with 412 if the meeting changed since it was read.
+	// update fail with 412 if the meeting changed since it was read. If-Match is
+	// optional: V2 forwards it to ITX, and without it the write is unconditional
+	// (428 does not apply). A malformed value returns 400. Semantics: targeted
+	// change of one occurrence, not a replacement of the meeting. Every body field
+	// is optional, and a field that is omitted is not sent to ITX, so this request
+	// does not change it. An empty topic or agenda counts as omitted, so neither
+	// can be cleared here. duration and start_time must be omitted to stay
+	// unchanged: a duration of 0 or an empty start_time fails validation with 400.
+	// recurrence is sent as one object: a partial recurrence sends an omitted type
+	// or repeat_interval as 0, so send those two whenever recurrence is sent. ITX
+	// owns the persistence of the occurrence.
 	UpdateItxOccurrence(context.Context, *UpdateItxOccurrencePayload) (err error)
 	// Delete a specific occurrence of a recurring meeting through ITX API proxy.
 	// Accepts an optional JSON body {"note": "..."} (at most 4000 characters) that
@@ -101,14 +132,34 @@ type Service interface {
 	DeleteItxPastMeetingSummary(context.Context, *DeleteItxPastMeetingSummaryPayload) (err error)
 	// Update a past meeting through ITX API proxy. An optional If-Match header
 	// (the ETag from a GET) makes the update fail with 412 if it changed since it
-	// was read.
+	// was read. If-Match is optional: V2 forwards it to ITX, and without it the
+	// write is unconditional (428 does not apply). A malformed value returns 400.
+	// Semantics: full replacement of the past meeting's editable attributes. Send
+	// the whole set of editable fields. artifact_visibility is one shared policy
+	// applied to both recording and transcript access, while a GET reports only
+	// the recording access, so sending it back can overwrite a different
+	// transcript access. A GET response is not a safe PUT body: GET can return
+	// meeting_type values (for example Board) that PUT rejects with 400, because
+	// PUT accepts only regular or webinar, so omit meeting_type or send one of
+	// those. Optional empty values and false are not sent to ITX, but meeting_id,
+	// occurrence_id, start_time, duration and timezone are always sent: when
+	// omitted they go to ITX as empty strings and 0, so omission does not preserve
+	// them and a client must send their current values on every update. meeting_id
+	// and project_uid are immutable: a value that differs from the stored one
+	// returns 403, and echoing the stored value is accepted. Which stored fields
+	// ITX leaves alone, because other writers own them, is owned by ITX.
 	UpdateItxPastMeeting(context.Context, *UpdateItxPastMeetingPayload) (err error)
 	// Get a specific past meeting summary through ITX API proxy. The ETag response
 	// header carries the summary's revision for use as If-Match on update
 	GetItxPastMeetingSummary(context.Context, *GetItxPastMeetingSummaryPayload) (res *GetItxPastMeetingSummaryResult, err error)
 	// Update a past meeting summary through ITX API proxy. An optional If-Match
 	// header (the ETag from a GET) makes the update fail with 412 if it changed
-	// since it was read.
+	// since it was read. If-Match is optional: V2 forwards it to ITX, and without
+	// it the write is unconditional (428 does not apply). A malformed value
+	// returns 400. Semantics: targeted change of the edited content and the
+	// approval, not a replacement of the summary. Only edited_content and approved
+	// are accepted, and a field that is omitted is not sent to ITX, so this
+	// request does not change it. The generated summary content is read-only.
 	UpdateItxPastMeetingSummary(context.Context, *UpdateItxPastMeetingSummaryPayload) (res *PastMeetingSummary, err error)
 	// Get the chat saved with a past meeting's recording, parsed into messages.
 	// The response carries no provider link and no password. limit and offset
@@ -124,7 +175,45 @@ type Service interface {
 	// Update a past meeting participant through ITX API proxy - updates invitee
 	// and/or attendee records as needed. An optional If-Match header (the ETag
 	// from a GET of the participant) makes the update fail with 412 if a record it
-	// changes was modified since it was read.
+	// changes was modified since it was read. If-Match is optional: V2 forwards it
+	// to ITX, and without it the write is unconditional (428 does not apply). A
+	// malformed value returns 400. Semantics: partial merge. Only the fields that
+	// are sent change, and omitted fields keep their stored values, with these
+	// exceptions. Invitee fields are applied only when is_invited is true; without
+	// it they are ignored. first_name and last_name are always sent to ITX, which
+	// requires them, so an omitted one is sent as an empty string: send both on
+	// every invitee update. Empty values cannot clear a field, because they are
+	// not sent to ITX: on an invitee org_name, job_title, committee_role,
+	// committee_voting_status, email, lf_user_id and username; on an attendee
+	// org_name, job_title, committee_role, committee_voting_status, email,
+	// lf_user_id and username, the name taken from first_name and last_name, and
+	// is_verified false, so a verified attendee cannot be cleared here. An
+	// explicit false for is_unknown, is_ai_reconciled or is_auto_matched, and an
+	// empty zoom_user_name or mapped_invitee_name, are sent and do clear. An
+	// attendee has one full name, not a first and a last name: when the request
+	// also changes an attendee field, the name sent to ITX is built only from the
+	// first_name and last_name in the body, never merged with the stored name.
+	// first_name alone sends only that, last_name alone sends only that, and both
+	// send them joined by a space, so send first_name and last_name together or a
+	// partial name replaces the whole attendee name and loses the rest. With
+	// neither, the stored name is not sent. An invitee keeps its two names
+	// separately, and an omitted one is sent as an empty string, as described
+	// above. The ETag is opaque and covers both records; a value that is not a
+	// participant ETag returns 400. Setting is_invited or is_attended to false
+	// deletes the record. Setting one to true creates a missing record only when
+	// the body also carries data for that record, and is_invited and is_attended
+	// themselves are not data: for an invitee any of first_name, last_name,
+	// org_name, job_title, committee_role, committee_voting_status, email,
+	// lf_user_id or username; for an attendee any of org_name, job_title,
+	// committee_role, committee_voting_status, is_verified, is_unknown,
+	// is_ai_reconciled, is_auto_matched, zoom_user_name, mapped_invitee_name,
+	// email, lf_user_id or username, and first_name and last_name alone do not
+	// count. Without that data the request succeeds without creating the record;
+	// If-Match is checked only for updates of existing records: creating a record
+	// and is_invited or is_attended false take no precondition, with one
+	// exception: an If-Match that names a record (for example the attendee in
+	// i7.a3) returns 412 when that record has been removed since the GET and the
+	// request tries to keep or recreate it.
 	UpdateItxPastMeetingParticipant(context.Context, *UpdateItxPastMeetingParticipantPayload) (res *ITXPastMeetingParticipant, err error)
 	// Delete a past meeting participant through ITX API proxy - deletes invitee
 	// and/or attendee records as needed
@@ -144,7 +233,14 @@ type Service interface {
 	// file's upload state as it is: the upload owns it. An optional If-Match
 	// header (the ETag from a GET) makes the update fail with 412 if the
 	// attachment changed since it was read. A successful update returns no ETag:
-	// read the attachment again before updating it a second time
+	// read the attachment again before updating it a second time. If-Match is
+	// optional: V2 forwards it to ITX, and without it the write is unconditional
+	// (428 does not apply). A malformed value returns 400. Semantics: full
+	// replacement of the attachment's metadata. Send the whole representation, as
+	// returned by GET: type, category and name are required, type must match the
+	// stored type, and link is required for a link attachment. occurrence_id is
+	// replaced on every update. ITX owns the persistence of omitted optional
+	// fields. The file upload fields (file_*) are not changed by this request.
 	UpdateItxMeetingAttachment(context.Context, *UpdateItxMeetingAttachmentPayload) (err error)
 	// Delete a meeting attachment through ITX API proxy
 	DeleteItxMeetingAttachment(context.Context, *DeleteItxMeetingAttachmentPayload) (err error)
@@ -161,7 +257,14 @@ type Service interface {
 	// was copied from as they are: other writers own them. An optional If-Match
 	// header (the ETag from a GET) makes the update fail with 412 if the
 	// attachment changed since it was read. A successful update returns no ETag:
-	// read the attachment again before updating it a second time
+	// read the attachment again before updating it a second time. If-Match is
+	// optional: V2 forwards it to ITX, and without it the write is unconditional
+	// (428 does not apply). A malformed value returns 400. Semantics: full
+	// replacement of the attachment's metadata. Send the whole representation, as
+	// returned by GET: type, category and name are required, type must match the
+	// stored type, and link is required for a link attachment. ITX owns the
+	// persistence of omitted optional fields. The file upload fields (file_*) and
+	// source_meeting_attachment_id are not changed by this request.
 	UpdateItxPastMeetingAttachment(context.Context, *UpdateItxPastMeetingAttachmentPayload) (err error)
 	// Delete a past meeting attachment through ITX API proxy
 	DeleteItxPastMeetingAttachment(context.Context, *DeleteItxPastMeetingAttachmentPayload) (err error)

@@ -318,6 +318,15 @@ echo "$result"
 - The `gen/` directory contains generated code - do not edit manually
 - Use `make verify` to ensure generated code is current before commits
 
+### Update semantics (PUT, PATCH, ETag)
+
+The platform policy for `PUT`, `PATCH` and ETag/`If-Match` is in
+[update-semantics-policy.md](https://github.com/linuxfoundation/lfx-skills/blob/main/skills/lfx-platform-architecture/references/update-semantics-policy.md).
+
+A new or changed `PUT` or `PATCH` must state in its Goa description whether it is a full replace, a merge, or a targeted action (and describe a targeted action's actual effects), and must declare its `If-Match` behavior. New endpoints on v2-owned resources use 412 for a stale value and 428 for a missing one; an existing endpoint states the status codes it returns today (ITX-proxied PUTs here take an optional `If-Match`).
+
+meeting-service proxies ITX, where `If-Match` is optional (V2 forwards it; absent means an unconditional write, so 428 does not apply) and the ITX revision is the ETag. `IfMatchOptionalNote` in `design/types.go` holds that sentence for the ITX-proxied `PUT`s.
+
 ### License Headers
 
 Every non-generated Go source file (outside `gen/` and `vendor/`) must carry these two lines at the top (before the `package` declaration):
