@@ -253,7 +253,7 @@ The service follows a clean architecture pattern with:
 
 ### Go version
 
-This repo targets Go 1.27.x (currently 1.27.4). This supersedes the Go
+This repo targets Go 1.27.x (currently 1.27.5). This supersedes the Go
 version policy in the `lfx-megalinter` skill, which targets the latest stable
 minor minus one: don't move `go.mod` back to Go 1.26. Take every 1.27.x patch
 release, and update `go.mod`, the "Dependencies" list in this file and the
