@@ -182,23 +182,30 @@ type Service interface {
 	// exceptions. Invitee fields are applied only when is_invited is true; without
 	// it they are ignored. first_name and last_name are always sent to ITX, which
 	// requires them, so an omitted one is sent as an empty string: send both on
-	// every invitee update. is_verified false is not sent, so a verified attendee
-	// cannot be cleared here. The ETag is opaque and covers both records; a value
-	// that is not a participant ETag returns 400. Setting is_invited or
-	// is_attended to false deletes the record. Setting one to true creates a
-	// missing record only when the body also carries data for that record, and
-	// is_invited and is_attended themselves are not data: for an invitee any of
-	// first_name, last_name, org_name, job_title, committee_role,
-	// committee_voting_status, email, lf_user_id or username; for an attendee any
-	// of org_name, job_title, committee_role, committee_voting_status,
-	// is_verified, is_unknown, is_ai_reconciled, is_auto_matched, zoom_user_name,
-	// mapped_invitee_name, email, lf_user_id or username, and first_name and
-	// last_name alone do not count. Without that data the request succeeds without
-	// creating the record; If-Match is checked only for updates of existing
-	// records: creating a record and is_invited or is_attended false take no
-	// precondition, with one exception: an If-Match that names a record (for
-	// example the attendee in i7.a3) returns 412 when that record has been removed
-	// since the GET and the request tries to keep or recreate it.
+	// every invitee update. Empty values cannot clear a field, because they are
+	// not sent to ITX: on an invitee org_name, job_title, committee_role,
+	// committee_voting_status, email, lf_user_id and username; on an attendee
+	// org_name, job_title, committee_role, committee_voting_status, email,
+	// lf_user_id and username, the name taken from first_name and last_name, and
+	// is_verified false, so a verified attendee cannot be cleared here. An
+	// explicit false for is_unknown, is_ai_reconciled or is_auto_matched, and an
+	// empty zoom_user_name or mapped_invitee_name, are sent and do clear. The ETag
+	// is opaque and covers both records; a value that is not a participant ETag
+	// returns 400. Setting is_invited or is_attended to false deletes the record.
+	// Setting one to true creates a missing record only when the body also carries
+	// data for that record, and is_invited and is_attended themselves are not
+	// data: for an invitee any of first_name, last_name, org_name, job_title,
+	// committee_role, committee_voting_status, email, lf_user_id or username; for
+	// an attendee any of org_name, job_title, committee_role,
+	// committee_voting_status, is_verified, is_unknown, is_ai_reconciled,
+	// is_auto_matched, zoom_user_name, mapped_invitee_name, email, lf_user_id or
+	// username, and first_name and last_name alone do not count. Without that data
+	// the request succeeds without creating the record; If-Match is checked only
+	// for updates of existing records: creating a record and is_invited or
+	// is_attended false take no precondition, with one exception: an If-Match that
+	// names a record (for example the attendee in i7.a3) returns 412 when that
+	// record has been removed since the GET and the request tries to keep or
+	// recreate it.
 	UpdateItxPastMeetingParticipant(context.Context, *UpdateItxPastMeetingParticipantPayload) (res *ITXPastMeetingParticipant, err error)
 	// Delete a past meeting participant through ITX API proxy - deletes invitee
 	// and/or attendee records as needed
