@@ -14,6 +14,7 @@ Run this when indexed meeting data is stale, missing, or incorrect and you need 
 
 - Access to the NATS server for the target environment
 - Access to the OpenSearch cluster for the target environment
+- A `MEETING_STATE_DATABASE_URL` for the meeting-owned Postgres state, with a verified cutover (see [docs/event-state-postgres.md](../../docs/event-state-postgres.md))
 - The meeting service's event processing consumer must be running to handle the re-put entries
 
 ## Usage
@@ -25,10 +26,12 @@ Each re-put is a compare-and-set on the revision the script just read (`kv.Updat
 ```sh
 # Dry-run (default): log what would be reindexed
 NATS_URL=nats://localhost:4222 OPENSEARCH_URL=http://localhost:9200 \
+  MEETING_STATE_DATABASE_URL=... \
   go run ./scripts/reindex_meetings/ -types v1_meeting,v1_past_meeting
 
 # Actually reindex
 NATS_URL=nats://localhost:4222 OPENSEARCH_URL=http://localhost:9200 \
+  MEETING_STATE_DATABASE_URL=... \
   go run ./scripts/reindex_meetings/ -types v1_meeting,v1_past_meeting -reindex
 ```
 
@@ -45,6 +48,7 @@ NATS_URL=nats://localhost:4222 OPENSEARCH_URL=http://localhost:9200 \
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `NATS_URL` | `nats://127.0.0.1:4222` | NATS server URL |
+| `MEETING_STATE_DATABASE_URL` | (required) | Meeting-owned Postgres state with a verified cutover; used to resolve participant cross-references and, with `-missing-only`, the success markers |
 | `OPENSEARCH_URL` | `http://localhost:9200` | OpenSearch base URL (not used with `-missing-only`) |
 
 ## Supported object types
@@ -56,7 +60,7 @@ NATS_URL=nats://localhost:4222 OPENSEARCH_URL=http://localhost:9200 \
 | `v1_meeting_rsvp` | `itx-zoom-meetings-invite-responses-v2.` |
 | `v1_meeting_attachment` | `itx-zoom-meetings-attachments-v2.` |
 | `v1_past_meeting` | `itx-zoom-past-meetings.` |
-| `v1_past_meeting_participant` | resolved via `v1-mappings` KV bucket (covers both invitees and attendees) |
+| `v1_past_meeting_participant` | resolved via the meeting-owned Postgres state (covers both invitees and attendees) |
 | `v1_past_meeting_recording` | `itx-zoom-past-meetings-recordings.` |
 | `v1_past_meeting_summary` | `itx-zoom-past-meetings-summaries.` |
 | `v1_past_meeting_attachment` | `itx-zoom-past-meetings-attachments.` |
@@ -65,21 +69,21 @@ NATS_URL=nats://localhost:4222 OPENSEARCH_URL=http://localhost:9200 \
 
 The default mode starts from OpenSearch, so it can only refresh records that are already indexed. It cannot find a record the event handler never indexed, for example one whose event was dropped after its last redelivery.
 
-`-missing-only` starts from the source instead. It lists the `v1-objects` keys of each requested type and checks `v1-mappings` for the success marker the handler writes once it has published a record to the indexer. A key with no marker was never processed successfully. It needs only `NATS_URL`, not OpenSearch. Like `-reindex`, it is a dry-run unless you pass `-reindex`, and each re-put is the same compare-and-set.
+`-missing-only` starts from the source instead. It lists the `v1-objects` keys of each requested type and checks the meeting-owned Postgres state for the success marker the handler writes once it has published a record to the indexer. A key with no marker was never processed successfully. It needs `NATS_URL` and `MEETING_STATE_DATABASE_URL`, not OpenSearch. Like `-reindex`, it is a dry-run unless you pass `-reindex`, and each re-put is the same compare-and-set.
 
 ```sh
 # Dry-run: list the records with no success marker
-NATS_URL=nats://localhost:4222 \
+NATS_URL=nats://localhost:4222 MEETING_STATE_DATABASE_URL=... \
   go run ./scripts/reindex_meetings/ -missing-only -types v1_meeting,v1_past_meeting
 
 # Re-put them so the consumer processes them again
-NATS_URL=nats://localhost:4222 \
+NATS_URL=nats://localhost:4222 MEETING_STATE_DATABASE_URL=... \
   go run ./scripts/reindex_meetings/ -missing-only -types v1_meeting,v1_past_meeting -reindex
 ```
 
 Each type logs `scanned`, `with_marker`, `missing`, `processed`, `failed`, `not_found` and `superseded` counts. Every type listed under [Supported object types](#supported-object-types) works in this mode. Participants are scanned in two passes, one for invitee keys and one for attendee keys.
 
-| Type | `v1-objects` key prefix | Marker in `v1-mappings` |
+| Type | `v1-objects` key prefix | Marker in meeting state (`meeting_resource_sync_state`) |
 |------|-------------------------|-------------------------|
 | `v1_meeting` | `itx-zoom-meetings-v2.` | `v1_meetings.<id>` |
 | `v1_meeting_registrant` | `itx-zoom-meetings-registrants-v2.` | `v1_meeting_registrants.<id>` |
