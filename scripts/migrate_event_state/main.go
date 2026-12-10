@@ -57,9 +57,12 @@ func run() error {
 		slog.Warn("ambiguous legacy principal needs reconciliation; its username may contain the pipe delimiter", "source_sequence", entry.Sequence, "source_family", entry.Family)
 	}
 	if err == nil {
-		if *apply {
+		switch {
+		case *apply:
 			slog.Info("meeting state migration verified", "entries", count)
-		} else {
+		case len(report.Ambiguous) > 0:
+			slog.Warn("meeting state source validated, but -apply will be refused until ambiguous legacy principals are reconciled; no data written, cutover not verified", "entries", count, "ambiguous_principals", len(report.Ambiguous))
+		default:
 			slog.Info("meeting state source validation passed; no data written, cutover not verified", "entries", count)
 		}
 	}
