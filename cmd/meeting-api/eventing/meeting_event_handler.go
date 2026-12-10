@@ -583,7 +583,16 @@ func convertMapToMeetingData(
 		if errors.Is(err, errOccurrenceExpansionTimeout) {
 			return nil, fmt.Errorf("failed to calculate occurrences: %w", err)
 		}
-		logger.With(logging.ErrKey, err).WarnContext(ctx, "failed to calculate occurrences")
+		// A non-timeout failure here (e.g. an RRULE the calculator can't resolve, or previously
+		// an "unknown time zone" error from a missing tzdata set — see lfx-self-serve-ops#2386) is
+		// data-dependent: retrying the same event would fail identically, so this is logged rather
+		// than propagated as a hard failure. Logged at ERROR (not WARN) because the meeting's
+		// Occurrences field below is emptied as a result, which silently drops the meeting from any
+		// downstream list that filters on it (e.g. Self Serve's "Upcoming" view) — this needs to be
+		// loud enough to alert on. NextOccurrenceStartTime is copied from the raw v1 record above,
+		// independent of this calculation, so downstream consumers can still fall back to it.
+		logger.With(logging.ErrKey, err).ErrorContext(ctx, "failed to calculate occurrences",
+			"meeting_id", rawMeeting.MeetingID)
 	}
 	meeting.Occurrences = make([]models.ZoomMeetingOccurrence, len(occurrences))
 	for i, occurrence := range occurrences {
