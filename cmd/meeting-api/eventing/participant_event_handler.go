@@ -148,6 +148,25 @@ func (h *EventHandlers) handlePastMeetingInviteeUpdate(ctx context.Context, key 
 			self.IsAutoMatched = rawData.isAutoMatched
 			self.ZoomUserName = rawData.zoomUserName
 			self.MappedInviteeName = rawData.mappedInviteeName
+
+			// Host is the same from either event: the attendee update takes it from its own or the
+			// invitee's registrant, so the invitee update must also take it from the attendee's
+			// registrant. Otherwise the last event to arrive decides, and an invitee update would
+			// publish host=false and strip a host relation the attendee update kept. The
+			// attendee must be this invitee's user in this past meeting (the stored lookup can
+			// outlive a username change). A failed read returns the error, so it is retried.
+			if self.Host || rawData.registrantID == "" {
+				return nil
+			}
+			if rawData.username != self.Username || rawData.meetingAndOccID != self.MeetingAndOccurrenceID {
+				h.logger.InfoContext(ctx, "attendee sibling does not match the invitee; not taking host status from it")
+				return nil
+			}
+			isHost, err := lookupRegistrantHost(ctx, h.v1ObjectsKV, h.logger, rawData.registrantID)
+			if err != nil {
+				return err
+			}
+			self.Host = isHost
 			return nil
 		},
 		// When the invitee's username changes, the surviving sibling is an attendee record:
