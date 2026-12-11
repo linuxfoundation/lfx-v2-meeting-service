@@ -27,6 +27,13 @@
 //	         logs what would be re-put without making any changes). Each re-put
 //	         is a compare-and-set on the revision that was read; keys a live
 //	         writer changed in between are skipped and counted as superseded.
+//	-pairs-file
+//	         Path to a file of "past_meeting_id,username" lines (blank lines and
+//	         # comments allowed). Re-puts only the v1_past_meeting_participant
+//	         records of those pairs. It only scans documents with host=true, so
+//	         a pair needs at least one indexed host=true participant document.
+//	         Only valid with -types v1_past_meeting_participant, without
+//	         -missing-only. Pairs no indexed document matches are logged.
 //	-missing-only
 //	         Instead of refreshing records that are already indexed, find the
 //	         v1-objects records the event handler never indexed (no success
@@ -51,6 +58,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -64,6 +72,10 @@ import (
 const (
 	kvBucketName   = "v1-objects"
 	scrollPageSize = 200
+
+	// participantType is the object type whose KV keys are resolved from the invitee and
+	// attendee cross-references rather than from a key prefix.
+	participantType = "v1_past_meeting_participant"
 )
 
 // objectTypeConfig maps an OpenSearch object_type to one or more KV key prefixes.
@@ -106,6 +118,7 @@ func main() {
 	typesFlag := flag.String("types", "", "comma-separated list of object types to reindex (required)")
 	reindex := flag.Bool("reindex", false, "actually re-put KV entries and trigger reindexing (default: logs only)")
 	missingOnly := flag.Bool("missing-only", false, "re-put only the v1-objects records that have no success marker in the meeting Postgres state, i.e. were never indexed (needs no OpenSearch)")
+	pairsFile := flag.String("pairs-file", "", "file of past_meeting_id,username lines; re-put only those v1_past_meeting_participant records (needs -types v1_past_meeting_participant)")
 	flag.Parse()
 
 	osURL := os.Getenv("OPENSEARCH_URL")
@@ -134,6 +147,25 @@ func main() {
 		}
 	}
 
+	var pairs *pairSet
+	if *pairsFile != "" {
+		if *missingOnly || len(requestedTypes) != 1 || strings.TrimSpace(requestedTypes[0]) != participantType {
+			fmt.Fprintf(os.Stderr, "error: -pairs-file needs -types %s and cannot be combined with -missing-only\n", participantType)
+			os.Exit(1)
+		}
+		f, err := os.Open(*pairsFile)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: open -pairs-file: %v\n", err)
+			os.Exit(1)
+		}
+		pairs, err = parsePairs(f)
+		_ = f.Close()
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "error: -pairs-file: %v\n", err)
+			os.Exit(1)
+		}
+	}
+
 	ctx := context.Background()
 
 	slog.InfoContext(ctx, "reindex_meetings starting",
@@ -142,6 +174,7 @@ func main() {
 		"reindex", *reindex,
 		"missing_only", *missingOnly,
 		"types", *typesFlag,
+		"pairs", pairsCount(pairs),
 	)
 
 	// --- NATS + JetStream ---
@@ -159,13 +192,13 @@ func main() {
 	if *missingOnly {
 		exitCode = runMissing(ctx, nc, requestedTypes, *reindex)
 	} else {
-		exitCode = run(ctx, nc, natsURL, osURL, requestedTypes, *reindex)
+		exitCode = run(ctx, nc, natsURL, osURL, requestedTypes, *reindex, pairs)
 	}
 	nc.Close()
 	os.Exit(exitCode)
 }
 
-func run(ctx context.Context, nc *nats.Conn, _, osURL string, requestedTypes []string, reindex bool) int {
+func run(ctx context.Context, nc *nats.Conn, _, osURL string, requestedTypes []string, reindex bool, pairs *pairSet) int {
 	js, err := jetstream.New(nc)
 	if err != nil {
 		slog.ErrorContext(ctx, "failed to create JetStream context", "error", err)
@@ -199,7 +232,7 @@ func run(ctx context.Context, nc *nats.Conn, _, osURL string, requestedTypes []s
 
 		slog.InfoContext(ctx, "processing object type", "object_type", objectType)
 
-		processed, failed, skipped, notFound, superseded, err := reindexType(ctx, httpClient, kv, kvMappings, osURL, objectType, prefixes, reindex)
+		processed, failed, skipped, notFound, superseded, err := reindexType(ctx, httpClient, kv, kvMappings, osURL, objectType, prefixes, reindex, pairs)
 		if err != nil {
 			slog.ErrorContext(ctx, "fatal error processing type", "object_type", objectType, "error", err)
 			return 1
@@ -246,8 +279,9 @@ func reindexType(
 	osURL, objectType string,
 	kvPrefixes []string,
 	reindex bool,
+	pairs *pairSet,
 ) (processed, failed, skipped, notFound, superseded int, err error) {
-	scrollID, firstPage, err := openScroll(ctx, httpClient, osURL, objectType, scrollPageSize)
+	scrollID, firstPage, err := openScroll(ctx, httpClient, osURL, objectType, scrollPageSize, pairs != nil)
 	if err != nil {
 		return 0, 0, 0, 0, 0, fmt.Errorf("open scroll: %w", err)
 	}
@@ -257,7 +291,7 @@ func reindexType(
 		}
 	}()
 
-	isParticipant := objectType == "v1_past_meeting_participant"
+	isParticipant := objectType == participantType
 
 	page := firstPage
 	for len(page) > 0 {
@@ -270,36 +304,60 @@ func reindexType(
 			}
 
 			var kvKeys []string
+			var pairKeyFound pairKey
+			var lookupFailed bool
 			if isParticipant {
-				kvKeys = resolveParticipantKeys(ctx, kvMappings, hit)
+				if pairs != nil {
+					var listed bool
+					pairKeyFound, listed = pairs.find(hit.Source.Data.MeetingAndOccurrenceID, hit.Source.Data.Username)
+					if !listed {
+						skipped++ // not one of the listed pairs
+						continue
+					}
+				}
+				kvKeys, lookupFailed = resolveParticipantKeys(ctx, kvMappings, hit, pairs != nil)
+				if lookupFailed {
+					failed++ // exit non-zero: a record of this participant was not looked up
+					if pairs != nil {
+						pairs.markLookupFailed(pairKeyFound)
+					}
+				}
 				if len(kvKeys) == 0 {
 					slog.WarnContext(ctx, "skipping participant: no participant KV keys resolved", "object_id", id)
 					skipped++
 					continue
 				}
+
 			} else {
 				for _, prefix := range kvPrefixes {
 					kvKeys = append(kvKeys, prefix+id)
 				}
 			}
 
+			handled := false // at least one record was (or, in a dry run, would be) re-put
 			for _, kvKey := range kvKeys {
 				if !reindex {
 					slog.InfoContext(ctx, "[dry-run] would re-put", "key", kvKey)
 					processed++
+					handled = true
 					continue
 				}
 
 				switch reputEntry(ctx, kv, kvKey) {
 				case reputProcessed:
 					processed++
+					handled = true
 				case reputNotFound:
 					notFound++
 				case reputSuperseded:
 					superseded++
+					handled = true // a live writer already refreshed it
 				case reputFailed:
 					failed++
 				}
+			}
+			if pairs != nil && handled {
+				pairs.markMatched(pairKeyFound)
 			}
 		}
 
@@ -318,7 +376,41 @@ func reindexType(
 		}
 	}
 
+	if pairs != nil {
+		logUnmatchedPairs(ctx, pairs)
+	}
 	return processed, failed, skipped, notFound, superseded, nil
+}
+
+// maxUnmatchedLogged caps how many unmatched pairs are logged individually.
+const maxUnmatchedLogged = 50
+
+// logUnmatchedPairs reports the -pairs-file pairs that were never re-put: no host=true document
+// matched, or its participant keys did not resolve. Typical causes are a deleted past meeting, a
+// username that differs from the indexed one, or a pair whose only indexed document has host=false.
+// Pairs are identified by file line, never by username.
+func logUnmatchedPairs(ctx context.Context, pairs *pairSet) {
+	unmatched := pairs.unmatched()
+	slog.InfoContext(ctx, "pairs-file summary",
+		"listed", len(pairs.wanted),
+		"matched", len(pairs.matched),
+		"unmatched", len(unmatched),
+	)
+	for i, key := range unmatched {
+		if i == maxUnmatchedLogged {
+			slog.WarnContext(ctx, "more unmatched pairs not shown", "remaining", len(unmatched)-i)
+			break
+		}
+		slog.WarnContext(ctx, "listed pair was not re-put", "past_meeting_id", key.pastMeetingID, "line", key.line)
+	}
+}
+
+// pairsCount is the number of listed pairs, or 0 when no -pairs-file was given.
+func pairsCount(pairs *pairSet) int {
+	if pairs == nil {
+		return 0
+	}
+	return len(pairs.wanted)
 }
 
 type reputResult int
@@ -386,65 +478,87 @@ func reputEntryChecked(ctx context.Context, kv jetstream.KeyValue, kvKey string,
 // invitee_id as object_id; the attendee_id is resolved via the
 // v1_participant_by_meeting_user.attendee.<meeting_and_occurrence_id>.<username>
 // cross-reference stored in the meeting-owned Postgres state.
-func resolveParticipantKeys(ctx context.Context, kvMappings domain.EventState, hit osHit) []string {
+func resolveParticipantKeys(ctx context.Context, kvMappings domain.EventState, hit osHit, bothSides bool) (keys []string, lookupFailed bool) {
 	id := hit.Source.ObjectID
 	isInvited := hit.Source.Data.IsInvited
 	isAttended := hit.Source.Data.IsAttended
 	username := hit.Source.Data.Username
 	meetingAndOccurrenceID := hit.Source.Data.MeetingAndOccurrenceID
 
+	// ownKey is the record the document itself points at, by its indexed presence flags.
+	var ownKey string
 	switch {
-	case isInvited && isAttended:
-		// When both flags are set the object_id may be either the invitee or attendee ID,
-		// so look up both via the v1_participant_by_meeting_user cross-references.
-		var keys []string
-		if username != "" && meetingAndOccurrenceID != "" {
-			// The xref key uses the raw lf_sso value without the auth0| prefix that
-			// some OpenSearch documents may carry in the username field.
-			rawUsername := strings.TrimPrefix(username, "auth0|")
+	case isInvited:
+		ownKey = "itx-zoom-past-meetings-invitees." + id
+	case isAttended:
+		ownKey = "itx-zoom-past-meetings-attendees." + id
+	}
 
-			inviteeXref := fmt.Sprintf("v1_participant_by_meeting_user.invitee.%s.%s", meetingAndOccurrenceID, rawUsername)
-			if entry, xrefErr := kvMappings.Get(ctx, inviteeXref); xrefErr == nil {
-				if inviteeID := string(entry.Value()); inviteeID != "" {
-					keys = append(keys, "itx-zoom-past-meetings-invitees."+inviteeID)
+	if (!isInvited || !isAttended) && !bothSides {
+		if ownKey == "" {
+			return nil, false
+		}
+		return []string{ownKey}, false
+	}
+
+	// When both flags are set the object_id may be either the invitee or attendee ID, so look
+	// up both via the v1_participant_by_meeting_user cross-references. A -pairs-file run does
+	// this for every document: it scans only host documents, which can be the invitee side of a
+	// participant whose attendee record is indexed with host=false and so is never scanned.
+	if username != "" && meetingAndOccurrenceID != "" {
+		// The xref key uses the raw lf_sso value without the auth0| prefix that
+		// some OpenSearch documents may carry in the username field.
+		rawUsername := strings.TrimPrefix(username, "auth0|")
+		for _, side := range []struct{ name, kvPrefix string }{
+			{"invitee", "itx-zoom-past-meetings-invitees."},
+			{"attendee", "itx-zoom-past-meetings-attendees."},
+		} {
+			xref := fmt.Sprintf("v1_participant_by_meeting_user.%s.%s.%s", side.name, meetingAndOccurrenceID, rawUsername)
+			entry, xrefErr := kvMappings.Get(ctx, xref)
+			if xrefErr == nil {
+				if sideID := string(entry.Value()); sideID != "" && sideID != tombstoneMarker {
+					keys = append(keys, side.kvPrefix+sideID)
 				}
 			} else if !errors.Is(xrefErr, jetstream.ErrKeyNotFound) {
-				slog.WarnContext(ctx, "failed to look up invitee cross-reference", "xref_key", inviteeXref, "error", xrefErr)
-			}
-
-			attendeeXref := fmt.Sprintf("v1_participant_by_meeting_user.attendee.%s.%s", meetingAndOccurrenceID, rawUsername)
-			if entry, xrefErr := kvMappings.Get(ctx, attendeeXref); xrefErr == nil {
-				if attendeeID := string(entry.Value()); attendeeID != "" {
-					keys = append(keys, "itx-zoom-past-meetings-attendees."+attendeeID)
-				}
-			} else if !errors.Is(xrefErr, jetstream.ErrKeyNotFound) {
-				slog.WarnContext(ctx, "failed to look up attendee cross-reference", "xref_key", attendeeXref, "error", xrefErr)
+				// The key embeds the username, so log the meeting and side only.
+				lookupFailed = true // a record may exist that this run could not find
+				slog.WarnContext(ctx, "failed to look up participant cross-reference",
+					"side", side.name, "meeting_and_occurrence_id", meetingAndOccurrenceID, "error", xrefErr)
 			}
 		}
-		return keys
-
-	case isInvited:
-		return []string{"itx-zoom-past-meetings-invitees." + id}
-
-	case isAttended:
-		return []string{"itx-zoom-past-meetings-attendees." + id}
-
-	default:
-		return nil
 	}
+	if bothSides && isInvited != isAttended && !slices.Contains(keys, ownKey) {
+		// Fallback for the document's own record. With both flags set object_id may be either
+		// ID, so only the cross-references can name the keys then.
+		keys = append(keys, ownKey)
+	}
+	return keys, lookupFailed
+}
+
+// scrollQuery selects the documents of objectType, narrowed to host participants when the
+// run is limited to a -pairs-file. This couples the flag to host documents: a listed pair is only
+// found through a participant document with host=true (for a host who attended, the invitee
+// document carries it), which keeps the scroll small instead of walking every participant.
+func scrollQuery(objectType string, hostOnly bool) map[string]any {
+	typeFilter := map[string]any{"term": map[string]any{"object_type": objectType}}
+	if !hostOnly {
+		return typeFilter
+	}
+	return map[string]any{"bool": map[string]any{"filter": []any{
+		typeFilter,
+		map[string]any{"term": map[string]any{"data.host": true}},
+	}}}
 }
 
 // openScroll opens an OpenSearch scroll for all documents of the given object_type.
-func openScroll(ctx context.Context, client *http.Client, osURL, objectType string, pageSize int) (string, []osHit, error) {
+func openScroll(ctx context.Context, client *http.Client, osURL, objectType string, pageSize int, hostOnly bool) (string, []osHit, error) {
 	sourceFields := []string{"object_id"}
-	if objectType == "v1_past_meeting_participant" {
+	if objectType == participantType {
 		sourceFields = append(sourceFields, "data.is_invited", "data.is_attended", "data.username", "data.meeting_and_occurrence_id")
 	}
 
 	query := map[string]any{
-		"query": map[string]any{
-			"term": map[string]any{"object_type": objectType},
-		},
+		"query":   scrollQuery(objectType, hostOnly),
 		"_source": sourceFields,
 		"size":    pageSize,
 	}

@@ -41,6 +41,7 @@ NATS_URL=nats://localhost:4222 OPENSEARCH_URL=http://localhost:9200 \
 |------|---------|-------------|
 | `-types` | *(required)* | Comma-separated list of object types to reindex |
 | `-reindex` | `false` | Actually re-put KV entries; omit to log only |
+| `-pairs-file` | *(none)* | File of `past_meeting_id,username` lines; re-put only those `v1_past_meeting_participant` records (see [Re-putting specific participants](#re-putting-specific-participants)) |
 | `-missing-only` | `false` | Find and re-put only records that were never indexed (see [Finding records that were never indexed](#finding-records-that-were-never-indexed)); needs no OpenSearch |
 
 ## Environment variables
@@ -64,6 +65,30 @@ NATS_URL=nats://localhost:4222 OPENSEARCH_URL=http://localhost:9200 \
 | `v1_past_meeting_recording` | `itx-zoom-past-meetings-recordings.` |
 | `v1_past_meeting_summary` | `itx-zoom-past-meetings-summaries.` |
 | `v1_past_meeting_attachment` | `itx-zoom-past-meetings-attachments.` |
+
+## Re-putting specific participants
+
+Use `-pairs-file` when only some past-meeting participants need reprocessing, for example the hosts whose `host` relation was removed before the attendee-event fix, and a run over every participant is too wide.
+
+The file lists one `past_meeting_id,username` pair per line. `past_meeting_id` is the `meeting_and_occurrence_id` (for example `12343245463-1630560600000`). Blank lines and lines starting with `#` are ignored, an `auth0|` prefix on the username is stripped, and a malformed line fails the whole file before anything is touched.
+
+```sh
+# Dry-run: log the keys that would be re-put for the listed pairs
+NATS_URL=nats://localhost:4222 OPENSEARCH_URL=http://localhost:9200 \
+  MEETING_STATE_DATABASE_URL=... \
+  go run ./scripts/reindex_meetings/ -types v1_past_meeting_participant -pairs-file affected.csv
+# Re-put them
+NATS_URL=nats://localhost:4222 OPENSEARCH_URL=http://localhost:9200 \
+  MEETING_STATE_DATABASE_URL=... \
+  go run ./scripts/reindex_meetings/ -types v1_past_meeting_participant -pairs-file affected.csv -reindex
+```
+
+- It only works with `-types v1_past_meeting_participant` and cannot be combined with `-missing-only`.
+- OpenSearch is asked only for participant documents with `host=true` to keep the scan small, so a listed pair is found only if at least one of its indexed participant documents has `host=true`. A pair with no such document is reported as unmatched.
+- A document is re-put only when its past meeting and username match a listed pair. Both the invitee and attendee records of the participant are resolved through the cross-references and re-put, even when the indexed host document is only one side of them.
+- The run ends with a `pairs-file summary` (`listed`, `matched`, `unmatched`) and warns about each listed pair that was not re-put (no matching document, no record to re-put, every write missing or failing, or a cross-reference lookup that failed with an error other than not-found; the last case also counts as a failure and makes the run exit non-zero, even if another record of the pair was re-put, so rerun that pair), identified by past meeting and file line number (usernames are never logged), for example a deleted past meeting, a username that differs from the indexed one, or no `host=true` document. Unmatched pairs do not fail the run.
+- Re-putting a pair that did not need it is harmless: the handler recomputes the relations from the registrant record.
+- The pairs file holds usernames. Keep it out of the repository.
 
 ## Finding records that were never indexed
 
