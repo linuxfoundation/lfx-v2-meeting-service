@@ -520,8 +520,10 @@ func resolveParticipantKeys(ctx context.Context, kvMappings domain.EventState, h
 			}
 		}
 	}
-	if bothSides && ownKey != "" && !slices.Contains(keys, ownKey) {
-		keys = append(keys, ownKey) // fallback for the document's own record
+	if bothSides && isInvited != isAttended && !slices.Contains(keys, ownKey) {
+		// Fallback for the document's own record. With both flags set object_id may be either
+		// ID, so only the cross-references can name the keys then.
+		keys = append(keys, ownKey)
 	}
 	return keys
 }

@@ -275,7 +275,8 @@ type fakeXrefEntry struct {
 	value []byte
 }
 
-func (e fakeXrefEntry) Value() []byte { return e.value }
+func (e fakeXrefEntry) Value() []byte    { return e.value }
+func (e fakeXrefEntry) Revision() uint64 { return 1 }
 
 func TestResolveParticipantKeys_BothSides(t *testing.T) {
 	mappings := fakeXrefState{
@@ -298,6 +299,13 @@ func TestResolveParticipantKeys_BothSides(t *testing.T) {
 			resolveParticipantKeys(context.Background(), mappings, hit, true))
 	})
 
+	t.Run("a document with both flags set gets no guessed fallback key", func(t *testing.T) {
+		both := hit
+		both.Source.Data.IsAttended = true
+
+		assert.Empty(t, resolveParticipantKeys(context.Background(), fakeXrefState{}, both, true))
+	})
+
 	t.Run("a deleted record's tombstone is not turned into a key", func(t *testing.T) {
 		deleted := fakeXrefState{
 			"v1_participant_by_meeting_user.invitee.100-200.alice":  "inv-1",
@@ -306,4 +314,57 @@ func TestResolveParticipantKeys_BothSides(t *testing.T) {
 
 		assert.Equal(t, []string{"itx-zoom-past-meetings-invitees.inv-1"}, resolveParticipantKeys(context.Background(), deleted, hit, true))
 	})
+}
+
+// multiKV is a jetstream.KeyValue with a fixed set of readable keys; Update records the writes.
+type multiKV struct {
+	jetstream.KeyValue
+	values  map[string]string
+	updated []string
+}
+
+func (f *multiKV) Get(_ context.Context, key string) (jetstream.KeyValueEntry, error) {
+	v, ok := f.values[key]
+	if !ok {
+		return nil, jetstream.ErrKeyNotFound
+	}
+	return fakeXrefEntry{value: []byte(v)}, nil
+}
+
+func (f *multiKV) Update(_ context.Context, key string, _ []byte, _ uint64) (uint64, error) {
+	f.updated = append(f.updated, key)
+	return 1, nil
+}
+
+// TestReindexType_PairsFile_Writes checks that a listed pair counts as matched only when a record
+// was actually re-put: a pair whose keys are all missing from the KV bucket stays unmatched.
+func TestReindexType_PairsFile_Writes(t *testing.T) {
+	hit := func(objectID, meetingID, username string) map[string]any {
+		return map[string]any{"_source": map[string]any{
+			"object_id": objectID,
+			"data":      map[string]any{"is_invited": true, "meeting_and_occurrence_id": meetingID, "username": username},
+		}}
+	}
+	osServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		hits := []any{}
+		if strings.HasPrefix(r.URL.Path, "/resources/_search") {
+			hits = []any{hit("inv-present", "100-200", "alice"), hit("inv-missing", "300-400", "bob")}
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"_scroll_id": "s1", "hits": map[string]any{"hits": hits}})
+	}))
+	defer osServer.Close()
+
+	pairs, err := parsePairs(strings.NewReader("100-200,alice\n300-400,bob\n"))
+	require.NoError(t, err)
+	kv := &multiKV{values: map[string]string{"itx-zoom-past-meetings-invitees.inv-present": "{}"}}
+
+	processed, _, _, notFound, _, err := reindexType(context.Background(), osServer.Client(), kv, fakeXrefState{},
+		osServer.URL, participantType, nil, true, pairs)
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, processed)
+	assert.Equal(t, 1, notFound)
+	assert.Equal(t, []string{"itx-zoom-past-meetings-invitees.inv-present"}, kv.updated)
+	assert.Equal(t, []unmatchedPair{{"300-400", 2}}, pairs.unmatched(), "the pair whose record was missing is still reported")
 }
