@@ -445,6 +445,7 @@ func (c *Client) RegisterItxCommitteeMembers(ctx context.Context, p *RegisterItx
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
 //   - "NotFound" (type *NotFoundError): Meeting or occurrence not found
+//   - "Conflict" (type *ConflictError): Conflict reported by ITX, such as a concurrent change to the meeting
 //   - "PreconditionFailed" (type *PreconditionFailedError): If-Match is stale: the resource changed since it was read
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
@@ -461,6 +462,7 @@ func (c *Client) UpdateItxOccurrence(ctx context.Context, p *UpdateItxOccurrence
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
 //   - "NotFound" (type *NotFoundError): Meeting or occurrence not found
+//   - "Conflict" (type *ConflictError): Conflict reported by ITX, such as a concurrent change to the meeting
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error

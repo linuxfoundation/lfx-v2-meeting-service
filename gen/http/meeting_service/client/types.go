@@ -2351,6 +2351,16 @@ type UpdateItxOccurrenceBadRequestResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 }
 
+// UpdateItxOccurrenceConflictResponseBody is the type of the "Meeting Service"
+// service "update-itx-occurrence" endpoint HTTP response body for the
+// "Conflict" error.
+type UpdateItxOccurrenceConflictResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
 // UpdateItxOccurrenceForbiddenResponseBody is the type of the "Meeting
 // Service" service "update-itx-occurrence" endpoint HTTP response body for the
 // "Forbidden" error.
@@ -2415,6 +2425,16 @@ type UpdateItxOccurrenceUnauthorizedResponseBody struct {
 // Service" service "delete-itx-occurrence" endpoint HTTP response body for the
 // "BadRequest" error.
 type DeleteItxOccurrenceBadRequestResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// DeleteItxOccurrenceConflictResponseBody is the type of the "Meeting Service"
+// service "delete-itx-occurrence" endpoint HTTP response body for the
+// "Conflict" error.
+type DeleteItxOccurrenceConflictResponseBody struct {
 	// HTTP status code
 	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
 	// Error message
@@ -6773,6 +6793,17 @@ func NewUpdateItxOccurrenceBadRequest(body *UpdateItxOccurrenceBadRequestRespons
 	return v
 }
 
+// NewUpdateItxOccurrenceConflict builds a Meeting Service service
+// update-itx-occurrence endpoint Conflict error.
+func NewUpdateItxOccurrenceConflict(body *UpdateItxOccurrenceConflictResponseBody) *meetingservice.ConflictError {
+	v := &meetingservice.ConflictError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
 // NewUpdateItxOccurrenceForbidden builds a Meeting Service service
 // update-itx-occurrence endpoint Forbidden error.
 func NewUpdateItxOccurrenceForbidden(body *UpdateItxOccurrenceForbiddenResponseBody) *meetingservice.ForbiddenError {
@@ -6843,6 +6874,17 @@ func NewUpdateItxOccurrenceUnauthorized(body *UpdateItxOccurrenceUnauthorizedRes
 // delete-itx-occurrence endpoint BadRequest error.
 func NewDeleteItxOccurrenceBadRequest(body *DeleteItxOccurrenceBadRequestResponseBody) *meetingservice.BadRequestError {
 	v := &meetingservice.BadRequestError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewDeleteItxOccurrenceConflict builds a Meeting Service service
+// delete-itx-occurrence endpoint Conflict error.
+func NewDeleteItxOccurrenceConflict(body *DeleteItxOccurrenceConflictResponseBody) *meetingservice.ConflictError {
+	v := &meetingservice.ConflictError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
@@ -11761,6 +11803,18 @@ func ValidateUpdateItxOccurrenceBadRequestResponseBody(body *UpdateItxOccurrence
 	return
 }
 
+// ValidateUpdateItxOccurrenceConflictResponseBody runs the validations defined
+// on UpdateItxOccurrenceConflictResponseBody
+func ValidateUpdateItxOccurrenceConflictResponseBody(body *UpdateItxOccurrenceConflictResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
 // ValidateUpdateItxOccurrenceForbiddenResponseBody runs the validations
 // defined on UpdateItxOccurrenceForbiddenResponseBody
 func ValidateUpdateItxOccurrenceForbiddenResponseBody(body *UpdateItxOccurrenceForbiddenResponseBody) (err error) {
@@ -11836,6 +11890,18 @@ func ValidateUpdateItxOccurrenceUnauthorizedResponseBody(body *UpdateItxOccurren
 // ValidateDeleteItxOccurrenceBadRequestResponseBody runs the validations
 // defined on DeleteItxOccurrenceBadRequestResponseBody
 func ValidateDeleteItxOccurrenceBadRequestResponseBody(body *DeleteItxOccurrenceBadRequestResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateDeleteItxOccurrenceConflictResponseBody runs the validations defined
+// on DeleteItxOccurrenceConflictResponseBody
+func ValidateDeleteItxOccurrenceConflictResponseBody(body *DeleteItxOccurrenceConflictResponseBody) (err error) {
 	if body.Code == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
 	}
