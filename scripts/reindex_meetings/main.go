@@ -487,7 +487,7 @@ func resolveParticipantKeys(ctx context.Context, kvMappings domain.EventState, h
 		ownKey = "itx-zoom-past-meetings-attendees." + id
 	}
 
-	if !(isInvited && isAttended) && !bothSides {
+	if (!isInvited || !isAttended) && !bothSides {
 		if ownKey == "" {
 			return nil
 		}
