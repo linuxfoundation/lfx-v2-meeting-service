@@ -70,7 +70,7 @@ NATS_URL=nats://localhost:4222 OPENSEARCH_URL=http://localhost:9200 \
 
 Use `-pairs-file` when only some past-meeting participants need reprocessing, for example the hosts whose `host` relation was removed before the attendee-event fix, and a run over every participant is too wide.
 
-The file lists one `past_meeting_id,username` pair per line. `past_meeting_id` is the `meeting_and_occurrence_id` (for example `92932156414-1796749200000`). Blank lines and lines starting with `#` are ignored, an `auth0|` prefix on the username is stripped, and a malformed line fails the whole file before anything is touched.
+The file lists one `past_meeting_id,username` pair per line. `past_meeting_id` is the `meeting_and_occurrence_id` (for example `12343245463-1630560600000`). Blank lines and lines starting with `#` are ignored, an `auth0|` prefix on the username is stripped, and a malformed line fails the whole file before anything is touched.
 
 ```sh
 # Dry-run: log the keys that would be re-put for the listed pairs
@@ -84,9 +84,9 @@ NATS_URL=nats://localhost:4222 OPENSEARCH_URL=http://localhost:9200 \
 ```
 
 - It only works with `-types v1_past_meeting_participant` and cannot be combined with `-missing-only`.
-- OpenSearch is asked only for participant documents with `host=true`, so every listed pair must be a host.
+- OpenSearch is asked only for participant documents with `host=true` to keep the scan small, so a listed pair is found only if at least one of its indexed participant documents has `host=true`. A pair with no such document is reported as unmatched.
 - A document is re-put only when its past meeting and username match a listed pair. For a participant that is both invited and attended, the invitee and attendee records are both re-put.
-- The run ends with a `pairs-file summary` (`listed`, `matched`, `unmatched`) and warns about each listed pair that no indexed host document matched, for example a deleted past meeting or a username that differs from the indexed one. Unmatched pairs do not fail the run.
+- The run ends with a `pairs-file summary` (`listed`, `matched`, `unmatched`) and warns about each listed pair that was not re-put, identified by past meeting and file line number (usernames are never logged), for example a deleted past meeting, a username that differs from the indexed one, or no `host=true` document. Unmatched pairs do not fail the run.
 - Re-putting a pair that did not need it is harmless: the handler recomputes the relations from the registrant record.
 - The pairs file holds usernames. Keep it out of the repository.
 

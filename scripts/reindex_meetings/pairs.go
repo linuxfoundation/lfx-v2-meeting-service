@@ -17,11 +17,18 @@ type pairKey struct {
 	username      string
 }
 
-// pairSet is the set of (past meeting, username) pairs listed in a -pairs-file. It remembers
-// which of them matched an indexed document so the run can report the ones that never did.
+// pairSet is the set of (past meeting, username) pairs listed in a -pairs-file, each with the
+// line it came from. It remembers which of them were re-put so the run can report the ones that
+// never were, by line number: the file holds usernames, which must not reach the logs.
 type pairSet struct {
-	wanted  map[pairKey]struct{}
+	wanted  map[pairKey]int // value: 1-based line number in the file
 	matched map[pairKey]struct{}
+}
+
+// unmatchedPair is a listed pair that was never re-put, identified without its username.
+type unmatchedPair struct {
+	pastMeetingID string
+	line          int
 }
 
 // normalizeUsername strips the auth0| prefix that some indexed documents carry, matching how
@@ -34,7 +41,7 @@ func normalizeUsername(username string) string {
 // starting with # are ignored. A malformed line fails the whole file, so a typo cannot
 // silently shrink the run.
 func parsePairs(r io.Reader) (*pairSet, error) {
-	set := &pairSet{wanted: map[pairKey]struct{}{}, matched: map[pairKey]struct{}{}}
+	set := &pairSet{wanted: map[pairKey]int{}, matched: map[pairKey]struct{}{}}
 	scanner := bufio.NewScanner(r)
 	lineNo := 0
 	for scanner.Scan() {
@@ -49,7 +56,10 @@ func parsePairs(r io.Reader) (*pairSet, error) {
 		if !ok || meetingID == "" || username == "" || strings.Contains(username, ",") {
 			return nil, fmt.Errorf("line %d: want \"past_meeting_id,username\"", lineNo)
 		}
-		set.wanted[pairKey{meetingID, username}] = struct{}{}
+		key := pairKey{meetingID, username}
+		if _, dup := set.wanted[key]; !dup {
+			set.wanted[key] = lineNo
+		}
 	}
 	if err := scanner.Err(); err != nil {
 		return nil, fmt.Errorf("read pairs: %w", err)
@@ -60,29 +70,26 @@ func parsePairs(r io.Reader) (*pairSet, error) {
 	return set, nil
 }
 
-// match reports whether the pair is listed, and records that it was found in the index.
-func (p *pairSet) match(pastMeetingID, username string) bool {
+// find reports whether the pair is listed, returning its key.
+func (p *pairSet) find(pastMeetingID, username string) (pairKey, bool) {
 	key := pairKey{pastMeetingID, normalizeUsername(username)}
-	if _, ok := p.wanted[key]; !ok {
-		return false
-	}
-	p.matched[key] = struct{}{}
-	return true
+	_, ok := p.wanted[key]
+	return key, ok
 }
 
-// unmatched returns the listed pairs that no indexed document matched, sorted.
-func (p *pairSet) unmatched() []pairKey {
-	var out []pairKey
-	for key := range p.wanted {
+// markMatched records that the pair's records were resolved and handled.
+func (p *pairSet) markMatched(key pairKey) {
+	p.matched[key] = struct{}{}
+}
+
+// unmatched returns the listed pairs that were never handled, ordered by line.
+func (p *pairSet) unmatched() []unmatchedPair {
+	var out []unmatchedPair
+	for key, line := range p.wanted {
 		if _, ok := p.matched[key]; !ok {
-			out = append(out, key)
+			out = append(out, unmatchedPair{key.pastMeetingID, line})
 		}
 	}
-	sort.Slice(out, func(i, j int) bool {
-		if out[i].pastMeetingID != out[j].pastMeetingID {
-			return out[i].pastMeetingID < out[j].pastMeetingID
-		}
-		return out[i].username < out[j].username
-	})
+	sort.Slice(out, func(i, j int) bool { return out[i].line < out[j].line })
 	return out
 }

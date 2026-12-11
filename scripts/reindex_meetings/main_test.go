@@ -241,5 +241,5 @@ func TestReindexType_PairsFile(t *testing.T) {
 	assert.Equal(t, 0, failed)
 	assert.Equal(t, 2, skipped, "a document for another user or another meeting is skipped")
 	assert.Contains(t, searchBody, `"data.host":true`, "a pairs-file run only scans host documents")
-	assert.Equal(t, []pairKey{{"500-600", "dave"}}, pairs.unmatched(), "a listed pair no document matched is reported")
+	assert.Equal(t, []unmatchedPair{{"500-600", 3}}, pairs.unmatched(), "a listed pair no document matched is reported by line")
 }

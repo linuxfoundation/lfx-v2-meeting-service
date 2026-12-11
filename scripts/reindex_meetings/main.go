@@ -30,7 +30,8 @@
 //	-pairs-file
 //	         Path to a file of "past_meeting_id,username" lines (blank lines and
 //	         # comments allowed). Re-puts only the v1_past_meeting_participant
-//	         records of those pairs, and only scans documents with host=true.
+//	         records of those pairs. It only scans documents with host=true, so
+//	         a pair needs at least one indexed host=true participant document.
 //	         Only valid with -types v1_past_meeting_participant, without
 //	         -missing-only. Pairs no indexed document matches are logged.
 //	-missing-only
@@ -303,15 +304,23 @@ func reindexType(
 
 			var kvKeys []string
 			if isParticipant {
-				if pairs != nil && !pairs.match(hit.Source.Data.MeetingAndOccurrenceID, hit.Source.Data.Username) {
-					skipped++ // not one of the listed pairs
-					continue
+				var pairKeyFound pairKey
+				if pairs != nil {
+					var listed bool
+					pairKeyFound, listed = pairs.find(hit.Source.Data.MeetingAndOccurrenceID, hit.Source.Data.Username)
+					if !listed {
+						skipped++ // not one of the listed pairs
+						continue
+					}
 				}
 				kvKeys = resolveParticipantKeys(ctx, kvMappings, hit)
 				if len(kvKeys) == 0 {
 					slog.WarnContext(ctx, "skipping participant: no participant KV keys resolved", "object_id", id)
 					skipped++
 					continue
+				}
+				if pairs != nil {
+					pairs.markMatched(pairKeyFound)
 				}
 			} else {
 				for _, prefix := range kvPrefixes {
@@ -363,8 +372,10 @@ func reindexType(
 // maxUnmatchedLogged caps how many unmatched pairs are logged individually.
 const maxUnmatchedLogged = 50
 
-// logUnmatchedPairs reports the -pairs-file pairs that no indexed host document matched, for
-// example a past meeting that was deleted or a username that differs from the indexed one.
+// logUnmatchedPairs reports the -pairs-file pairs that were never re-put: no host=true document
+// matched, or its participant keys did not resolve. Typical causes are a deleted past meeting, a
+// username that differs from the indexed one, or a pair whose only indexed document has host=false.
+// Pairs are identified by file line, never by username.
 func logUnmatchedPairs(ctx context.Context, pairs *pairSet) {
 	unmatched := pairs.unmatched()
 	slog.InfoContext(ctx, "pairs-file summary",
@@ -377,7 +388,7 @@ func logUnmatchedPairs(ctx context.Context, pairs *pairSet) {
 			slog.WarnContext(ctx, "more unmatched pairs not shown", "remaining", len(unmatched)-i)
 			break
 		}
-		slog.WarnContext(ctx, "listed pair matched no indexed participant", "past_meeting_id", key.pastMeetingID, "username", key.username)
+		slog.WarnContext(ctx, "listed pair was not re-put", "past_meeting_id", key.pastMeetingID, "line", key.line)
 	}
 }
 
@@ -503,7 +514,9 @@ func resolveParticipantKeys(ctx context.Context, kvMappings domain.EventState, h
 }
 
 // scrollQuery selects the documents of objectType, narrowed to host participants when the
-// run is limited to a -pairs-file: every listed pair is a host, so the rest are never needed.
+// run is limited to a -pairs-file. This couples the flag to host documents: a listed pair is only
+// found through a participant document with host=true (for a host who attended, the invitee
+// document carries it), which keeps the scroll small instead of walking every participant.
 func scrollQuery(objectType string, hostOnly bool) map[string]any {
 	typeFilter := map[string]any{"term": map[string]any{"object_type": objectType}}
 	if !hostOnly {
