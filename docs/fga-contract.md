@@ -198,7 +198,7 @@ The object UID is the **parent past meeting's `MeetingAndOccurrenceID`**, not th
 | `object_type` | `v1_past_meeting` | Always |
 | `uid` | `MeetingAndOccurrenceID` (parent past meeting) | Always |
 | `username` | LFX username (from v1 `lf_sso` field) | Always (skipped if Username is empty) |
-| `relations` | Subset of `["host", "invitee", "attendee"]` | `"host"` added when `participant.Host == true`; `"invitee"` when `IsInvited == true`; `"attendee"` when `IsAttended == true` |
+| `relations` | Subset of `["host", "invitee", "attendee"]` | `"host"` added when `participant.Host == true`; `"invitee"` when `IsInvited == true`; `"attendee"` when `IsAttended == true`. `Host` is read from the participant's registrant record (`registrant_id`) for **both** invitee and attendee records (each side also takes host from its sibling's registrant, so the result does not depend on which event arrives last; a sibling for a different user or past meeting is ignored), because this `member_put` replaces all three relations: an attendee event that dropped `host` would revoke it, and with it `summary_approver`. A failed registrant read is retried, never published as `host=false` |
 | `mutually_exclusive_with` | `["host", "invitee", "attendee"]` | Always (all three, regardless of which relations are set) |
 
 ### member_remove (Participant Username Change)
