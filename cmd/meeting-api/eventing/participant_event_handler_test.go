@@ -674,9 +674,11 @@ func TestHandleAttendeeUpdate_KeepsHost(t *testing.T) {
 		name               string
 		attendeeRegistrant string
 		inviteeRegistrant  string
+		inviteeUsername    string // overrides the invitee sibling's lf_sso; empty means the attendee's user
 		registrantHost     bool
 		wantHost           bool
 	}{
+		{name: "invitee sibling names a different user, so its host status is not taken", attendeeRegistrant: "", inviteeRegistrant: registrantID, inviteeUsername: "bob", registrantHost: true, wantHost: false},
 		{name: "attendee registrant is host", attendeeRegistrant: registrantID, inviteeRegistrant: registrantID, registrantHost: true, wantHost: true},
 		{name: "attendee has no registrant_id, invitee registrant is host", attendeeRegistrant: "", inviteeRegistrant: registrantID, registrantHost: true, wantHost: true},
 		{name: "attendee has no registrant_id, invitee registrant is not host", attendeeRegistrant: "", inviteeRegistrant: registrantID, registrantHost: false, wantHost: false},
@@ -694,7 +696,11 @@ func TestHandleAttendeeUpdate_KeepsHost(t *testing.T) {
 				Return(mockKeyValueEntry{value: []byte(inviteeUID)}, nil)
 			mappingsKV.On("Get", mock.Anything, "v1_past_meeting_attendees."+attendeeUID).
 				Return(nil, jetstream.ErrKeyNotFound)
-			inviteeData := minimalInviteeV1Data(inviteeUID, meetingAndOcc, username)
+			inviteeUser := username
+			if tc.inviteeUsername != "" {
+				inviteeUser = tc.inviteeUsername
+			}
+			inviteeData := minimalInviteeV1Data(inviteeUID, meetingAndOcc, inviteeUser)
 			if tc.inviteeRegistrant != "" {
 				inviteeData["registrant_id"] = tc.inviteeRegistrant
 			}

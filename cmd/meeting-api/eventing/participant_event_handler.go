@@ -350,6 +350,14 @@ func (h *EventHandlers) handlePastMeetingAttendeeUpdate(ctx context.Context, key
 				h.logger.With(logging.ErrKey, err).WarnContext(ctx, "failed to decode invitee raw fields for host merge; publishing without invitee host status")
 				return nil
 			}
+			// The sibling is found through a stored username lookup that can outlive an invitee
+			// username change. Only an invitee that names this attendee's user in this past
+			// meeting may lend its host status; otherwise a stale lookup would re-grant host
+			// (and summary_approver) to a user the invitee handler just removed.
+			if inviteeRaw.LFSSO != self.Username || inviteeRaw.MeetingAndOccurrenceID != self.MeetingAndOccurrenceID {
+				h.logger.InfoContext(ctx, "invitee sibling does not match the attendee; not taking host status from it")
+				return nil
+			}
 			isHost, err := lookupRegistrantHost(ctx, h.v1ObjectsKV, h.logger, inviteeRaw.RegistrantID)
 			if err != nil {
 				return err
