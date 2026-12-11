@@ -1620,7 +1620,7 @@ func TestDecodeInviteeRaw(t *testing.T) {
 		}
 		objectsKV := &mockKeyValue{}
 
-		raw, err := decodeInviteeRaw(context.Background(), v1Data, objectsKV)
+		raw, err := decodeInviteeRaw(context.Background(), v1Data, objectsKV, slog.Default())
 
 		require.NoError(t, err)
 		assert.Equal(t, "inv-field-1", raw.uid)
@@ -1662,7 +1662,7 @@ func TestDecodeInviteeRaw(t *testing.T) {
 		objectsKV.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-1").
 			Return(mockKeyValueEntry{value: registrantJSON}, nil)
 
-		raw, err := decodeInviteeRaw(context.Background(), v1Data, objectsKV)
+		raw, err := decodeInviteeRaw(context.Background(), v1Data, objectsKV, slog.Default())
 
 		require.NoError(t, err)
 		assert.True(t, raw.isHost, "registrant host=true must set isHost")
@@ -1673,7 +1673,7 @@ func TestDecodeInviteeRaw(t *testing.T) {
 		v1Data := map[string]interface{}{"lf_sso": "alice"} // no invitee_id or meeting_and_occurrence_id
 		objectsKV := &mockKeyValue{}
 
-		_, err := decodeInviteeRaw(context.Background(), v1Data, objectsKV)
+		_, err := decodeInviteeRaw(context.Background(), v1Data, objectsKV, slog.Default())
 
 		require.Error(t, err)
 	})
@@ -1711,7 +1711,7 @@ func TestDecodeAttendeeRaw(t *testing.T) {
 			},
 		}
 
-		raw, err := decodeAttendeeRaw(context.Background(), v1Data, &mockKeyValue{})
+		raw, err := decodeAttendeeRaw(v1Data)
 
 		require.NoError(t, err)
 		assert.Equal(t, "att-field-1", raw.uid)
@@ -1743,80 +1743,183 @@ func TestDecodeAttendeeRaw(t *testing.T) {
 			"registrant_id":             "reg-2",
 		}
 
-		objectsKV := &mockKeyValue{}
-		objectsKV.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-2").
-			Return(mockKeyValueEntry{value: mustMarshalJSON(t, map[string]interface{}{"host": false})}, nil)
-
-		raw, err := decodeAttendeeRaw(context.Background(), v1Data, objectsKV)
+		raw, err := decodeAttendeeRaw(v1Data)
 
 		require.NoError(t, err)
 		assert.True(t, raw.isInvited, "registrant_id present → isInvited=true")
 		assert.True(t, raw.isAttended)
-		assert.False(t, raw.isHost, "registrant host=false → isHost=false")
-	})
-
-	// An attendee event publishes a member_put that replaces host/invitee/attendee, so an
-	// attendee that lost host would strip the host relation (and summary_approver) the
-	// invitee event granted.
-	t.Run("isHost set when registrant KV marks host=true", func(t *testing.T) {
-		v1Data := map[string]interface{}{
-			"id":                        "att-host-1",
-			"meeting_and_occurrence_id": "mtg_occ-5",
-			"lf_sso":                    "alice",
-			"registrant_id":             "reg-host",
-		}
-		objectsKV := &mockKeyValue{}
-		objectsKV.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-host").
-			Return(mockKeyValueEntry{value: mustMarshalJSON(t, map[string]interface{}{"host": true})}, nil)
-
-		raw, err := decodeAttendeeRaw(context.Background(), v1Data, objectsKV)
-
-		require.NoError(t, err)
-		assert.True(t, raw.isHost, "registrant host=true must set isHost on the attendee side")
-		assert.True(t, raw.isAttended)
-		assert.True(t, raw.isInvited)
-		objectsKV.AssertExpectations(t)
-	})
-
-	t.Run("isHost false when registrant record is absent", func(t *testing.T) {
-		v1Data := map[string]interface{}{
-			"id":                        "att-host-2",
-			"meeting_and_occurrence_id": "mtg_occ-5",
-			"registrant_id":             "reg-gone",
-		}
-		objectsKV := &mockKeyValue{}
-		objectsKV.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-gone").
-			Return(nil, jetstream.ErrKeyNotFound)
-
-		raw, err := decodeAttendeeRaw(context.Background(), v1Data, objectsKV)
-
-		require.NoError(t, err)
-		assert.False(t, raw.isHost)
-	})
-
-	t.Run("returns a transient error when the registrant read fails", func(t *testing.T) {
-		v1Data := map[string]interface{}{
-			"id":                        "att-host-3",
-			"meeting_and_occurrence_id": "mtg_occ-5",
-			"registrant_id":             "reg-err",
-		}
-		objectsKV := &mockKeyValue{}
-		objectsKV.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-err").
-			Return(nil, errors.New("nats: connection closed"))
-
-		_, err := decodeAttendeeRaw(context.Background(), v1Data, objectsKV)
-
-		require.Error(t, err)
-		assert.True(t, isTransientError(err), "a failed registrant read must be retried, not published as host=false")
+		assert.False(t, raw.isHost, "decodeAttendeeRaw does no I/O; host is resolved by the convert path")
 	})
 
 	t.Run("returns error when required fields are absent", func(t *testing.T) {
 		v1Data := map[string]interface{}{"lf_sso": "bob"} // no id or meeting_and_occurrence_id
 
-		_, err := decodeAttendeeRaw(context.Background(), v1Data, &mockKeyValue{})
+		_, err := decodeAttendeeRaw(v1Data)
 
 		require.Error(t, err)
 	})
+}
+
+// TestLookupRegistrantHost covers the registrant host lookup shared by the invitee and
+// attendee paths. member_put replaces host/invitee/attendee, so only a confirmed absence or a
+// confirmed non-host may yield false; a failed read must surface as a transient error.
+func TestLookupRegistrantHost(t *testing.T) {
+	t.Run("host true", func(t *testing.T) {
+		kv := &mockKeyValue{}
+		kv.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-1").
+			Return(mockKeyValueEntry{value: mustMarshalJSON(t, map[string]interface{}{"host": true})}, nil)
+
+		got, err := lookupRegistrantHost(context.Background(), kv, slog.Default(), "reg-1")
+
+		require.NoError(t, err)
+		assert.True(t, got)
+	})
+
+	t.Run("host false", func(t *testing.T) {
+		kv := &mockKeyValue{}
+		kv.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-1").
+			Return(mockKeyValueEntry{value: mustMarshalJSON(t, map[string]interface{}{"host": false})}, nil)
+
+		got, err := lookupRegistrantHost(context.Background(), kv, slog.Default(), "reg-1")
+
+		require.NoError(t, err)
+		assert.False(t, got)
+	})
+
+	t.Run("empty registrant id reads nothing", func(t *testing.T) {
+		got, err := lookupRegistrantHost(context.Background(), &mockKeyValue{}, slog.Default(), "")
+
+		require.NoError(t, err)
+		assert.False(t, got)
+	})
+
+	t.Run("absent registrant is not a host", func(t *testing.T) {
+		kv := &mockKeyValue{}
+		kv.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-gone").Return(nil, jetstream.ErrKeyNotFound)
+
+		got, err := lookupRegistrantHost(context.Background(), kv, slog.Default(), "reg-gone")
+
+		require.NoError(t, err)
+		assert.False(t, got)
+	})
+
+	t.Run("corrupt registrant payload is not a host and is not retried", func(t *testing.T) {
+		kv := &mockKeyValue{}
+		kv.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-bad").
+			Return(mockKeyValueEntry{value: []byte("not json")}, nil)
+
+		got, err := lookupRegistrantHost(context.Background(), kv, slog.Default(), "reg-bad")
+
+		require.NoError(t, err)
+		assert.False(t, got)
+	})
+
+	t.Run("failed read is a transient error", func(t *testing.T) {
+		kv := &mockKeyValue{}
+		kv.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-err").
+			Return(nil, errors.New("nats: connection closed"))
+
+		_, err := lookupRegistrantHost(context.Background(), kv, slog.Default(), "reg-err")
+
+		require.Error(t, err)
+		assert.True(t, isTransientError(err), "a failed registrant read must be retried, not published as host=false")
+	})
+}
+
+// TestConvertMapToAttendeeParticipantData_Host verifies the attendee convert path resolves
+// host from the attendee's registrant, and that a failed read is an error, not host=false.
+func TestConvertMapToAttendeeParticipantData_Host(t *testing.T) {
+	v1Data := func(registrantID string) map[string]interface{} {
+		d := minimalAttendeeV1Data("att-conv-1", "mtg_occ-9", "alice")
+		if registrantID != "" {
+			d["registrant_id"] = registrantID
+		}
+		return d
+	}
+
+	t.Run("registrant host=true sets Host", func(t *testing.T) {
+		objectsKV := &mockKeyValue{}
+		objectsKV.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-h").
+			Return(mockKeyValueEntry{value: mustMarshalJSON(t, map[string]interface{}{"host": true})}, nil)
+
+		got, err := convertMapToAttendeeParticipantData(context.Background(), v1Data("reg-h"), stubV1UserLookup{}, participantTestIDMapper{}, objectsKV, slog.Default())
+
+		require.NoError(t, err)
+		assert.True(t, got.Host)
+		assert.True(t, got.IsAttended)
+	})
+
+	t.Run("no registrant leaves Host false", func(t *testing.T) {
+		got, err := convertMapToAttendeeParticipantData(context.Background(), v1Data(""), stubV1UserLookup{}, participantTestIDMapper{}, &mockKeyValue{}, slog.Default())
+
+		require.NoError(t, err)
+		assert.False(t, got.Host)
+	})
+
+	t.Run("failed registrant read returns a transient error", func(t *testing.T) {
+		objectsKV := &mockKeyValue{}
+		objectsKV.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-e").
+			Return(nil, errors.New("nats: connection closed"))
+
+		_, err := convertMapToAttendeeParticipantData(context.Background(), v1Data("reg-e"), stubV1UserLookup{}, participantTestIDMapper{}, objectsKV, slog.Default())
+
+		require.Error(t, err)
+		assert.True(t, isTransientError(err))
+	})
+}
+
+// TestHandleInviteeUpdate_MergeSibling_NoRegistrantRead guards the invitee-side merge: it
+// copies attendee-only fields and must not depend on a registrant read, so an attendee
+// sibling that carries a registrant_id does not make the merge fail or drop those fields.
+func TestHandleInviteeUpdate_MergeSibling_NoRegistrantRead(t *testing.T) {
+	const (
+		inviteeUID    = "inv-norr-1"
+		attendeeUID   = "att-norr-1"
+		meetingAndOcc = "meeting-norr-1_occ-1"
+		username      = "alice"
+	)
+	attendeeData := map[string]interface{}{
+		"id":                        attendeeUID,
+		"meeting_and_occurrence_id": meetingAndOcc,
+		"lf_sso":                    username,
+		"registrant_id":             "reg-norr",
+		"proj_id":                   "proj-sfid",
+		"project_slug":              "my-project",
+		"is_unknown":                true,
+		"zoom_user_name":            "Alice Z",
+	}
+
+	mappingsKV := &mockKeyValue{}
+	objectsKV := &mockKeyValue{}
+	publisher := &mockParticipantPublisher{}
+
+	mappingsKV.On("Get", mock.Anything, "v1_participant_by_meeting_user.attendee."+meetingAndOcc+"."+username).
+		Return(mockKeyValueEntry{value: []byte(attendeeUID)}, nil)
+	objectsKV.On("Get", mock.Anything, "itx-zoom-past-meetings-attendees."+attendeeUID).
+		Return(mockKeyValueEntry{value: mustMarshalJSON(t, attendeeData)}, nil)
+	// No mock for the registrant key: a registrant read here would panic the mock.
+	mappingsKV.On("Get", mock.Anything, "v1_past_meeting_invitees."+inviteeUID).
+		Return(nil, jetstream.ErrKeyNotFound)
+	var captured *models.PastMeetingParticipantEventData
+	publisher.On("PublishPastMeetingParticipantEvent", mock.Anything, mock.Anything, mock.MatchedBy(func(p *models.PastMeetingParticipantEventData) bool {
+		captured = p
+		return true
+	})).Return(nil)
+	mappingsKV.On("Put", mock.Anything, "v1_past_meeting_invitees."+inviteeUID, mock.Anything).
+		Return(uint64(1), nil)
+	mappingsKV.On("Put", mock.Anything, "v1_participant_by_meeting_user.invitee."+meetingAndOcc+"."+username, mock.Anything).
+		Return(uint64(1), nil)
+
+	h := newParticipantHandlers(publisher, mappingsKV, objectsKV)
+	retry := h.handlePastMeetingInviteeUpdate(context.Background(),
+		"itx-zoom-past-meetings-invitees."+inviteeUID,
+		minimalInviteeV1Data(inviteeUID, meetingAndOcc, username))
+
+	assert.False(t, retry)
+	require.NotNil(t, captured)
+	assert.True(t, captured.IsUnknown, "attendee-only fields must still be merged")
+	assert.Equal(t, "Alice Z", captured.ZoomUserName)
+	objectsKV.AssertNotCalled(t, "Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-norr")
 }
 
 // TestHandleAttendeeDelete_FullDelete mirrors TestHandleInviteeDelete_FullDelete for the
