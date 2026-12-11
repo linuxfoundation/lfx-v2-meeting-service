@@ -85,8 +85,8 @@ NATS_URL=nats://localhost:4222 OPENSEARCH_URL=http://localhost:9200 \
 
 - It only works with `-types v1_past_meeting_participant` and cannot be combined with `-missing-only`.
 - OpenSearch is asked only for participant documents with `host=true` to keep the scan small, so a listed pair is found only if at least one of its indexed participant documents has `host=true`. A pair with no such document is reported as unmatched.
-- A document is re-put only when its past meeting and username match a listed pair. For a participant that is both invited and attended, the invitee and attendee records are both re-put.
-- The run ends with a `pairs-file summary` (`listed`, `matched`, `unmatched`) and warns about each listed pair that was not re-put, identified by past meeting and file line number (usernames are never logged), for example a deleted past meeting, a username that differs from the indexed one, or no `host=true` document. Unmatched pairs do not fail the run.
+- A document is re-put only when its past meeting and username match a listed pair. Both the invitee and attendee records of the participant are resolved through the cross-references and re-put, even when the indexed host document is only one side of them.
+- The run ends with a `pairs-file summary` (`listed`, `matched`, `unmatched`) and warns about each listed pair that was not re-put (no matching document, no record to re-put, or every write missing or failing), identified by past meeting and file line number (usernames are never logged), for example a deleted past meeting, a username that differs from the indexed one, or no `host=true` document. Unmatched pairs do not fail the run.
 - Re-putting a pair that did not need it is harmless: the handler recomputes the relations from the registrant record.
 - The pairs file holds usernames. Keep it out of the repository.
 

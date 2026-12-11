@@ -220,6 +220,8 @@ func TestReindexType_PairsFile(t *testing.T) {
 				hit("inv-other-user", "100-200", "bob"),
 				hit("inv-other-meeting", "999-999", "alice"),
 				hit("inv-prefixed", "300-400", "auth0|carol"),
+				map[string]any{"_source": map[string]any{"object_id": "no-flags", "data": map[string]any{
+					"meeting_and_occurrence_id": "500-600", "username": "dave"}}},
 			}}})
 		case r.Method == http.MethodPost && r.URL.Path == "/_search/scroll":
 			_ = json.NewEncoder(w).Encode(map[string]any{"_scroll_id": "s1", "hits": map[string]any{"hits": []any{}}})
@@ -232,14 +234,67 @@ func TestReindexType_PairsFile(t *testing.T) {
 	pairs, err := parsePairs(strings.NewReader("100-200,alice\n300-400,carol\n500-600,dave\n"))
 	require.NoError(t, err)
 
+	// alice has both records (the indexed host document is only her invitee side); carol has none
+	// cross-referenced, so only her document's own record is re-put.
+	mappings := fakeXrefState{
+		"v1_participant_by_meeting_user.invitee.100-200.alice":  "inv-listed",
+		"v1_participant_by_meeting_user.attendee.100-200.alice": "att-listed",
+	}
+
 	// Dry run (reindex=false): processed counts the keys that would be re-put.
-	processed, failed, skipped, _, _, err := reindexType(context.Background(), osServer.Client(), nil, nil,
+	processed, failed, skipped, _, _, err := reindexType(context.Background(), osServer.Client(), nil, mappings,
 		osServer.URL, participantType, nil, false, pairs)
 
 	require.NoError(t, err)
-	assert.Equal(t, 2, processed, "only the two listed participants are re-put")
+	assert.Equal(t, 3, processed, "alice's invitee and attendee records and carol's own record are re-put")
 	assert.Equal(t, 0, failed)
-	assert.Equal(t, 2, skipped, "a document for another user or another meeting is skipped")
+	assert.Equal(t, 3, skipped, "documents for another user or meeting, and one with no resolvable record, are skipped")
 	assert.Contains(t, searchBody, `"data.host":true`, "a pairs-file run only scans host documents")
-	assert.Equal(t, []unmatchedPair{{"500-600", 3}}, pairs.unmatched(), "a listed pair no document matched is reported by line")
+	assert.Equal(t, []unmatchedPair{{"500-600", 3}}, pairs.unmatched(), "a listed pair that was not re-put is reported by line")
+}
+
+// fakeXrefState serves cross-reference lookups from a map; every other method is unused.
+type fakeXrefState map[string]string
+
+func (f fakeXrefState) Get(_ context.Context, key string) (jetstream.KeyValueEntry, error) {
+	v, ok := f[key]
+	if !ok {
+		return nil, jetstream.ErrKeyNotFound
+	}
+	return fakeXrefEntry{value: []byte(v)}, nil
+}
+func (fakeXrefState) Put(context.Context, string, []byte) (uint64, error) { return 0, nil }
+func (fakeXrefState) Create(context.Context, string, []byte, ...jetstream.KVCreateOpt) (uint64, error) {
+	return 0, nil
+}
+func (fakeXrefState) Update(context.Context, string, []byte, uint64) (uint64, error) { return 0, nil }
+func (fakeXrefState) Delete(context.Context, string, ...jetstream.KVDeleteOpt) error { return nil }
+
+type fakeXrefEntry struct {
+	jetstream.KeyValueEntry
+	value []byte
+}
+
+func (e fakeXrefEntry) Value() []byte { return e.value }
+
+func TestResolveParticipantKeys_BothSides(t *testing.T) {
+	mappings := fakeXrefState{
+		"v1_participant_by_meeting_user.invitee.100-200.alice":  "inv-1",
+		"v1_participant_by_meeting_user.attendee.100-200.alice": "att-1",
+	}
+	hit := osHit{}
+	hit.Source.ObjectID = "inv-1"
+	hit.Source.Data.IsInvited = true
+	hit.Source.Data.Username = "alice"
+	hit.Source.Data.MeetingAndOccurrenceID = "100-200"
+
+	t.Run("an invited-only document keeps its own record by default", func(t *testing.T) {
+		assert.Equal(t, []string{"itx-zoom-past-meetings-invitees.inv-1"}, resolveParticipantKeys(context.Background(), mappings, hit, false))
+	})
+
+	t.Run("a pairs-file run resolves both records from the cross-references", func(t *testing.T) {
+		assert.Equal(t,
+			[]string{"itx-zoom-past-meetings-invitees.inv-1", "itx-zoom-past-meetings-attendees.att-1"},
+			resolveParticipantKeys(context.Background(), mappings, hit, true))
+	})
 }
