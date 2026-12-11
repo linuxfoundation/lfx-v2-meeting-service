@@ -1162,6 +1162,13 @@ paths:
                         required:
                             - code
                             - message
+                "409":
+                    description: 'Conflict: Conflict reported by ITX, such as a concurrent change to the meeting'
+                    schema:
+                        $ref: '#/definitions/ConflictError'
+                        required:
+                            - code
+                            - message
                 "412":
                     description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
                     schema:
@@ -1239,6 +1246,13 @@ paths:
                     description: 'NotFound: Meeting or occurrence not found'
                     schema:
                         $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "409":
+                    description: 'Conflict: Conflict reported by ITX, such as a concurrent change to the meeting'
+                    schema:
+                        $ref: '#/definitions/ConflictError'
                         required:
                             - code
                             - message
