@@ -290,20 +290,20 @@ func TestResolveParticipantKeys_BothSides(t *testing.T) {
 	hit.Source.Data.MeetingAndOccurrenceID = "100-200"
 
 	t.Run("an invited-only document keeps its own record by default", func(t *testing.T) {
-		assert.Equal(t, []string{"itx-zoom-past-meetings-invitees.inv-1"}, resolveParticipantKeys(context.Background(), mappings, hit, false))
+		assert.Equal(t, []string{"itx-zoom-past-meetings-invitees.inv-1"}, keysOf(resolveParticipantKeys(context.Background(), mappings, hit, false)))
 	})
 
 	t.Run("a pairs-file run resolves both records from the cross-references", func(t *testing.T) {
 		assert.Equal(t,
 			[]string{"itx-zoom-past-meetings-invitees.inv-1", "itx-zoom-past-meetings-attendees.att-1"},
-			resolveParticipantKeys(context.Background(), mappings, hit, true))
+			keysOf(resolveParticipantKeys(context.Background(), mappings, hit, true)))
 	})
 
 	t.Run("a document with both flags set gets no guessed fallback key", func(t *testing.T) {
 		both := hit
 		both.Source.Data.IsAttended = true
 
-		assert.Empty(t, resolveParticipantKeys(context.Background(), fakeXrefState{}, both, true))
+		assert.Empty(t, keysOf(resolveParticipantKeys(context.Background(), fakeXrefState{}, both, true)))
 	})
 
 	t.Run("a deleted record's tombstone is not turned into a key", func(t *testing.T) {
@@ -312,7 +312,7 @@ func TestResolveParticipantKeys_BothSides(t *testing.T) {
 			"v1_participant_by_meeting_user.attendee.100-200.alice": "!del",
 		}
 
-		assert.Equal(t, []string{"itx-zoom-past-meetings-invitees.inv-1"}, resolveParticipantKeys(context.Background(), deleted, hit, true))
+		assert.Equal(t, []string{"itx-zoom-past-meetings-invitees.inv-1"}, keysOf(resolveParticipantKeys(context.Background(), deleted, hit, true)))
 	})
 }
 
@@ -367,4 +367,26 @@ func TestReindexType_PairsFile_Writes(t *testing.T) {
 	assert.Equal(t, 1, notFound)
 	assert.Equal(t, []string{"itx-zoom-past-meetings-invitees.inv-present"}, kv.updated)
 	assert.Equal(t, []unmatchedPair{{"300-400", 2}}, pairs.unmatched(), "the pair whose record was missing is still reported")
+}
+
+func keysOf(keys []string, _ bool) []string { return keys }
+
+// errXrefState fails every cross-reference lookup with a non-NotFound error.
+type errXrefState struct{ fakeXrefState }
+
+func (errXrefState) Get(context.Context, string) (jetstream.KeyValueEntry, error) {
+	return nil, errors.New("timeout")
+}
+
+func TestResolveParticipantKeys_LookupFailure(t *testing.T) {
+	hit := osHit{}
+	hit.Source.ObjectID = "inv-1"
+	hit.Source.Data.IsInvited = true
+	hit.Source.Data.Username = "alice"
+	hit.Source.Data.MeetingAndOccurrenceID = "100-200"
+
+	keys, failed := resolveParticipantKeys(context.Background(), errXrefState{}, hit, true)
+
+	assert.True(t, failed, "a cross-reference lookup error is reported, not swallowed")
+	assert.Equal(t, []string{"itx-zoom-past-meetings-invitees.inv-1"}, keys, "the document's own record is still re-put")
 }

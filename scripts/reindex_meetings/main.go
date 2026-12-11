@@ -305,6 +305,7 @@ func reindexType(
 
 			var kvKeys []string
 			var pairKeyFound pairKey
+			var lookupFailed bool
 			if isParticipant {
 				if pairs != nil {
 					var listed bool
@@ -314,7 +315,10 @@ func reindexType(
 						continue
 					}
 				}
-				kvKeys = resolveParticipantKeys(ctx, kvMappings, hit, pairs != nil)
+				kvKeys, lookupFailed = resolveParticipantKeys(ctx, kvMappings, hit, pairs != nil)
+				if lookupFailed {
+					failed++ // exit non-zero: a record of this participant was not looked up
+				}
 				if len(kvKeys) == 0 {
 					slog.WarnContext(ctx, "skipping participant: no participant KV keys resolved", "object_id", id)
 					skipped++
@@ -349,7 +353,7 @@ func reindexType(
 					failed++
 				}
 			}
-			if pairs != nil && handled {
+			if pairs != nil && handled && !lookupFailed {
 				pairs.markMatched(pairKeyFound)
 			}
 		}
@@ -471,7 +475,7 @@ func reputEntryChecked(ctx context.Context, kv jetstream.KeyValue, kvKey string,
 // invitee_id as object_id; the attendee_id is resolved via the
 // v1_participant_by_meeting_user.attendee.<meeting_and_occurrence_id>.<username>
 // cross-reference stored in the meeting-owned Postgres state.
-func resolveParticipantKeys(ctx context.Context, kvMappings domain.EventState, hit osHit, bothSides bool) []string {
+func resolveParticipantKeys(ctx context.Context, kvMappings domain.EventState, hit osHit, bothSides bool) (keys []string, lookupFailed bool) {
 	id := hit.Source.ObjectID
 	isInvited := hit.Source.Data.IsInvited
 	isAttended := hit.Source.Data.IsAttended
@@ -489,16 +493,15 @@ func resolveParticipantKeys(ctx context.Context, kvMappings domain.EventState, h
 
 	if (!isInvited || !isAttended) && !bothSides {
 		if ownKey == "" {
-			return nil
+			return nil, false
 		}
-		return []string{ownKey}
+		return []string{ownKey}, false
 	}
 
 	// When both flags are set the object_id may be either the invitee or attendee ID, so look
 	// up both via the v1_participant_by_meeting_user cross-references. A -pairs-file run does
 	// this for every document: it scans only host documents, which can be the invitee side of a
 	// participant whose attendee record is indexed with host=false and so is never scanned.
-	var keys []string
 	if username != "" && meetingAndOccurrenceID != "" {
 		// The xref key uses the raw lf_sso value without the auth0| prefix that
 		// some OpenSearch documents may carry in the username field.
@@ -515,6 +518,7 @@ func resolveParticipantKeys(ctx context.Context, kvMappings domain.EventState, h
 				}
 			} else if !errors.Is(xrefErr, jetstream.ErrKeyNotFound) {
 				// The key embeds the username, so log the meeting and side only.
+				lookupFailed = true // a record may exist that this run could not find
 				slog.WarnContext(ctx, "failed to look up participant cross-reference",
 					"side", side.name, "meeting_and_occurrence_id", meetingAndOccurrenceID, "error", xrefErr)
 			}
@@ -525,7 +529,7 @@ func resolveParticipantKeys(ctx context.Context, kvMappings domain.EventState, h
 		// ID, so only the cross-references can name the keys then.
 		keys = append(keys, ownKey)
 	}
-	return keys
+	return keys, lookupFailed
 }
 
 // scrollQuery selects the documents of objectType, narrowed to host participants when the
