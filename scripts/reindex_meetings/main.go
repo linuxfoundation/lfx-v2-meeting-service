@@ -318,6 +318,9 @@ func reindexType(
 				kvKeys, lookupFailed = resolveParticipantKeys(ctx, kvMappings, hit, pairs != nil)
 				if lookupFailed {
 					failed++ // exit non-zero: a record of this participant was not looked up
+					if pairs != nil {
+						pairs.markLookupFailed(pairKeyFound)
+					}
 				}
 				if len(kvKeys) == 0 {
 					slog.WarnContext(ctx, "skipping participant: no participant KV keys resolved", "object_id", id)
@@ -353,7 +356,7 @@ func reindexType(
 					failed++
 				}
 			}
-			if pairs != nil && handled && !lookupFailed {
+			if pairs != nil && handled {
 				pairs.markMatched(pairKeyFound)
 			}
 		}

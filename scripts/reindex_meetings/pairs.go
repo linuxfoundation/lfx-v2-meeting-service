@@ -23,6 +23,9 @@ type pairKey struct {
 type pairSet struct {
 	wanted  map[pairKey]int // value: 1-based line number in the file
 	matched map[pairKey]struct{}
+	// lookupFailed holds pairs for which any document had a cross-reference lookup error. They
+	// stay unmatched whichever order their documents arrive in, since a record may be unfound.
+	lookupFailed map[pairKey]struct{}
 }
 
 // unmatchedPair is a listed pair that was never re-put, identified without its username.
@@ -41,7 +44,7 @@ func normalizeUsername(username string) string {
 // starting with # are ignored. A malformed line fails the whole file, so a typo cannot
 // silently shrink the run.
 func parsePairs(r io.Reader) (*pairSet, error) {
-	set := &pairSet{wanted: map[pairKey]int{}, matched: map[pairKey]struct{}{}}
+	set := &pairSet{wanted: map[pairKey]int{}, matched: map[pairKey]struct{}{}, lookupFailed: map[pairKey]struct{}{}}
 	scanner := bufio.NewScanner(r)
 	lineNo := 0
 	for scanner.Scan() {
@@ -82,11 +85,18 @@ func (p *pairSet) markMatched(key pairKey) {
 	p.matched[key] = struct{}{}
 }
 
+// markLookupFailed records that a cross-reference lookup for the pair failed.
+func (p *pairSet) markLookupFailed(key pairKey) {
+	p.lookupFailed[key] = struct{}{}
+}
+
 // unmatched returns the listed pairs that were never handled, ordered by line.
 func (p *pairSet) unmatched() []unmatchedPair {
 	var out []unmatchedPair
 	for key, line := range p.wanted {
-		if _, ok := p.matched[key]; !ok {
+		_, matched := p.matched[key]
+		_, lookupFailed := p.lookupFailed[key]
+		if !matched || lookupFailed {
 			out = append(out, unmatchedPair{key.pastMeetingID, line})
 		}
 	}

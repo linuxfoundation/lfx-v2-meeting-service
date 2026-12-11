@@ -69,4 +69,22 @@ func TestPairSet(t *testing.T) {
 
 		assert.Equal(t, []unmatchedPair{{"300-400", 1}}, fresh.unmatched())
 	})
+
+	t.Run("a lookup failure keeps the pair unmatched in either hit order", func(t *testing.T) {
+		for _, failFirst := range []bool{true, false} {
+			fresh, err := parsePairs(strings.NewReader("100-200,alice\n"))
+			require.NoError(t, err)
+			key, ok := fresh.find("100-200", "alice")
+			require.True(t, ok)
+			if failFirst {
+				fresh.markLookupFailed(key)
+				fresh.markMatched(key)
+			} else {
+				fresh.markMatched(key)
+				fresh.markLookupFailed(key)
+			}
+
+			assert.Equal(t, []unmatchedPair{{"100-200", 1}}, fresh.unmatched(), "failFirst=%v", failFirst)
+		}
+	})
 }
