@@ -510,7 +510,7 @@ func resolveParticipantKeys(ctx context.Context, kvMappings domain.EventState, h
 			xref := fmt.Sprintf("v1_participant_by_meeting_user.%s.%s.%s", side.name, meetingAndOccurrenceID, rawUsername)
 			entry, xrefErr := kvMappings.Get(ctx, xref)
 			if xrefErr == nil {
-				if sideID := string(entry.Value()); sideID != "" {
+				if sideID := string(entry.Value()); sideID != "" && sideID != tombstoneMarker {
 					keys = append(keys, side.kvPrefix+sideID)
 				}
 			} else if !errors.Is(xrefErr, jetstream.ErrKeyNotFound) {

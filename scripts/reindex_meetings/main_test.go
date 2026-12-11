@@ -297,4 +297,13 @@ func TestResolveParticipantKeys_BothSides(t *testing.T) {
 			[]string{"itx-zoom-past-meetings-invitees.inv-1", "itx-zoom-past-meetings-attendees.att-1"},
 			resolveParticipantKeys(context.Background(), mappings, hit, true))
 	})
+
+	t.Run("a deleted record's tombstone is not turned into a key", func(t *testing.T) {
+		deleted := fakeXrefState{
+			"v1_participant_by_meeting_user.invitee.100-200.alice":  "inv-1",
+			"v1_participant_by_meeting_user.attendee.100-200.alice": "!del",
+		}
+
+		assert.Equal(t, []string{"itx-zoom-past-meetings-invitees.inv-1"}, resolveParticipantKeys(context.Background(), deleted, hit, true))
+	})
 }
