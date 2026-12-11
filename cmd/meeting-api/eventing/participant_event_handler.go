@@ -498,7 +498,7 @@ func decodeInviteeRaw(ctx context.Context, v1Data map[string]interface{}, v1Obje
 }
 
 // lookupRegistrantHost reports whether the registrant record marks its holder as a meeting host.
-// An empty registrantID or an absent record is not a host. Any other KV read failure is returned
+// An empty registrantID, an absent record or a soft-deleted record is not a host. Any other KV read failure is returned
 // as a transient error so the caller retries instead of publishing a participant with host=false:
 // member_put replaces the user's host/invitee/attendee relations, so a wrong false here revokes
 // the host relation (and with it summary_approver) on the past meeting.
@@ -518,6 +518,11 @@ func lookupRegistrantHost(ctx context.Context, v1ObjectsKV jetstream.KeyValue, l
 		// A corrupt registrant payload will not change on retry. Log it: this false revokes the
 		// host relation, so the revocation has to be traceable.
 		logger.With(logging.ErrKey, err).WarnContext(ctx, "failed to decode registrant for host status; treating as not host", "registrant_id", registrantID)
+		return false, nil
+	}
+	// A soft-deleted registrant stays readable in v1-objects but the registrant handler treats it
+	// as deleted, so it must not grant host, exactly like a hard-deleted one.
+	if _, deleted := softDeletedAt(data); deleted {
 		return false, nil
 	}
 	return utils.GetBool(data["host"]), nil

@@ -1809,6 +1809,28 @@ func TestLookupRegistrantHost(t *testing.T) {
 		assert.False(t, got)
 	})
 
+	t.Run("soft-deleted registrant is not a host", func(t *testing.T) {
+		kv := &mockKeyValue{}
+		kv.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-sd").
+			Return(mockKeyValueEntry{value: mustMarshalJSON(t, map[string]interface{}{"host": true, "_sdc_deleted_at": "2026-12-09T00:00:00Z"})}, nil)
+
+		got, err := lookupRegistrantHost(context.Background(), kv, slog.Default(), "reg-sd")
+
+		require.NoError(t, err)
+		assert.False(t, got, "a soft-deleted registration must not grant host")
+	})
+
+	t.Run("empty _sdc_deleted_at does not count as deleted", func(t *testing.T) {
+		kv := &mockKeyValue{}
+		kv.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-live").
+			Return(mockKeyValueEntry{value: mustMarshalJSON(t, map[string]interface{}{"host": true, "_sdc_deleted_at": ""})}, nil)
+
+		got, err := lookupRegistrantHost(context.Background(), kv, slog.Default(), "reg-live")
+
+		require.NoError(t, err)
+		assert.True(t, got)
+	})
+
 	t.Run("corrupt registrant payload is not a host and is not retried", func(t *testing.T) {
 		kv := &mockKeyValue{}
 		kv.On("Get", mock.Anything, "itx-zoom-meetings-registrants-v2.reg-bad").
