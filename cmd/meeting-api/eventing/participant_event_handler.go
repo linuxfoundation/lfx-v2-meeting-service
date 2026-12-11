@@ -137,7 +137,7 @@ func (h *EventHandlers) handlePastMeetingInviteeUpdate(ctx context.Context, key 
 				h.logger.With(logging.ErrKey, err).WarnContext(ctx, "failed to decode attendee sibling for merge; publishing without attendee-only fields")
 				return nil
 			}
-			rawData, err := decodeAttendeeRaw(attendeeMap)
+			rawData, err := decodeAttendeeRaw(ctx, attendeeMap, h.v1ObjectsKV)
 			if err != nil {
 				h.logger.With(logging.ErrKey, err).WarnContext(ctx, "failed to decode attendee raw fields for merge; publishing without attendee-only fields")
 				return nil
@@ -323,9 +323,38 @@ func (h *EventHandlers) handlePastMeetingAttendeeUpdate(ctx context.Context, key
 		siblingObjectPrefix: "itx-zoom-past-meetings-invitees.",
 		convert:             convertMapToAttendeeParticipantData,
 		siblingConvert:      convertMapToInviteeParticipantData,
-		// Attendee merges invitee presence with a flag only — no additional fields to copy.
-		mergeSibling: func(_ context.Context, self *models.PastMeetingParticipantEventData, _ string) error {
+		// Attendee merges invitee presence and host status. The attendee's own registrant_id is
+		// only set for attendees matched to a registrant, so host is also resolved through the
+		// invitee sibling's registrant: this member_put replaces host/invitee/attendee, and
+		// publishing host=false here would revoke the host relation the invitee event granted.
+		mergeSibling: func(ctx context.Context, self *models.PastMeetingParticipantEventData, siblingID string) error {
 			self.IsInvited = true
+			if self.Host {
+				return nil
+			}
+			inviteeEntry, err := h.v1ObjectsKV.Get(ctx, "itx-zoom-past-meetings-invitees."+siblingID)
+			if err != nil {
+				if errors.Is(err, jetstream.ErrKeyNotFound) {
+					return nil // stale xref: no invitee record to take host from
+				}
+				return err // transient: caller will retry before publishing
+			}
+			inviteeMap, err := decodeData(inviteeEntry.Value())
+			if err != nil {
+				// Permanent decode failure: retrying will not help.
+				h.logger.With(logging.ErrKey, err).WarnContext(ctx, "failed to decode invitee sibling for host merge; publishing without invitee host status")
+				return nil
+			}
+			inviteeRaw, err := decodeV1[inviteeDBRaw](inviteeMap)
+			if err != nil {
+				h.logger.With(logging.ErrKey, err).WarnContext(ctx, "failed to decode invitee raw fields for host merge; publishing without invitee host status")
+				return nil
+			}
+			isHost, err := lookupRegistrantHost(ctx, h.v1ObjectsKV, inviteeRaw.RegistrantID)
+			if err != nil {
+				return err
+			}
+			self.Host = isHost
 			return nil
 		},
 		// When the attendee's username changes, the surviving sibling is an invitee record:
@@ -387,7 +416,7 @@ type rawParticipantData struct {
 	// flags set by each side
 	isInvited  bool
 	isAttended bool
-	isHost     bool // pre-computed by invitee side via KV lookup; always false for attendees
+	isHost     bool // resolved from the registrant record via KV lookup, for both invitees and attendees
 	// attendee-only fields (zero-valued for invitees)
 	isVerified        bool
 	isUnknown         bool
@@ -410,13 +439,9 @@ func decodeInviteeRaw(ctx context.Context, v1Data map[string]interface{}, v1Obje
 	}
 
 	// Invitee host status requires a registrant record lookup.
-	isHost := false
-	if raw.RegistrantID != "" {
-		if entry, err := v1ObjectsKV.Get(ctx, fmt.Sprintf("itx-zoom-meetings-registrants-v2.%s", raw.RegistrantID)); err == nil {
-			if data, err := decodeData(entry.Value()); err == nil {
-				isHost = utils.GetBool(data["host"])
-			}
-		}
+	isHost, err := lookupRegistrantHost(ctx, v1ObjectsKV, raw.RegistrantID)
+	if err != nil {
+		return rawParticipantData{}, err
 	}
 
 	return rawParticipantData{
@@ -445,16 +470,46 @@ func decodeInviteeRaw(ctx context.Context, v1Data map[string]interface{}, v1Obje
 	}, nil
 }
 
+// lookupRegistrantHost reports whether the registrant record marks its holder as a meeting host.
+// An empty registrantID or an absent record is not a host. Any other KV read failure is returned
+// as a transient error so the caller retries instead of publishing a participant with host=false:
+// member_put replaces the user's host/invitee/attendee relations, so a wrong false here revokes
+// the host relation (and with it summary_approver) on the past meeting.
+func lookupRegistrantHost(ctx context.Context, v1ObjectsKV jetstream.KeyValue, registrantID string) (bool, error) {
+	if registrantID == "" {
+		return false, nil
+	}
+	entry, err := v1ObjectsKV.Get(ctx, fmt.Sprintf("itx-zoom-meetings-registrants-v2.%s", registrantID))
+	if err != nil {
+		if errors.Is(err, jetstream.ErrKeyNotFound) {
+			return false, nil
+		}
+		return false, fmt.Errorf("transient error reading registrant %s for host status: %w", registrantID, err)
+	}
+	data, err := decodeData(entry.Value())
+	if err != nil {
+		// A corrupt registrant payload will not change on retry.
+		return false, nil
+	}
+	return utils.GetBool(data["host"]), nil
+}
+
 // decodeAttendeeRaw decodes v1Data into rawParticipantData for the attendee side.
-// No KV lookups are needed: host is always false for attendees, and isInvited is
-// derived from the presence of a registrant_id on the record itself.
-func decodeAttendeeRaw(v1Data map[string]interface{}) (rawParticipantData, error) {
+// Attendee records do not carry host info, so host is resolved from the registrant record
+// (the same lookup the invitee side uses). Without it, an attendee event would publish
+// host=false and strip the host relation the invitee event granted.
+func decodeAttendeeRaw(ctx context.Context, v1Data map[string]interface{}, v1ObjectsKV jetstream.KeyValue) (rawParticipantData, error) {
 	raw, err := decodeV1[attendeeDBRaw](v1Data)
 	if err != nil {
 		return rawParticipantData{}, err
 	}
 	if raw.ID == "" || raw.MeetingAndOccurrenceID == "" {
 		return rawParticipantData{}, fmt.Errorf("missing required fields: id or meeting_and_occurrence_id")
+	}
+
+	isHost, err := lookupRegistrantHost(ctx, v1ObjectsKV, raw.RegistrantID)
+	if err != nil {
+		return rawParticipantData{}, err
 	}
 
 	firstName, lastName := parseName(raw.Name)
@@ -481,7 +536,7 @@ func decodeAttendeeRaw(v1Data map[string]interface{}) (rawParticipantData, error
 		orgIsProjectMember: raw.OrgIsProjectMember,
 		isInvited:          raw.RegistrantID != "",
 		isAttended:         true,
-		isHost:             false, // attendee records don't carry host info
+		isHost:             isHost,
 		isVerified:         raw.IsVerified,
 		isUnknown:          raw.IsUnknown,
 		isAIReconciled:     raw.IsAIReconciled,
@@ -624,7 +679,7 @@ func convertMapToInviteeParticipantData(ctx context.Context, v1Data map[string]i
 // convertMapToAttendeeParticipantData decodes attendee v1Data and runs the shared
 // conversion core. Satisfies participantConvertFn.
 func convertMapToAttendeeParticipantData(ctx context.Context, v1Data map[string]interface{}, userLookup domain.V1UserLookup, idMapper domain.IDMapper, v1ObjectsKV jetstream.KeyValue, logger *slog.Logger) (*models.PastMeetingParticipantEventData, error) {
-	raw, err := decodeAttendeeRaw(v1Data)
+	raw, err := decodeAttendeeRaw(ctx, v1Data, v1ObjectsKV)
 	if err != nil {
 		return nil, err
 	}
