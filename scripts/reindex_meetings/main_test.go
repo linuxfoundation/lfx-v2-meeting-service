@@ -5,12 +5,18 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 type fakeEntry struct {
@@ -174,4 +180,66 @@ func TestReputEntryChecked(t *testing.T) {
 		assert.Equal(t, reputNotFound, got)
 		assert.False(t, called)
 	})
+}
+
+func TestScrollQuery(t *testing.T) {
+	t.Run("selects the object type only by default", func(t *testing.T) {
+		got := scrollQuery("v1_past_meeting_participant", false)
+
+		assert.Equal(t, map[string]any{"term": map[string]any{"object_type": "v1_past_meeting_participant"}}, got)
+	})
+
+	t.Run("narrows to host documents for a pairs-file run", func(t *testing.T) {
+		raw, err := json.Marshal(scrollQuery("v1_past_meeting_participant", true))
+
+		require.NoError(t, err)
+		assert.JSONEq(t, `{"bool":{"filter":[{"term":{"object_type":"v1_past_meeting_participant"}},{"term":{"data.host":true}}]}}`, string(raw))
+	})
+}
+
+// TestReindexType_PairsFile runs reindexType against a fake OpenSearch and verifies that a
+// -pairs-file run re-puts only the listed participants and asks OpenSearch for host documents.
+func TestReindexType_PairsFile(t *testing.T) {
+	hit := func(objectID, meetingID, username string) map[string]any {
+		return map[string]any{"_source": map[string]any{
+			"object_id": objectID,
+			"data": map[string]any{
+				"is_invited": true, "meeting_and_occurrence_id": meetingID, "username": username,
+			},
+		}}
+	}
+	var searchBody string
+	osServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch {
+		case r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/resources/_search"):
+			raw, _ := io.ReadAll(r.Body)
+			searchBody = string(raw)
+			_ = json.NewEncoder(w).Encode(map[string]any{"_scroll_id": "s1", "hits": map[string]any{"hits": []any{
+				hit("inv-listed", "100-200", "alice"),
+				hit("inv-other-user", "100-200", "bob"),
+				hit("inv-other-meeting", "999-999", "alice"),
+				hit("inv-prefixed", "300-400", "auth0|carol"),
+			}}})
+		case r.Method == http.MethodPost && r.URL.Path == "/_search/scroll":
+			_ = json.NewEncoder(w).Encode(map[string]any{"_scroll_id": "s1", "hits": map[string]any{"hits": []any{}}})
+		default:
+			w.WriteHeader(http.StatusOK)
+		}
+	}))
+	defer osServer.Close()
+
+	pairs, err := parsePairs(strings.NewReader("100-200,alice\n300-400,carol\n500-600,dave\n"))
+	require.NoError(t, err)
+
+	// Dry run (reindex=false): processed counts the keys that would be re-put.
+	processed, failed, skipped, _, _, err := reindexType(context.Background(), osServer.Client(), nil, nil,
+		osServer.URL, participantType, nil, false, pairs)
+
+	require.NoError(t, err)
+	assert.Equal(t, 2, processed, "only the two listed participants are re-put")
+	assert.Equal(t, 0, failed)
+	assert.Equal(t, 2, skipped, "a document for another user or another meeting is skipped")
+	assert.Contains(t, searchBody, `"data.host":true`, "a pairs-file run only scans host documents")
+	assert.Equal(t, []pairKey{{"500-600", "dave"}}, pairs.unmatched(), "a listed pair no document matched is reported")
 }
