@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"sort"
 	"strings"
 	"sync"
 	"testing"
@@ -252,13 +253,25 @@ func (f *fakeStream) Info(context.Context) (*jetstream.StreamInfo, error) {
 	}
 	return &jetstream.StreamInfo{State: jetstream.StreamState{FirstSeq: 1, LastSeq: last, Msgs: uint64(len(f.messages))}}, nil
 }
-func (f *fakeStream) Next(_ context.Context, seq uint64, subject string) (*jetstream.RawStreamMsg, error) {
+func (f *fakeStream) LastPerSubject(_ context.Context, filter string, fn func(scanEntry) error) error {
+	prefix := strings.TrimSuffix(filter, ">")
+	last := map[string]*jetstream.RawStreamMsg{}
 	for _, msg := range f.messages {
-		if msg.Sequence >= seq && strings.HasPrefix(msg.Subject, strings.TrimSuffix(subject, ">")) {
-			return msg, nil
+		if strings.HasPrefix(msg.Subject, prefix) {
+			last[msg.Subject] = msg
 		}
 	}
-	return nil, jetstream.ErrMsgNotFound
+	ordered := make([]*jetstream.RawStreamMsg, 0, len(last))
+	for _, msg := range last {
+		ordered = append(ordered, msg)
+	}
+	sort.Slice(ordered, func(i, j int) bool { return ordered[i].Sequence < ordered[j].Sequence })
+	for _, msg := range ordered {
+		if err := fn(scanEntry{Subject: msg.Subject, Sequence: msg.Sequence, Header: msg.Header, Data: msg.Data}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func TestImport(t *testing.T) {
@@ -438,12 +451,6 @@ func dsnWithSearchPath(t *testing.T, dsn, schemaName string) string {
 func TestDSNWithSearchPathKeywordForm(t *testing.T) {
 	require.Equal(t, "host=localhost dbname=meeting sslmode=disable search_path=s1", dsnWithSearchPath(t, "host=localhost dbname=meeting sslmode=disable", "s1"))
 	require.Equal(t, "postgres://u@h/db?search_path=s1", dsnWithSearchPath(t, "postgres://u@h/db", "s1"))
-}
-
-func TestAPIPrefix(t *testing.T) {
-	require.Equal(t, "$JS.API.", apiPrefix(jetstream.JetStreamOptions{}))
-	require.Equal(t, "$JS.hub.API.", apiPrefix(jetstream.JetStreamOptions{Domain: "hub"}))
-	require.Equal(t, "custom.API", apiPrefix(jetstream.JetStreamOptions{APIPrefix: "custom.API", Domain: "hub"}))
 }
 
 func TestImportReportsInvalidSourceEntry(t *testing.T) {

@@ -52,6 +52,12 @@ or cutover verification is missing. Source data still comes from `v1-objects`.
    wrappers, compatibility helper modes, and repair jobs. An elapsed quiet period
    is not a writer fence. Also stop the meeting consumer and maintenance tools.
    Retain source replication and its durable stream; check retention headroom.
+   The meeting service's only use of the bucket is its event processor, so
+   setting `EVENT_PROCESSING_ENABLED` to `"false"` and rolling the pods stops
+   every read and write of it while the rest of the API keeps serving: there is no
+   need to scale the service to zero. Events published meanwhile wait in the
+   durable `v1-objects` consumer and are processed after processing is
+   re-enabled. See [Cutover without API downtime](#cutover-without-api-downtime).
 3. Run `go run ./scripts/migrate_event_state` with `NATS_URL` and a Secret-loaded
    `MEETING_STATE_DATABASE_URL` (`NATS_URL` is required and never defaults to
    localhost). If the legacy bucket is not named `v1-mappings`, set
@@ -60,8 +66,12 @@ or cutover verification is missing. Source data still comes from `v1-objects`.
    aborts with its stream sequence and table family (never the key or payload),
    so the entry can be located with `nats stream get`. Dry-run validates owned key
    families and values, without applying schema or writing data, and reports
-   source validation only, not a verified cutover. It uses request/reply sequence
-   scans, not a bulk ephemeral consumer. It retains only owned current entries in memory;
+   source validation only, not a verified cutover. It reads the latest entry of each
+   owned key through a short-lived, in-memory, ack-less pull consumer per key family
+   (`DeliverLastPerSubject`). Each consumer is deleted afterwards, expires on its own
+   if the tool dies, and changes no stream or existing consumer. The cost is
+   proportional to the number of live keys, not to the size or sparseness of the
+   stream (a per-key lookup took minutes in a 42M-message stream). It retains only owned current entries in memory;
    size the job for the measured meeting state population.
 4. Review counts and exceptions. Live KV is the authority while legacy writers
    are fenced. Historical meeting rows copied into the helper's Postgres table
@@ -103,6 +113,28 @@ already contain newer state. Do not remove that checkpoint to force a rerun. A
 source change, malformed state, or mismatched target requires investigation; the
 command logs no sensitive values. Do not interpret a partial import as parity.
 
+## Cutover without API downtime
+
+Event processing is the only part of the meeting service that reads or writes
+the legacy `v1-mappings` bucket, and `EVENT_PROCESSING_ENABLED=false` skips it
+entirely (the processor is never created). Everything else, including the ITX
+proxy endpoints, keeps serving. The cutover therefore needs no API downtime:
+
+1. Set `EVENT_PROCESSING_ENABLED` to `"false"` for the service and let the
+   deployment roll. Confirm the pods log `event processing is disabled`; the
+   durable `meeting-service-kv-consumer` is no longer pulled, so events published
+   from now on queue in it.
+2. Run the migration: dry run, then `-apply`. The API is untouched.
+3. Roll out the version with Postgres-backed state while processing is still
+   disabled. The cutover is already verified, and nothing reads or writes the
+   bucket while processing is off.
+4. Set `EVENT_PROCESSING_ENABLED` back to `"true"` (remove the override). The
+   pods restart with the verified checkpoint and drain the queued events.
+
+If the new version is deployed with processing enabled before the cutover is
+verified, it refuses to start event processing (`meeting state cutover has not
+been verified`) and a rolling update leaves the old pods serving.
+
 ## Idempotency and rollback
 
 PG revisions use a shared sequence, including across delete/recreate cycles.
@@ -142,4 +174,4 @@ Participant alias requests retain the mapper's configured timeout and any earlie
 caller deadline. Lazy initialization is shared and bounded by that configured
 timeout; waiters can cancel independently, and shutdown cancels/waits for pending
 initialization before releasing its single pool. Migration message reads use the
-leader-served API even when the source stream allows direct reads.
+consumer leader, so a follower cannot return stale state.

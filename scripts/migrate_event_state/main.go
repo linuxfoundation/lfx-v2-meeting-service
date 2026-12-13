@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 // migrate_event_state is the explicit, offline legacy-to-Postgres migration.
-// It never changes NATS state or enables/stops deployed writers.
+// It creates only short-lived in-memory read consumers (deleted afterwards) and
+// never changes streams, existing consumers, or deployed writers.
 package main
 
 import (

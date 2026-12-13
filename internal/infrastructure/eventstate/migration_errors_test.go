@@ -20,6 +20,7 @@ func TestMigrationFailureCategory(t *testing.T) {
 		"target_conflict":        ErrTargetConflict,
 		"target_extra_rows":      fmt.Errorf("%w: meeting_invitation_guards", ErrTargetExtraRows),
 		"source_changed":         ErrSourceChanged,
+		"scan_incomplete":        ErrScanIncomplete,
 		"ambiguous_source_state": ErrAmbiguousSourceState,
 		"infrastructure_failure": errors.New("private-driver-details"),
 	} {
