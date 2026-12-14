@@ -2355,6 +2355,16 @@ type UpdateItxOccurrenceBadRequestResponseBody struct {
 	Message string `form:"message" json:"message" xml:"message"`
 }
 
+// UpdateItxOccurrenceConflictResponseBody is the type of the "Meeting Service"
+// service "update-itx-occurrence" endpoint HTTP response body for the
+// "Conflict" error.
+type UpdateItxOccurrenceConflictResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
 // UpdateItxOccurrenceForbiddenResponseBody is the type of the "Meeting
 // Service" service "update-itx-occurrence" endpoint HTTP response body for the
 // "Forbidden" error.
@@ -2419,6 +2429,16 @@ type UpdateItxOccurrenceUnauthorizedResponseBody struct {
 // Service" service "delete-itx-occurrence" endpoint HTTP response body for the
 // "BadRequest" error.
 type DeleteItxOccurrenceBadRequestResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// DeleteItxOccurrenceConflictResponseBody is the type of the "Meeting Service"
+// service "delete-itx-occurrence" endpoint HTTP response body for the
+// "Conflict" error.
+type DeleteItxOccurrenceConflictResponseBody struct {
 	// HTTP status code
 	Code string `form:"code" json:"code" xml:"code"`
 	// Error message
@@ -6875,6 +6895,17 @@ func NewUpdateItxOccurrenceBadRequestResponseBody(res *meetingservice.BadRequest
 	return body
 }
 
+// NewUpdateItxOccurrenceConflictResponseBody builds the HTTP response body
+// from the result of the "update-itx-occurrence" endpoint of the "Meeting
+// Service" service.
+func NewUpdateItxOccurrenceConflictResponseBody(res *meetingservice.ConflictError) *UpdateItxOccurrenceConflictResponseBody {
+	body := &UpdateItxOccurrenceConflictResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
 // NewUpdateItxOccurrenceForbiddenResponseBody builds the HTTP response body
 // from the result of the "update-itx-occurrence" endpoint of the "Meeting
 // Service" service.
@@ -6946,6 +6977,17 @@ func NewUpdateItxOccurrenceUnauthorizedResponseBody(res *meetingservice.Unauthor
 // Service" service.
 func NewDeleteItxOccurrenceBadRequestResponseBody(res *meetingservice.BadRequestError) *DeleteItxOccurrenceBadRequestResponseBody {
 	body := &DeleteItxOccurrenceBadRequestResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewDeleteItxOccurrenceConflictResponseBody builds the HTTP response body
+// from the result of the "delete-itx-occurrence" endpoint of the "Meeting
+// Service" service.
+func NewDeleteItxOccurrenceConflictResponseBody(res *meetingservice.ConflictError) *DeleteItxOccurrenceConflictResponseBody {
+	body := &DeleteItxOccurrenceConflictResponseBody{
 		Code:    res.Code,
 		Message: res.Message,
 	}

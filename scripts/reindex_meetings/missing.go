@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
 	"sort"
 	"strings"
 
@@ -16,15 +17,17 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 	"github.com/vmihailenco/msgpack/v5"
 
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/eventstate"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/v1objects"
 )
 
-// tombstoneMarker is the value the event handler writes to a v1-mappings key
+// tombstoneMarker is the value the event handler writes to a processing-state key
 // when it processes a delete. A restore replaces it with the live marker.
 const tombstoneMarker = "!del"
 
 // markerSpec ties a v1-objects key prefix to the success marker the event
-// handler writes to v1-mappings once it has published that record to the
+// handler writes to the processing state once it has published that record to the
 // indexer. The marker key is markerPrefix followed by the same ID that follows
 // keyPrefix in the v1-objects key.
 type markerSpec struct {
@@ -127,7 +130,7 @@ func recordIsSoftDeleted(ctx context.Context, kv jetstream.KeyValue, key string)
 }
 
 // findMissing lists the v1-objects keys of one type and checks each for its
-// success marker in v1-mappings. A key without a marker never made it through
+// success marker in the processing state. A key without a marker never made it through
 // the event handler: the event was dropped, or the handler skipped it on
 // purpose (for example a project that is not in v2 yet). With reindex set, each
 // such key is re-put so the consumer processes it again; otherwise it is only
@@ -135,7 +138,8 @@ func recordIsSoftDeleted(ctx context.Context, kv jetstream.KeyValue, key string)
 // absent from the index.
 func findMissing(
 	ctx context.Context,
-	kv, kvMappings jetstream.KeyValue,
+	kv jetstream.KeyValue,
+	kvMappings domain.EventState,
 	objectType string,
 	spec markerSpec,
 	reindex bool,
@@ -227,8 +231,8 @@ func findMissing(
 	return stats, ctx.Err()
 }
 
-// runMissing is the -missing-only counterpart of run. It needs only NATS: it
-// compares the v1-objects and v1-mappings buckets and never queries OpenSearch.
+// runMissing is the -missing-only counterpart of run. It needs only NATS and Postgres: it
+// compares the v1-objects bucket with the meeting-owned Postgres state and never queries OpenSearch.
 func runMissing(ctx context.Context, nc *nats.Conn, requestedTypes []string, reindex bool) int {
 	js, err := jetstream.New(nc)
 	if err != nil {
@@ -242,9 +246,14 @@ func runMissing(ctx context.Context, nc *nats.Conn, requestedTypes []string, rei
 		return 1
 	}
 
-	kvMappings, err := js.KeyValue(ctx, kvMappingsBucketName)
+	kvMappings, err := eventstate.Open(ctx, os.Getenv("MEETING_STATE_DATABASE_URL"))
 	if err != nil {
-		slog.ErrorContext(ctx, "failed to bind to KV bucket", "bucket", kvMappingsBucketName, "error", err)
+		slog.ErrorContext(ctx, "failed to open meeting state database")
+		return 1
+	}
+	defer kvMappings.Close()
+	if err := kvMappings.Ready(ctx); err != nil {
+		slog.ErrorContext(ctx, "meeting state cutover is not verified")
 		return 1
 	}
 

@@ -434,7 +434,7 @@ Use the canonical helpers from `pkg/utils/ptr.go` for optional fields:
 
 - `scripts/backfill_meeting_host_credentials/` — backfills missing `MeetingHostCredentials` documents in OpenSearch for meetings indexed before the host_key separation
 - `scripts/backfill_participant_mappings/` — migrates legacy participant mapping records to the new JSON format
-- `scripts/reindex_meetings/` — re-triggers the full event processing pipeline by re-putting NATS KV entries; `-missing-only` finds and re-puts the records the event handler never indexed (no success marker in `v1-mappings`)
+- `scripts/reindex_meetings/` — re-triggers the full event processing pipeline by re-putting NATS KV entries; `-missing-only` finds and re-puts the records the event handler never indexed (no success marker in the meeting-owned Postgres state)
 - `scripts/reconcile_meeting_registrants/` — reconciles registrant records
 
 `tmp/` was used for temporary one-off migration scripts (fix_*_access_check, cleanup_orphaned_meetings, reindex_past_meeting_participants). These files are **not tracked in git** — they are created locally and run ad-hoc against a live environment.
@@ -490,7 +490,7 @@ The service includes event processing for v1→v2 data synchronization. See [Eve
 - `EVENT_PROCESSING_ENABLED`: Enable event processing (default: `true`)
 - `EVENT_CONSUMER_NAME`: JetStream consumer name (default: `meeting-service-kv-consumer`)
 - `EVENT_STREAM_NAME`: KV bucket stream name (default: `KV_v1-objects`)
-- `EVENT_V1_MAPPINGS_BUCKET`: KV bucket name for v1 ID mappings (default: `v1-mappings`)
+- `MEETING_STATE_DATABASE_URL`: Secret-loaded URL for meeting-owned Postgres event-state tables. Required for event processing, enabled historical participant alias reads even with processing disabled, and state-backed repair tools. A verified cutover is required before use (see `docs/event-state-postgres.md`).
 - `EVENT_MAX_DELIVER`: Max delivery attempts (default: `8`). Failed events are redelivered with an escalating delay (2s up to 15m, about 30 minutes in total); an event that still fails is logged at error level as `event dropped after max deliveries` and terminated. A redelivery whose key has a newer revision, or has since been deleted, is acknowledged without processing and logged as `skipping redelivery of a superseded revision`
 - `EVENT_ACK_WAIT`: Ack timeout (default: `30s`)
 - `EVENT_MAX_ACK_PENDING`: Max pending acks (default: `1000`). A message waiting on a delayed retry keeps its slot, so more than this many failing events at once pause delivery of all events until the retry delays elapse

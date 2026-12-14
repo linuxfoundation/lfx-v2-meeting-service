@@ -46,7 +46,7 @@ func (passthroughIDMapper) MapCommitteeV1ToV2(_ context.Context, id string) (str
 type fakeITX struct {
 	mu          sync.Mutex
 	etag        string // ETag returned by GETs ("" = none)
-	writeStatus int    // status of PUTs
+	writeStatus int    // status of PUTs and DELETEs
 	writeBody   string
 	ifMatch     string
 	ifMatchSent bool
@@ -84,7 +84,7 @@ func (f *fakeITX) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_, _ = w.Write([]byte(`{"id":"reg-1","email":"alice@example.com","first_name":"Alice"}`))
-	case http.MethodPut:
+	case http.MethodPut, http.MethodDelete:
 		f.mu.Lock()
 		_, f.ifMatchSent = r.Header["If-Match"]
 		f.ifMatch = r.Header.Get("If-Match")
@@ -236,6 +236,7 @@ func newWireTestHandler(api *MeetingsAPI) http.Handler {
 	mount(genhttp.MountGetItxMeetingHandler, genhttp.NewGetItxMeetingHandler, meetingsvc.NewGetItxMeetingEndpoint(api, auth))
 	mount(genhttp.MountUpdateItxMeetingHandler, genhttp.NewUpdateItxMeetingHandler, meetingsvc.NewUpdateItxMeetingEndpoint(api, auth))
 	mount(genhttp.MountUpdateItxOccurrenceHandler, genhttp.NewUpdateItxOccurrenceHandler, meetingsvc.NewUpdateItxOccurrenceEndpoint(api, auth))
+	mount(genhttp.MountDeleteItxOccurrenceHandler, genhttp.NewDeleteItxOccurrenceHandler, meetingsvc.NewDeleteItxOccurrenceEndpoint(api, auth))
 	mount(genhttp.MountGetItxRegistrantHandler, genhttp.NewGetItxRegistrantHandler, meetingsvc.NewGetItxRegistrantEndpoint(api, auth))
 	mount(genhttp.MountUpdateItxRegistrantHandler, genhttp.NewUpdateItxRegistrantHandler, meetingsvc.NewUpdateItxRegistrantEndpoint(api, auth))
 	mount(genhttp.MountGetItxPastMeetingHandler, genhttp.NewGetItxPastMeetingHandler, meetingsvc.NewGetItxPastMeetingEndpoint(api, auth))
@@ -338,6 +339,27 @@ func TestItxMeetingETagWireBehavior(t *testing.T) {
 			rec := wireRequest(h, http.MethodPut, c.path, c.body, "*")
 
 			assert.Equal(t, http.StatusBadRequest, rec.Code, "response body: %s", rec.Body.String())
+		})
+	}
+}
+
+// PCC-1707: an ITX 409 on an occurrence write reaches the client as 409, not 500.
+func TestItxOccurrenceConflictWireBehavior(t *testing.T) {
+	const conflictBody = `{"code":"409","message":"this meeting was changed by someone else while you were editing it. Please reload and try again."}`
+
+	for method, body := range map[string]string{
+		http.MethodPut:    wireOccurrenceBody,
+		http.MethodDelete: "",
+	} {
+		t.Run(method+" occurrence answers 409 when ITX does", func(t *testing.T) {
+			h := newWireTestHandler(newITXTestAPI(t, &fakeITX{writeStatus: http.StatusConflict, writeBody: conflictBody}))
+
+			rec := wireRequest(h, method, wireOccurrencePath, body, "")
+
+			require.Equal(t, http.StatusConflict, rec.Code, "response body: %s", rec.Body.String())
+			var resp map[string]any
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &resp))
+			assert.Equal(t, "409", resp["code"])
 		})
 	}
 }
