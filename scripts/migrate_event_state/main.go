@@ -20,6 +20,13 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 )
 
+// runTimeout bounds the whole run. The apply imports every entry one at a time
+// (about 1 ms each on the shared RDS), so a large bucket needs far more than the
+// scan alone. A run that hits this limit before the commit starts rolls back and
+// must start over. If it hits the limit during the commit, the outcome is
+// unknown: check whether the cutover checkpoint exists before rerunning.
+const runTimeout = 8 * time.Hour
+
 func run() error {
 	apply := flag.Bool("apply", false, "apply schema, import and verify state; all legacy mappings writers must already be stopped")
 	flag.Parse()
@@ -27,7 +34,7 @@ func run() error {
 	if natsURL == "" {
 		return errors.New("NATS_URL is required")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
+	ctx, cancel := context.WithTimeout(context.Background(), runTimeout)
 	defer cancel()
 	store, err := eventstate.Open(ctx, os.Getenv("MEETING_STATE_DATABASE_URL"))
 	if err != nil {
