@@ -1,4 +1,4 @@
-# ITX Past Meeting Recording and Transcript Deletion API Contracts
+# ITX Past Meeting Recording and Transcript Deletion and Restoration API Contracts
 
 This document details the endpoints that delete or restore a past meeting's recording or transcript between the LFX v2 Meeting Service proxy API and the underlying ITX Zoom API. Recordings and transcripts are otherwise created only by Zoom events; there is no proxy endpoint to create or read them (they are read through the query service, and the saved chat through the [chat endpoint](itx-past-meeting-chat-api.md)).
 
