@@ -75,6 +75,42 @@ func TestOccurrenceCalculator_DailyRecurrence(t *testing.T) {
 	}
 }
 
+// TestOccurrenceCalculator_IANATimezones guards against lfx-self-serve-ops#2386: meetings whose
+// RRULE segment carries an IANA tz database name (as opposed to "UTC" or a fixed offset) must
+// resolve via time.LoadLocation. In the production container this previously failed with
+// "unknown time zone America/Toronto" (and "Europe/Rome") because the runtime image ships no
+// /usr/share/zoneinfo and the binary did not embed time/tzdata; the resulting error caused
+// CalculateOccurrences to return an empty occurrence list that silently hid the meeting from
+// any downstream "upcoming" view, while still succeeding the overall KV->event sync.
+func TestOccurrenceCalculator_IANATimezones(t *testing.T) {
+	calc := NewOccurrenceCalculator(slog.Default())
+	startTime := time.Date(2024, 1, 15, 10, 0, 0, 0, time.UTC)
+
+	for _, tz := range []string{"America/Toronto", "Europe/Rome", "Asia/Shanghai"} {
+		t.Run(tz, func(t *testing.T) {
+			meeting := models.MeetingEventData{
+				ID:          "test-meeting-tz",
+				Title:       "Test Meeting",
+				Description: "Test Description",
+				StartTime:   startTime.Format(time.RFC3339),
+				Timezone:    tz,
+				Duration:    60,
+				Recurrence: &models.ZoomMeetingRecurrence{
+					Type:           1, // Daily
+					RepeatInterval: 1,
+					EndTimes:       3,
+				},
+				CancelledOccurrences: []string{},
+				UpdatedOccurrences:   []models.UpdatedOccurrence{},
+			}
+
+			occurrences, err := calc.CalculateOccurrences(context.Background(), meeting, true, false, 100)
+			require.NoError(t, err, "a valid IANA timezone name must resolve via time.LoadLocation")
+			require.Len(t, occurrences, 3)
+		})
+	}
+}
+
 func TestOccurrenceCalculator_WeeklyRecurrence(t *testing.T) {
 	calc := NewOccurrenceCalculator(slog.Default())
 	// Start on Monday, Jan 15, 2024

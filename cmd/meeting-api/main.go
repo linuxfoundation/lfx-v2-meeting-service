@@ -13,6 +13,10 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	_ "time/tzdata" // embed the IANA tzdata set: our runtime image (chainguard/static) ships no
+	// /usr/share/zoneinfo, so time.LoadLocation would otherwise fail for every IANA zone name
+	// (e.g. "unknown time zone America/Toronto") and silently empty out recurring meetings'
+	// calculated occurrences (see lfx-self-serve-ops#2386).
 
 	natsgo "github.com/nats-io/nats.go"
 	"github.com/nats-io/nats.go/jetstream"
