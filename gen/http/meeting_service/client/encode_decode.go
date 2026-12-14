@@ -3530,6 +3530,7 @@ func EncodeUpdateItxOccurrenceRequest(encoder func(*http.Request) goahttp.Encode
 // whether the response body should be restored after having been read.
 // DecodeUpdateItxOccurrenceResponse may return the following errors:
 //   - "BadRequest" (type *meetingservice.BadRequestError): http.StatusBadRequest
+//   - "Conflict" (type *meetingservice.ConflictError): http.StatusConflict
 //   - "Forbidden" (type *meetingservice.ForbiddenError): http.StatusForbidden
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
@@ -3574,6 +3575,20 @@ func DecodeUpdateItxOccurrenceResponse(decoder func(*http.Response) goahttp.Deco
 				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-occurrence", err)
 			}
 			return nil, NewUpdateItxOccurrenceBadRequest(&body)
+		case http.StatusConflict:
+			var (
+				body UpdateItxOccurrenceConflictResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "update-itx-occurrence", err)
+			}
+			err = ValidateUpdateItxOccurrenceConflictResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "update-itx-occurrence", err)
+			}
+			return nil, NewUpdateItxOccurrenceConflict(&body)
 		case http.StatusForbidden:
 			var (
 				body UpdateItxOccurrenceForbiddenResponseBody
@@ -3730,6 +3745,7 @@ func EncodeDeleteItxOccurrenceRequest(encoder func(*http.Request) goahttp.Encode
 // whether the response body should be restored after having been read.
 // DecodeDeleteItxOccurrenceResponse may return the following errors:
 //   - "BadRequest" (type *meetingservice.BadRequestError): http.StatusBadRequest
+//   - "Conflict" (type *meetingservice.ConflictError): http.StatusConflict
 //   - "Forbidden" (type *meetingservice.ForbiddenError): http.StatusForbidden
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
@@ -3773,6 +3789,20 @@ func DecodeDeleteItxOccurrenceResponse(decoder func(*http.Response) goahttp.Deco
 				return nil, goahttp.ErrValidationError("Meeting Service", "delete-itx-occurrence", err)
 			}
 			return nil, NewDeleteItxOccurrenceBadRequest(&body)
+		case http.StatusConflict:
+			var (
+				body DeleteItxOccurrenceConflictResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "delete-itx-occurrence", err)
+			}
+			err = ValidateDeleteItxOccurrenceConflictResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "delete-itx-occurrence", err)
+			}
+			return nil, NewDeleteItxOccurrenceConflict(&body)
 		case http.StatusForbidden:
 			var (
 				body DeleteItxOccurrenceForbiddenResponseBody

@@ -1976,6 +1976,15 @@ paths:
                             example:
                                 code: "404"
                                 message: The resource was not found.
+                "409":
+                    description: 'Conflict: Conflict reported by ITX, such as a concurrent change to the meeting'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ConflictError'
+                            example:
+                                code: "409"
+                                message: The resource already exists.
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -2100,6 +2109,15 @@ paths:
                             example:
                                 code: "404"
                                 message: The resource was not found.
+                "409":
+                    description: 'Conflict: Conflict reported by ITX, such as a concurrent change to the meeting'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ConflictError'
+                            example:
+                                code: "409"
+                                message: The resource already exists.
                 "412":
                     description: 'PreconditionFailed: If-Match is stale: the resource changed since it was read'
                     content:
