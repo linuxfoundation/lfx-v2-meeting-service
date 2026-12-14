@@ -5,6 +5,7 @@ package itx
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
@@ -80,14 +81,34 @@ func (a auditStamper) buildRequestingUser(ctx context.Context) *itx.User {
 // unlike the audit stamps of other writes this one is required: without a principal on ctx the deletion is refused
 // (403) before ITX is called, instead of leaving a tombstone that names nobody.
 func (a auditStamper) buildDeletedBy(ctx context.Context) (*itx.DeletePastMeetingArtifactRequest, error) {
+	user, err := a.buildArtifactActor(ctx, "deleted_by", "deleting")
+	if err != nil {
+		return nil, err
+	}
+	return &itx.DeletePastMeetingArtifactRequest{DeletedBy: user}, nil
+}
+
+// buildRestoredBy returns the body of an ITX request that restores a deleted past meeting recording or transcript,
+// with the requesting user as restored_by. Like a delete it is refused (403) before ITX is called when there is no
+// principal on ctx, so the record never says a restore was done by nobody.
+func (a auditStamper) buildRestoredBy(ctx context.Context) (*itx.RestorePastMeetingArtifactRequest, error) {
+	user, err := a.buildArtifactActor(ctx, "restored_by", "restoring")
+	if err != nil {
+		return nil, err
+	}
+	return &itx.RestorePastMeetingArtifactRequest{RestoredBy: user}, nil
+}
+
+// buildArtifactActor returns the requesting user as the actor of a past meeting artifact delete or restore (field is
+// the ITX body field, action the verb for the error). ITX copies this user into updated_by / modified_by, which are
+// indexed as-is, so the email and profile picture are left out: only the username and name may reach the index.
+func (a auditStamper) buildArtifactActor(ctx context.Context, field, action string) (*itx.User, error) {
 	user := a.buildRequestingUser(ctx)
 	if user == nil || user.Username == "" {
-		slog.WarnContext(ctx, "no authenticated user to record as deleted_by; rejecting the deletion")
-		return nil, domain.NewForbiddenError("the user deleting this cannot be identified")
+		slog.WarnContext(ctx, "no authenticated user to record; rejecting the request", "field", field)
+		return nil, domain.NewForbiddenError(fmt.Sprintf("the user %s this cannot be identified", action))
 	}
-	// ITX copies this user into updated_by / modified_by, which are indexed as-is, so the email and profile picture
-	// are left out: only the username and name may reach the index.
-	return &itx.DeletePastMeetingArtifactRequest{DeletedBy: &itx.User{Username: user.Username, Name: user.Name}}, nil
+	return &itx.User{Username: user.Username, Name: user.Name}, nil
 }
 
 // buildRequestingUserFromProfile constructs an *itx.User from an already-resolved

@@ -2861,6 +2861,146 @@ type DeleteItxPastMeetingTranscriptUnauthorizedResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 }
 
+// RestoreItxPastMeetingRecordingBadRequestResponseBody is the type of the
+// "Meeting Service" service "restore-itx-past-meeting-recording" endpoint HTTP
+// response body for the "BadRequest" error.
+type RestoreItxPastMeetingRecordingBadRequestResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingRecordingConflictResponseBody is the type of the
+// "Meeting Service" service "restore-itx-past-meeting-recording" endpoint HTTP
+// response body for the "Conflict" error.
+type RestoreItxPastMeetingRecordingConflictResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingRecordingForbiddenResponseBody is the type of the
+// "Meeting Service" service "restore-itx-past-meeting-recording" endpoint HTTP
+// response body for the "Forbidden" error.
+type RestoreItxPastMeetingRecordingForbiddenResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingRecordingInternalServerErrorResponseBody is the type of
+// the "Meeting Service" service "restore-itx-past-meeting-recording" endpoint
+// HTTP response body for the "InternalServerError" error.
+type RestoreItxPastMeetingRecordingInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingRecordingNotFoundResponseBody is the type of the
+// "Meeting Service" service "restore-itx-past-meeting-recording" endpoint HTTP
+// response body for the "NotFound" error.
+type RestoreItxPastMeetingRecordingNotFoundResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingRecordingServiceUnavailableResponseBody is the type of
+// the "Meeting Service" service "restore-itx-past-meeting-recording" endpoint
+// HTTP response body for the "ServiceUnavailable" error.
+type RestoreItxPastMeetingRecordingServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingRecordingUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "restore-itx-past-meeting-recording" endpoint HTTP
+// response body for the "Unauthorized" error.
+type RestoreItxPastMeetingRecordingUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingTranscriptBadRequestResponseBody is the type of the
+// "Meeting Service" service "restore-itx-past-meeting-transcript" endpoint
+// HTTP response body for the "BadRequest" error.
+type RestoreItxPastMeetingTranscriptBadRequestResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingTranscriptConflictResponseBody is the type of the
+// "Meeting Service" service "restore-itx-past-meeting-transcript" endpoint
+// HTTP response body for the "Conflict" error.
+type RestoreItxPastMeetingTranscriptConflictResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingTranscriptForbiddenResponseBody is the type of the
+// "Meeting Service" service "restore-itx-past-meeting-transcript" endpoint
+// HTTP response body for the "Forbidden" error.
+type RestoreItxPastMeetingTranscriptForbiddenResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingTranscriptInternalServerErrorResponseBody is the type
+// of the "Meeting Service" service "restore-itx-past-meeting-transcript"
+// endpoint HTTP response body for the "InternalServerError" error.
+type RestoreItxPastMeetingTranscriptInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingTranscriptNotFoundResponseBody is the type of the
+// "Meeting Service" service "restore-itx-past-meeting-transcript" endpoint
+// HTTP response body for the "NotFound" error.
+type RestoreItxPastMeetingTranscriptNotFoundResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingTranscriptServiceUnavailableResponseBody is the type of
+// the "Meeting Service" service "restore-itx-past-meeting-transcript" endpoint
+// HTTP response body for the "ServiceUnavailable" error.
+type RestoreItxPastMeetingTranscriptServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// RestoreItxPastMeetingTranscriptUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "restore-itx-past-meeting-transcript" endpoint
+// HTTP response body for the "Unauthorized" error.
+type RestoreItxPastMeetingTranscriptUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
 // DeleteItxPastMeetingSummaryBadRequestResponseBody is the type of the
 // "Meeting Service" service "delete-itx-past-meeting-summary" endpoint HTTP
 // response body for the "BadRequest" error.
@@ -7444,6 +7584,163 @@ func NewDeleteItxPastMeetingTranscriptServiceUnavailable(body *DeleteItxPastMeet
 // NewDeleteItxPastMeetingTranscriptUnauthorized builds a Meeting Service
 // service delete-itx-past-meeting-transcript endpoint Unauthorized error.
 func NewDeleteItxPastMeetingTranscriptUnauthorized(body *DeleteItxPastMeetingTranscriptUnauthorizedResponseBody) *meetingservice.UnauthorizedError {
+	v := &meetingservice.UnauthorizedError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingRecordingBadRequest builds a Meeting Service service
+// restore-itx-past-meeting-recording endpoint BadRequest error.
+func NewRestoreItxPastMeetingRecordingBadRequest(body *RestoreItxPastMeetingRecordingBadRequestResponseBody) *meetingservice.BadRequestError {
+	v := &meetingservice.BadRequestError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingRecordingConflict builds a Meeting Service service
+// restore-itx-past-meeting-recording endpoint Conflict error.
+func NewRestoreItxPastMeetingRecordingConflict(body *RestoreItxPastMeetingRecordingConflictResponseBody) *meetingservice.ConflictError {
+	v := &meetingservice.ConflictError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingRecordingForbidden builds a Meeting Service service
+// restore-itx-past-meeting-recording endpoint Forbidden error.
+func NewRestoreItxPastMeetingRecordingForbidden(body *RestoreItxPastMeetingRecordingForbiddenResponseBody) *meetingservice.ForbiddenError {
+	v := &meetingservice.ForbiddenError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingRecordingInternalServerError builds a Meeting
+// Service service restore-itx-past-meeting-recording endpoint
+// InternalServerError error.
+func NewRestoreItxPastMeetingRecordingInternalServerError(body *RestoreItxPastMeetingRecordingInternalServerErrorResponseBody) *meetingservice.InternalServerError {
+	v := &meetingservice.InternalServerError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingRecordingNotFound builds a Meeting Service service
+// restore-itx-past-meeting-recording endpoint NotFound error.
+func NewRestoreItxPastMeetingRecordingNotFound(body *RestoreItxPastMeetingRecordingNotFoundResponseBody) *meetingservice.NotFoundError {
+	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingRecordingServiceUnavailable builds a Meeting Service
+// service restore-itx-past-meeting-recording endpoint ServiceUnavailable error.
+func NewRestoreItxPastMeetingRecordingServiceUnavailable(body *RestoreItxPastMeetingRecordingServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
+	v := &meetingservice.ServiceUnavailableError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingRecordingUnauthorized builds a Meeting Service
+// service restore-itx-past-meeting-recording endpoint Unauthorized error.
+func NewRestoreItxPastMeetingRecordingUnauthorized(body *RestoreItxPastMeetingRecordingUnauthorizedResponseBody) *meetingservice.UnauthorizedError {
+	v := &meetingservice.UnauthorizedError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingTranscriptBadRequest builds a Meeting Service
+// service restore-itx-past-meeting-transcript endpoint BadRequest error.
+func NewRestoreItxPastMeetingTranscriptBadRequest(body *RestoreItxPastMeetingTranscriptBadRequestResponseBody) *meetingservice.BadRequestError {
+	v := &meetingservice.BadRequestError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingTranscriptConflict builds a Meeting Service service
+// restore-itx-past-meeting-transcript endpoint Conflict error.
+func NewRestoreItxPastMeetingTranscriptConflict(body *RestoreItxPastMeetingTranscriptConflictResponseBody) *meetingservice.ConflictError {
+	v := &meetingservice.ConflictError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingTranscriptForbidden builds a Meeting Service service
+// restore-itx-past-meeting-transcript endpoint Forbidden error.
+func NewRestoreItxPastMeetingTranscriptForbidden(body *RestoreItxPastMeetingTranscriptForbiddenResponseBody) *meetingservice.ForbiddenError {
+	v := &meetingservice.ForbiddenError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingTranscriptInternalServerError builds a Meeting
+// Service service restore-itx-past-meeting-transcript endpoint
+// InternalServerError error.
+func NewRestoreItxPastMeetingTranscriptInternalServerError(body *RestoreItxPastMeetingTranscriptInternalServerErrorResponseBody) *meetingservice.InternalServerError {
+	v := &meetingservice.InternalServerError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingTranscriptNotFound builds a Meeting Service service
+// restore-itx-past-meeting-transcript endpoint NotFound error.
+func NewRestoreItxPastMeetingTranscriptNotFound(body *RestoreItxPastMeetingTranscriptNotFoundResponseBody) *meetingservice.NotFoundError {
+	v := &meetingservice.NotFoundError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingTranscriptServiceUnavailable builds a Meeting
+// Service service restore-itx-past-meeting-transcript endpoint
+// ServiceUnavailable error.
+func NewRestoreItxPastMeetingTranscriptServiceUnavailable(body *RestoreItxPastMeetingTranscriptServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
+	v := &meetingservice.ServiceUnavailableError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewRestoreItxPastMeetingTranscriptUnauthorized builds a Meeting Service
+// service restore-itx-past-meeting-transcript endpoint Unauthorized error.
+func NewRestoreItxPastMeetingTranscriptUnauthorized(body *RestoreItxPastMeetingTranscriptUnauthorizedResponseBody) *meetingservice.UnauthorizedError {
 	v := &meetingservice.UnauthorizedError{
 		Code:    *body.Code,
 		Message: *body.Message,
@@ -12411,6 +12708,179 @@ func ValidateDeleteItxPastMeetingTranscriptServiceUnavailableResponseBody(body *
 // ValidateDeleteItxPastMeetingTranscriptUnauthorizedResponseBody runs the
 // validations defined on DeleteItxPastMeetingTranscriptUnauthorizedResponseBody
 func ValidateDeleteItxPastMeetingTranscriptUnauthorizedResponseBody(body *DeleteItxPastMeetingTranscriptUnauthorizedResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingRecordingBadRequestResponseBody runs the
+// validations defined on RestoreItxPastMeetingRecordingBadRequestResponseBody
+func ValidateRestoreItxPastMeetingRecordingBadRequestResponseBody(body *RestoreItxPastMeetingRecordingBadRequestResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingRecordingConflictResponseBody runs the
+// validations defined on RestoreItxPastMeetingRecordingConflictResponseBody
+func ValidateRestoreItxPastMeetingRecordingConflictResponseBody(body *RestoreItxPastMeetingRecordingConflictResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingRecordingForbiddenResponseBody runs the
+// validations defined on RestoreItxPastMeetingRecordingForbiddenResponseBody
+func ValidateRestoreItxPastMeetingRecordingForbiddenResponseBody(body *RestoreItxPastMeetingRecordingForbiddenResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingRecordingInternalServerErrorResponseBody runs
+// the validations defined on
+// RestoreItxPastMeetingRecordingInternalServerErrorResponseBody
+func ValidateRestoreItxPastMeetingRecordingInternalServerErrorResponseBody(body *RestoreItxPastMeetingRecordingInternalServerErrorResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingRecordingNotFoundResponseBody runs the
+// validations defined on RestoreItxPastMeetingRecordingNotFoundResponseBody
+func ValidateRestoreItxPastMeetingRecordingNotFoundResponseBody(body *RestoreItxPastMeetingRecordingNotFoundResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingRecordingServiceUnavailableResponseBody runs
+// the validations defined on
+// RestoreItxPastMeetingRecordingServiceUnavailableResponseBody
+func ValidateRestoreItxPastMeetingRecordingServiceUnavailableResponseBody(body *RestoreItxPastMeetingRecordingServiceUnavailableResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingRecordingUnauthorizedResponseBody runs the
+// validations defined on RestoreItxPastMeetingRecordingUnauthorizedResponseBody
+func ValidateRestoreItxPastMeetingRecordingUnauthorizedResponseBody(body *RestoreItxPastMeetingRecordingUnauthorizedResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingTranscriptBadRequestResponseBody runs the
+// validations defined on RestoreItxPastMeetingTranscriptBadRequestResponseBody
+func ValidateRestoreItxPastMeetingTranscriptBadRequestResponseBody(body *RestoreItxPastMeetingTranscriptBadRequestResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingTranscriptConflictResponseBody runs the
+// validations defined on RestoreItxPastMeetingTranscriptConflictResponseBody
+func ValidateRestoreItxPastMeetingTranscriptConflictResponseBody(body *RestoreItxPastMeetingTranscriptConflictResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingTranscriptForbiddenResponseBody runs the
+// validations defined on RestoreItxPastMeetingTranscriptForbiddenResponseBody
+func ValidateRestoreItxPastMeetingTranscriptForbiddenResponseBody(body *RestoreItxPastMeetingTranscriptForbiddenResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingTranscriptInternalServerErrorResponseBody runs
+// the validations defined on
+// RestoreItxPastMeetingTranscriptInternalServerErrorResponseBody
+func ValidateRestoreItxPastMeetingTranscriptInternalServerErrorResponseBody(body *RestoreItxPastMeetingTranscriptInternalServerErrorResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingTranscriptNotFoundResponseBody runs the
+// validations defined on RestoreItxPastMeetingTranscriptNotFoundResponseBody
+func ValidateRestoreItxPastMeetingTranscriptNotFoundResponseBody(body *RestoreItxPastMeetingTranscriptNotFoundResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingTranscriptServiceUnavailableResponseBody runs
+// the validations defined on
+// RestoreItxPastMeetingTranscriptServiceUnavailableResponseBody
+func ValidateRestoreItxPastMeetingTranscriptServiceUnavailableResponseBody(body *RestoreItxPastMeetingTranscriptServiceUnavailableResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateRestoreItxPastMeetingTranscriptUnauthorizedResponseBody runs the
+// validations defined on
+// RestoreItxPastMeetingTranscriptUnauthorizedResponseBody
+func ValidateRestoreItxPastMeetingTranscriptUnauthorizedResponseBody(body *RestoreItxPastMeetingTranscriptUnauthorizedResponseBody) (err error) {
 	if body.Code == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
 	}

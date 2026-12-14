@@ -98,6 +98,34 @@ func (c *Client) DeletePastMeetingTranscript(ctx context.Context, pastMeetingID 
 	})
 }
 
+// RestorePastMeetingRecording restores a deleted past meeting recording through ITX, which recovers the files from
+// Zoom's trash.
+func (c *Client) RestorePastMeetingRecording(ctx context.Context, pastMeetingID string, req *itx.RestorePastMeetingArtifactRequest) error {
+	return c.doNoContent(ctx, apiRequest{
+		method:      http.MethodPost,
+		path:        "/v2/zoom/past_meetings/%s/recording/restore",
+		pathArgs:    []any{pastMeetingID},
+		body:        req,
+		skipBodyLog: true,
+		debugOp:     "RestorePastMeetingRecording",
+		debugFields: []any{"pastMeetingID", pastMeetingID},
+	})
+}
+
+// RestorePastMeetingTranscript restores a deleted past meeting transcript through ITX, which recovers the files from
+// Zoom's trash.
+func (c *Client) RestorePastMeetingTranscript(ctx context.Context, pastMeetingID string, req *itx.RestorePastMeetingArtifactRequest) error {
+	return c.doNoContent(ctx, apiRequest{
+		method:      http.MethodPost,
+		path:        "/v2/zoom/past_meetings/%s/transcript/restore",
+		pathArgs:    []any{pastMeetingID},
+		body:        req,
+		skipBodyLog: true,
+		debugOp:     "RestorePastMeetingTranscript",
+		debugFields: []any{"pastMeetingID", pastMeetingID},
+	})
+}
+
 // DeletePastMeetingSummary deletes a past meeting's AI summary through ITX, which deletes it from Zoom.
 func (c *Client) DeletePastMeetingSummary(ctx context.Context, pastMeetingID, summaryID string, req *itx.DeletePastMeetingArtifactRequest) error {
 	return c.doNoContent(ctx, apiRequest{

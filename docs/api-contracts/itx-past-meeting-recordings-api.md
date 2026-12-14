@@ -1,6 +1,6 @@
 # ITX Past Meeting Recording and Transcript Deletion API Contracts
 
-This document details the endpoints that delete a past meeting's recording or transcript between the LFX v2 Meeting Service proxy API and the underlying ITX Zoom API. Recordings and transcripts are otherwise created only by Zoom events; there is no proxy endpoint to create or read them (they are read through the query service, and the saved chat through the [chat endpoint](itx-past-meeting-chat-api.md)).
+This document details the endpoints that delete or restore a past meeting's recording or transcript between the LFX v2 Meeting Service proxy API and the underlying ITX Zoom API. Recordings and transcripts are otherwise created only by Zoom events; there is no proxy endpoint to create or read them (they are read through the query service, and the saved chat through the [chat endpoint](itx-past-meeting-chat-api.md)).
 
 ## Endpoints
 
@@ -20,14 +20,32 @@ Deletes the transcript of a past meeting. ITX moves the transcript files to Zoom
 
 **ITX Endpoint**: `DELETE /v2/zoom/past_meetings/{past_meeting}/transcript`
 
+### Restore Past Meeting Recording
+
+Undoes the delete of a recording while Zoom still has its files in the trash (30 days). ITX recovers the files in Zoom, lists them in the record again, sets the share URLs again and clears `recording_deleted_at` / `recording_deleted_by`; the record says who restored it and when (`recording_restored_at` / `recording_restored_by`). Zoom recovers every file of a meeting at once, so if the transcript is still deleted ITX moves its files back to the trash: restoring the recording never restores the transcript. Late Zoom events add recording files for the past meeting again. Closed captions come back with the recording.
+
+**Proxy Endpoint**: `POST /itx/past_meetings/{past_meeting_id}/recording/restore`
+
+**ITX Endpoint**: `POST /v2/zoom/past_meetings/{past_meeting}/recording/restore`
+
+### Restore Past Meeting Transcript
+
+Undoes the delete of a transcript the same way: the files are recovered, listed again and `transcript_deleted_at` / `transcript_deleted_by` are cleared, with `transcript_restored_at` / `transcript_restored_by` saying who restored it and when. If the recording is still deleted its files are moved back to the trash. The timeline comes back with the transcript.
+
+**Proxy Endpoint**: `POST /itx/past_meetings/{past_meeting_id}/transcript/restore`
+
+**ITX Endpoint**: `POST /v2/zoom/past_meetings/{past_meeting}/transcript/restore`
+
+**Restore responses**: `204` on success, and also when the artifact is not deleted. `409` when Zoom no longer has the files in its trash (after the 30 days, or if the trash was emptied), so the artifact stays deleted. `404` when the past meeting has no recording. Summaries cannot be restored: Zoom has no API to recover a deleted summary.
+
 ## Shared behavior
 
 **Path Parameters**:
 - `past_meeting_id` (string, required): The hyphenated meeting and occurrence ID
 
-**Authorization**: Requires `organizer` on `v1_past_meeting:{past_meeting_id}` (checked by Heimdall), the same as deleting the past meeting. The past meeting in the path is also the key ITX deletes under, so the service has nothing further to bind.
+**Authorization**: Requires `organizer` on `v1_past_meeting:{past_meeting_id}` (checked by Heimdall), the same as deleting the past meeting. A restore needs the same relation as the delete. The past meeting in the path is also the key ITX deletes under, so the service has nothing further to bind.
 
-**Request Body**: none. The proxy sends ITX `{"deleted_by": {...}}` itself, taken from the authenticated principal (username and name only, because ITX copies it into the indexed `updated_by`; the V2 API has no user ID to send). It is never read from the client. A request without an authenticated user is refused with `403` before ITX is called.
+**Request Body**: none. The proxy sends ITX `{"deleted_by": {...}}` (`{"restored_by": {...}}` for a restore) itself, taken from the authenticated principal (username and name only, because ITX copies it into the indexed `updated_by`; the V2 API has no user ID to send). It is never read from the client. A request without an authenticated user is refused with `403` before ITX is called.
 
 **Response**: `204 No Content`. Deleting an artifact that is already deleted also returns `204`.
 

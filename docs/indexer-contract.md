@@ -606,7 +606,7 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 
 **Indexed on:** every create or update of the recording record. Deleting the record sends a `deleted` message for this document and for the transcript document. The record is skipped (not indexed) when its `proj_id` is empty or has no v2 project mapping.
 
-**Deleted recording:** when a user deletes the recording (`DELETE /itx/past_meetings/{id}/recording`), ITX removes the recording files and clears the share URLs on the record and sets `recording_deleted_at` and `recording_deleted_by`. The record is indexed as usual, so the document stays: `recording_files` is empty, every session's share URL is empty, and `deleted_at` and `deleted_by` carry the deletion. The `public` flag and access relation are unchanged. A `deleted_at` that does not parse falls back to `updated_at`, so a deleted recording is never indexed as live.
+**Deleted recording:** when a user deletes the recording (`DELETE /itx/past_meetings/{id}/recording`), ITX removes the recording files and clears the share URLs on the record and sets `recording_deleted_at` and `recording_deleted_by`. The record is indexed as usual, so the document stays: `recording_files` is empty, every session's share URL is empty, and `deleted_at` and `deleted_by` carry the deletion. The `public` flag and access relation are unchanged. A `deleted_at` that does not parse falls back to `updated_at`, so a deleted recording is never indexed as live. When a user restores the recording (`POST /itx/past_meetings/{id}/recording/restore`) ITX lists the files again and clears `recording_deleted_at` and `recording_deleted_by`, so the next index of the record has its files and share URLs and no `deleted_at` or `deleted_by`.
 
 **File split:** each entry in the record's `recording_files` goes to exactly one document, by its Zoom `file_type`:
 
@@ -732,7 +732,7 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 
 **Indexed on:** every create or update of the recording record that has at least one `TRANSCRIPT` or `TIMELINE` file, or whose transcript was deleted by a user (see **Deleted transcript**). A create or update of a record with neither sends a `deleted` message for this document instead, as does deleting the recording record.
 
-**Deleted transcript:** when a user deletes the transcript (`DELETE /itx/past_meetings/{id}/transcript`), ITX removes the transcript files and sets `transcript_deleted_at` and `transcript_deleted_by` on the record. The transcript document is then kept as a tombstone instead of being deleted: `recording_files` is empty and `deleted_at` and `deleted_by` carry the deletion. It keeps the parent's `transcript_access`, so the same people see the tombstone as saw the transcript.
+**Deleted transcript:** when a user deletes the transcript (`DELETE /itx/past_meetings/{id}/transcript`), ITX removes the transcript files and sets `transcript_deleted_at` and `transcript_deleted_by` on the record. The transcript document is then kept as a tombstone instead of being deleted: `recording_files` is empty and `deleted_at` and `deleted_by` carry the deletion. It keeps the parent's `transcript_access`, so the same people see the tombstone as saw the transcript. Restoring the transcript (`POST /itx/past_meetings/{id}/transcript/restore`) clears `transcript_deleted_at` and `transcript_deleted_by` and lists the files again, so the document is indexed with its files and without the deletion.
 
 ### Data Schema
 

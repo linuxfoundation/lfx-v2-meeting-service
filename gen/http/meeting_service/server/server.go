@@ -47,6 +47,8 @@ type Server struct {
 	DeleteItxPastMeeting                  http.Handler
 	DeleteItxPastMeetingRecording         http.Handler
 	DeleteItxPastMeetingTranscript        http.Handler
+	RestoreItxPastMeetingRecording        http.Handler
+	RestoreItxPastMeetingTranscript       http.Handler
 	DeleteItxPastMeetingSummary           http.Handler
 	UpdateItxPastMeeting                  http.Handler
 	GetItxPastMeetingSummary              http.Handler
@@ -149,6 +151,8 @@ func New(
 			{"DeleteItxPastMeeting", "DELETE", "/itx/past_meetings/{past_meeting_id}"},
 			{"DeleteItxPastMeetingRecording", "DELETE", "/itx/past_meetings/{past_meeting_id}/recording"},
 			{"DeleteItxPastMeetingTranscript", "DELETE", "/itx/past_meetings/{past_meeting_id}/transcript"},
+			{"RestoreItxPastMeetingRecording", "POST", "/itx/past_meetings/{past_meeting_id}/recording/restore"},
+			{"RestoreItxPastMeetingTranscript", "POST", "/itx/past_meetings/{past_meeting_id}/transcript/restore"},
 			{"DeleteItxPastMeetingSummary", "DELETE", "/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}"},
 			{"UpdateItxPastMeeting", "PUT", "/itx/past_meetings/{past_meeting_id}"},
 			{"GetItxPastMeetingSummary", "GET", "/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}"},
@@ -203,6 +207,8 @@ func New(
 		DeleteItxPastMeeting:                  NewDeleteItxPastMeetingHandler(e.DeleteItxPastMeeting, mux, decoder, encoder, errhandler, formatter),
 		DeleteItxPastMeetingRecording:         NewDeleteItxPastMeetingRecordingHandler(e.DeleteItxPastMeetingRecording, mux, decoder, encoder, errhandler, formatter),
 		DeleteItxPastMeetingTranscript:        NewDeleteItxPastMeetingTranscriptHandler(e.DeleteItxPastMeetingTranscript, mux, decoder, encoder, errhandler, formatter),
+		RestoreItxPastMeetingRecording:        NewRestoreItxPastMeetingRecordingHandler(e.RestoreItxPastMeetingRecording, mux, decoder, encoder, errhandler, formatter),
+		RestoreItxPastMeetingTranscript:       NewRestoreItxPastMeetingTranscriptHandler(e.RestoreItxPastMeetingTranscript, mux, decoder, encoder, errhandler, formatter),
 		DeleteItxPastMeetingSummary:           NewDeleteItxPastMeetingSummaryHandler(e.DeleteItxPastMeetingSummary, mux, decoder, encoder, errhandler, formatter),
 		UpdateItxPastMeeting:                  NewUpdateItxPastMeetingHandler(e.UpdateItxPastMeeting, mux, decoder, encoder, errhandler, formatter),
 		GetItxPastMeetingSummary:              NewGetItxPastMeetingSummaryHandler(e.GetItxPastMeetingSummary, mux, decoder, encoder, errhandler, formatter),
@@ -264,6 +270,8 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.DeleteItxPastMeeting = m(s.DeleteItxPastMeeting)
 	s.DeleteItxPastMeetingRecording = m(s.DeleteItxPastMeetingRecording)
 	s.DeleteItxPastMeetingTranscript = m(s.DeleteItxPastMeetingTranscript)
+	s.RestoreItxPastMeetingRecording = m(s.RestoreItxPastMeetingRecording)
+	s.RestoreItxPastMeetingTranscript = m(s.RestoreItxPastMeetingTranscript)
 	s.DeleteItxPastMeetingSummary = m(s.DeleteItxPastMeetingSummary)
 	s.UpdateItxPastMeeting = m(s.UpdateItxPastMeeting)
 	s.GetItxPastMeetingSummary = m(s.GetItxPastMeetingSummary)
@@ -320,6 +328,8 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountDeleteItxPastMeetingHandler(mux, h.DeleteItxPastMeeting)
 	MountDeleteItxPastMeetingRecordingHandler(mux, h.DeleteItxPastMeetingRecording)
 	MountDeleteItxPastMeetingTranscriptHandler(mux, h.DeleteItxPastMeetingTranscript)
+	MountRestoreItxPastMeetingRecordingHandler(mux, h.RestoreItxPastMeetingRecording)
+	MountRestoreItxPastMeetingTranscriptHandler(mux, h.RestoreItxPastMeetingTranscript)
 	MountDeleteItxPastMeetingSummaryHandler(mux, h.DeleteItxPastMeetingSummary)
 	MountUpdateItxPastMeetingHandler(mux, h.UpdateItxPastMeeting)
 	MountGetItxPastMeetingSummaryHandler(mux, h.GetItxPastMeetingSummary)
@@ -1773,6 +1783,114 @@ func NewDeleteItxPastMeetingTranscriptHandler(
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
 		ctx = context.WithValue(ctx, goa.MethodKey, "delete-itx-past-meeting-transcript")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "Meeting Service")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountRestoreItxPastMeetingRecordingHandler configures the mux to serve the
+// "Meeting Service" service "restore-itx-past-meeting-recording" endpoint.
+func MountRestoreItxPastMeetingRecordingHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("POST", "/itx/past_meetings/{past_meeting_id}/recording/restore", f)
+}
+
+// NewRestoreItxPastMeetingRecordingHandler creates a HTTP handler which loads
+// the HTTP request and calls the "Meeting Service" service
+// "restore-itx-past-meeting-recording" endpoint.
+func NewRestoreItxPastMeetingRecordingHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeRestoreItxPastMeetingRecordingRequest(mux, decoder)
+		encodeResponse = EncodeRestoreItxPastMeetingRecordingResponse(encoder)
+		encodeError    = EncodeRestoreItxPastMeetingRecordingError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "restore-itx-past-meeting-recording")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "Meeting Service")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountRestoreItxPastMeetingTranscriptHandler configures the mux to serve the
+// "Meeting Service" service "restore-itx-past-meeting-transcript" endpoint.
+func MountRestoreItxPastMeetingTranscriptHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("POST", "/itx/past_meetings/{past_meeting_id}/transcript/restore", f)
+}
+
+// NewRestoreItxPastMeetingTranscriptHandler creates a HTTP handler which loads
+// the HTTP request and calls the "Meeting Service" service
+// "restore-itx-past-meeting-transcript" endpoint.
+func NewRestoreItxPastMeetingTranscriptHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeRestoreItxPastMeetingTranscriptRequest(mux, decoder)
+		encodeResponse = EncodeRestoreItxPastMeetingTranscriptResponse(encoder)
+		encodeError    = EncodeRestoreItxPastMeetingTranscriptError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "restore-itx-past-meeting-transcript")
 		ctx = context.WithValue(ctx, goa.ServiceKey, "Meeting Service")
 		payload, err := decodeRequest(r)
 		if err != nil {

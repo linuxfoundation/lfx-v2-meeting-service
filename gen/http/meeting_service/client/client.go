@@ -123,6 +123,14 @@ type Client struct {
 	// to the delete-itx-past-meeting-transcript endpoint.
 	DeleteItxPastMeetingTranscriptDoer goahttp.Doer
 
+	// RestoreItxPastMeetingRecording Doer is the HTTP client used to make requests
+	// to the restore-itx-past-meeting-recording endpoint.
+	RestoreItxPastMeetingRecordingDoer goahttp.Doer
+
+	// RestoreItxPastMeetingTranscript Doer is the HTTP client used to make
+	// requests to the restore-itx-past-meeting-transcript endpoint.
+	RestoreItxPastMeetingTranscriptDoer goahttp.Doer
+
 	// DeleteItxPastMeetingSummary Doer is the HTTP client used to make requests to
 	// the delete-itx-past-meeting-summary endpoint.
 	DeleteItxPastMeetingSummaryDoer goahttp.Doer
@@ -259,6 +267,8 @@ func NewClient(
 		DeleteItxPastMeetingDoer:                  doer,
 		DeleteItxPastMeetingRecordingDoer:         doer,
 		DeleteItxPastMeetingTranscriptDoer:        doer,
+		RestoreItxPastMeetingRecordingDoer:        doer,
+		RestoreItxPastMeetingTranscriptDoer:       doer,
 		DeleteItxPastMeetingSummaryDoer:           doer,
 		UpdateItxPastMeetingDoer:                  doer,
 		GetItxPastMeetingSummaryDoer:              doer,
@@ -923,6 +933,54 @@ func (c *Client) DeleteItxPastMeetingTranscript() goa.Endpoint {
 		resp, err := c.DeleteItxPastMeetingTranscriptDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("Meeting Service", "delete-itx-past-meeting-transcript", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// RestoreItxPastMeetingRecording returns an endpoint that makes HTTP requests
+// to the Meeting Service service restore-itx-past-meeting-recording server.
+func (c *Client) RestoreItxPastMeetingRecording() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeRestoreItxPastMeetingRecordingRequest(c.encoder)
+		decodeResponse = DecodeRestoreItxPastMeetingRecordingResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildRestoreItxPastMeetingRecordingRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.RestoreItxPastMeetingRecordingDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("Meeting Service", "restore-itx-past-meeting-recording", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// RestoreItxPastMeetingTranscript returns an endpoint that makes HTTP requests
+// to the Meeting Service service restore-itx-past-meeting-transcript server.
+func (c *Client) RestoreItxPastMeetingTranscript() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeRestoreItxPastMeetingTranscriptRequest(c.encoder)
+		decodeResponse = DecodeRestoreItxPastMeetingTranscriptResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildRestoreItxPastMeetingTranscriptRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.RestoreItxPastMeetingTranscriptDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("Meeting Service", "restore-itx-past-meeting-transcript", err)
 		}
 		return decodeResponse(resp)
 	}

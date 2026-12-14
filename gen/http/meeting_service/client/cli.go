@@ -1609,6 +1609,80 @@ func BuildDeleteItxPastMeetingTranscriptPayload(meetingServiceDeleteItxPastMeeti
 	return v, nil
 }
 
+// BuildRestoreItxPastMeetingRecordingPayload builds the payload for the
+// Meeting Service restore-itx-past-meeting-recording endpoint from CLI flags.
+func BuildRestoreItxPastMeetingRecordingPayload(meetingServiceRestoreItxPastMeetingRecordingPastMeetingID *string, meetingServiceRestoreItxPastMeetingRecordingVersion *string, meetingServiceRestoreItxPastMeetingRecordingBearerToken *string) (*meetingservice.RestoreItxPastMeetingRecordingPayload, error) {
+	var err error
+	var pastMeetingID string
+	{
+		if meetingServiceRestoreItxPastMeetingRecordingPastMeetingID == nil {
+			return nil, fmt.Errorf("missing required flag --past-meeting-id")
+		}
+		pastMeetingID = *meetingServiceRestoreItxPastMeetingRecordingPastMeetingID
+	}
+	var version *string
+	{
+		if meetingServiceRestoreItxPastMeetingRecordingVersion != nil {
+			version = meetingServiceRestoreItxPastMeetingRecordingVersion
+			if !(*meetingServiceRestoreItxPastMeetingRecordingVersion == "1") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("version", *meetingServiceRestoreItxPastMeetingRecordingVersion, []any{"1"}))
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	var bearerToken *string
+	{
+		if meetingServiceRestoreItxPastMeetingRecordingBearerToken != nil {
+			bearerToken = meetingServiceRestoreItxPastMeetingRecordingBearerToken
+		}
+	}
+	v := &meetingservice.RestoreItxPastMeetingRecordingPayload{}
+	v.PastMeetingID = pastMeetingID
+	v.Version = version
+	v.BearerToken = bearerToken
+
+	return v, nil
+}
+
+// BuildRestoreItxPastMeetingTranscriptPayload builds the payload for the
+// Meeting Service restore-itx-past-meeting-transcript endpoint from CLI flags.
+func BuildRestoreItxPastMeetingTranscriptPayload(meetingServiceRestoreItxPastMeetingTranscriptPastMeetingID *string, meetingServiceRestoreItxPastMeetingTranscriptVersion *string, meetingServiceRestoreItxPastMeetingTranscriptBearerToken *string) (*meetingservice.RestoreItxPastMeetingTranscriptPayload, error) {
+	var err error
+	var pastMeetingID string
+	{
+		if meetingServiceRestoreItxPastMeetingTranscriptPastMeetingID == nil {
+			return nil, fmt.Errorf("missing required flag --past-meeting-id")
+		}
+		pastMeetingID = *meetingServiceRestoreItxPastMeetingTranscriptPastMeetingID
+	}
+	var version *string
+	{
+		if meetingServiceRestoreItxPastMeetingTranscriptVersion != nil {
+			version = meetingServiceRestoreItxPastMeetingTranscriptVersion
+			if !(*meetingServiceRestoreItxPastMeetingTranscriptVersion == "1") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("version", *meetingServiceRestoreItxPastMeetingTranscriptVersion, []any{"1"}))
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	var bearerToken *string
+	{
+		if meetingServiceRestoreItxPastMeetingTranscriptBearerToken != nil {
+			bearerToken = meetingServiceRestoreItxPastMeetingTranscriptBearerToken
+		}
+	}
+	v := &meetingservice.RestoreItxPastMeetingTranscriptPayload{}
+	v.PastMeetingID = pastMeetingID
+	v.Version = version
+	v.BearerToken = bearerToken
+
+	return v, nil
+}
+
 // BuildDeleteItxPastMeetingSummaryPayload builds the payload for the Meeting
 // Service delete-itx-past-meeting-summary endpoint from CLI flags.
 func BuildDeleteItxPastMeetingSummaryPayload(meetingServiceDeleteItxPastMeetingSummaryPastMeetingID *string, meetingServiceDeleteItxPastMeetingSummarySummaryUID *string, meetingServiceDeleteItxPastMeetingSummaryVersion *string, meetingServiceDeleteItxPastMeetingSummaryBearerToken *string) (*meetingservice.DeleteItxPastMeetingSummaryPayload, error) {

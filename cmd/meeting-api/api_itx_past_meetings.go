@@ -63,6 +63,24 @@ func (s *MeetingsAPI) DeleteItxPastMeetingRecording(ctx context.Context, p *meet
 	return nil
 }
 
+// RestoreItxPastMeetingRecording restores a deleted past meeting recording via ITX proxy
+func (s *MeetingsAPI) RestoreItxPastMeetingRecording(ctx context.Context, p *meetingsvc.RestoreItxPastMeetingRecordingPayload) error {
+	if err := s.itxPastMeetingService.RestorePastMeetingRecording(ctx, p.PastMeetingID); err != nil {
+		return handleError(ctx, err)
+	}
+	slog.InfoContext(ctx, "past meeting recording restored", "past_meeting_id", p.PastMeetingID)
+	return nil
+}
+
+// RestoreItxPastMeetingTranscript restores a deleted past meeting transcript via ITX proxy
+func (s *MeetingsAPI) RestoreItxPastMeetingTranscript(ctx context.Context, p *meetingsvc.RestoreItxPastMeetingTranscriptPayload) error {
+	if err := s.itxPastMeetingService.RestorePastMeetingTranscript(ctx, p.PastMeetingID); err != nil {
+		return handleError(ctx, err)
+	}
+	slog.InfoContext(ctx, "past meeting transcript restored", "past_meeting_id", p.PastMeetingID)
+	return nil
+}
+
 // DeleteItxPastMeetingTranscript deletes a past meeting's transcript via ITX proxy
 func (s *MeetingsAPI) DeleteItxPastMeetingTranscript(ctx context.Context, p *meetingsvc.DeleteItxPastMeetingTranscriptPayload) error {
 	if err := s.itxPastMeetingService.DeletePastMeetingTranscript(ctx, p.PastMeetingID); err != nil {

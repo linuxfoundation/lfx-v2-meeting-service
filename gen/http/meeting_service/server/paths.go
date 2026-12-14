@@ -144,6 +144,16 @@ func DeleteItxPastMeetingTranscriptMeetingServicePath(pastMeetingID string) stri
 	return fmt.Sprintf("/itx/past_meetings/%v/transcript", pastMeetingID)
 }
 
+// RestoreItxPastMeetingRecordingMeetingServicePath returns the URL path to the Meeting Service service restore-itx-past-meeting-recording HTTP endpoint.
+func RestoreItxPastMeetingRecordingMeetingServicePath(pastMeetingID string) string {
+	return fmt.Sprintf("/itx/past_meetings/%v/recording/restore", pastMeetingID)
+}
+
+// RestoreItxPastMeetingTranscriptMeetingServicePath returns the URL path to the Meeting Service service restore-itx-past-meeting-transcript HTTP endpoint.
+func RestoreItxPastMeetingTranscriptMeetingServicePath(pastMeetingID string) string {
+	return fmt.Sprintf("/itx/past_meetings/%v/transcript/restore", pastMeetingID)
+}
+
 // DeleteItxPastMeetingSummaryMeetingServicePath returns the URL path to the Meeting Service service delete-itx-past-meeting-summary HTTP endpoint.
 func DeleteItxPastMeetingSummaryMeetingServicePath(pastMeetingID string, summaryUID string) string {
 	return fmt.Sprintf("/itx/past_meetings/%v/summaries/%v", pastMeetingID, summaryUID)
