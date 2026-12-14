@@ -21,6 +21,8 @@ func MigrationFailureCategory(err error) string {
 		return "ambiguous_source_state"
 	case errors.Is(err, ErrTargetConflict):
 		return "target_conflict"
+	case errors.Is(err, ErrScanIncomplete), errors.Is(err, ErrScanStalled):
+		return "scan_incomplete"
 	case errors.Is(err, ErrSourceChanged):
 		return "source_changed"
 	case errors.Is(err, ErrTargetExtraRows):

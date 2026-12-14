@@ -70,6 +70,20 @@ jobs:
       - name: Build
         run: make build
 
+      - name: Start JetStream server for tests
+        # The legacy-bucket scan is tested against a real JetStream server. A
+        # service container cannot pass the -js flag, so the server is started
+        # here. It is disposable and bound to the runner only.
+        run: |
+          docker run -d --name jetstream-test -p 127.0.0.1:4222:4222 \
+            nats:2.15.3@sha256:6d7d130826bfe0aab94096ad635de3475b963b128e0a5788ba84fe9f76c51961 -js
+          for _ in $(seq 1 30); do
+            if (exec 3<>/dev/tcp/127.0.0.1/4222) 2>/dev/null; then exit 0; fi
+            sleep 1
+          done
+          docker logs jetstream-test
+          exit 1
+
       - name: Prepare test database URL
         # Assemble the synthetic test DSN at runtime rather than embedding a
         # credential-shaped URL in source. Production credentials are not used.
@@ -90,6 +104,8 @@ jobs:
               output.write("MEETING_STATE_TEST_DATABASE_URL=" + dsn + "\n")
           PY
       - name: Run tests
+        env:
+          MEETING_STATE_TEST_NATS_URL: nats://127.0.0.1:4222
         run: go test ./... -v
 
       - name: Test reconciliation tooling

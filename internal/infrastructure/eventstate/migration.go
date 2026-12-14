@@ -6,9 +6,9 @@ package eventstate
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"reflect"
 	"sort"
 	"strings"
@@ -55,89 +55,136 @@ func (s *Store) Import(ctx context.Context, js jetstream.JetStream, bucket strin
 	if err != nil {
 		return ImportReport{}, err
 	}
-	return s.runImport(ctx, natsStateSource{stream: stream, requester: js.Conn(), apiPrefix: apiPrefix(js.Options())}, bucket, apply)
+	return s.runImport(ctx, natsStateSource{stream: stream}, bucket, apply)
 }
 
 // DefaultLegacyBucket is the legacy mappings bucket used unless overridden.
 const DefaultLegacyBucket = "v1-mappings"
 
-// apiPrefix returns the JetStream API prefix actually used for requests.
-// jetstream.New leaves JetStreamOptions.APIPrefix empty for the default API, so
-// falling back to it blindly would build an invalid ".STREAM.MSG.GET" subject.
-func apiPrefix(o jetstream.JetStreamOptions) string {
-	switch {
-	case o.APIPrefix != "":
-		return o.APIPrefix
-	case o.Domain != "":
-		return "$JS." + o.Domain + ".API."
-	}
-	return jetstream.DefaultAPIPrefix
+// scanEntry is the latest stream message of one KV key.
+type scanEntry struct {
+	Subject  string
+	Sequence uint64
+	Header   nats.Header
+	Data     []byte
 }
 
-// stateSource exposes next-by-subject semantics explicitly, so synthetic tests
-// exercise the same filtering and sparse-sequence contract as the NATS adapter.
+// stateSource reads the legacy bucket. LastPerSubject delivers the latest
+// message of every subject matching filter, which is the current KV state
+// (deletes and purges arrive as markers), so the cost is proportional to the
+// number of live keys and not to the size or sparseness of the stream.
 type stateSource interface {
 	Info(context.Context) (*jetstream.StreamInfo, error)
-	Next(context.Context, uint64, string) (*jetstream.RawStreamMsg, error)
-}
-type messageRequester interface {
-	RequestWithContext(context.Context, string, []byte) (*nats.Msg, error)
+	LastPerSubject(ctx context.Context, filter string, fn func(scanEntry) error) error
 }
 
 type natsStateSource struct {
-	stream    jetstream.Stream
-	requester messageRequester
-	apiPrefix string
+	stream jetstream.Stream
 }
+
+const (
+	scanBatchSize   = 1000
+	scanFetchWait   = 30 * time.Second
+	scanMaxIdle     = 4
+	scanConsumerTTL = 10 * time.Minute
+)
+
+var (
+	// ErrScanStalled reports a scan that stopped receiving entries before the
+	// consumer's pending count reached zero.
+	ErrScanStalled = errors.New("legacy source scan stalled before completing")
+	// ErrScanIncomplete reports a scan that did not deliver every entry the
+	// consumer announced, so the result must not be certified.
+	ErrScanIncomplete = errors.New("legacy source scan did not deliver every entry; cutover is not verified")
+)
 
 func (s natsStateSource) Info(ctx context.Context) (*jetstream.StreamInfo, error) {
 	return s.stream.Info(ctx)
 }
-func (s natsStateSource) Next(ctx context.Context, seq uint64, subject string) (*jetstream.RawStreamMsg, error) {
-	// GetMsg may switch to follower-served direct reads when AllowDirect is
-	// enabled. Cutover needs the leader-served API regardless of that setting.
-	request, err := json.Marshal(struct {
-		Sequence    uint64 `json:"seq"`
-		NextSubject string `json:"next_by_subj"`
-	}{seq, subject})
+
+// LastPerSubject uses a short-lived, in-memory, ack-less pull consumer. It is
+// deleted afterwards and expires on its own if this process dies, and it never
+// alters the stream or any existing consumer. Reads are served by the consumer
+// leader, so a follower cannot return stale state.
+func (s natsStateSource) LastPerSubject(ctx context.Context, filter string, fn func(scanEntry) error) error {
+	cons, err := s.stream.CreateConsumer(ctx, jetstream.ConsumerConfig{
+		FilterSubject:     filter,
+		DeliverPolicy:     jetstream.DeliverLastPerSubjectPolicy,
+		AckPolicy:         jetstream.AckNonePolicy,
+		MemoryStorage:     true,
+		Replicas:          1,
+		InactiveThreshold: scanConsumerTTL,
+	})
 	if err != nil {
-		return nil, err
+		return err
 	}
-	apiSubject := strings.TrimSuffix(s.apiPrefix, ".") + ".STREAM.MSG.GET." + s.stream.CachedInfo().Config.Name
-	response, err := s.requester.RequestWithContext(ctx, apiSubject, request)
-	if err != nil {
-		return nil, err
-	}
-	var result struct {
-		Error   *jetstream.APIError `json:"error"`
-		Message *struct {
-			Subject  string    `json:"subject"`
-			Sequence uint64    `json:"seq"`
-			Data     []byte    `json:"data"`
-			Headers  []byte    `json:"hdrs"`
-			Time     time.Time `json:"time"`
-		} `json:"message"`
-	}
-	if err := json.Unmarshal(response.Data, &result); err != nil {
-		return nil, jetstream.ErrInvalidJetStreamResponse
-	}
-	if result.Error != nil {
-		if result.Error.ErrorCode == jetstream.JSErrCodeMessageNotFound {
-			return nil, jetstream.ErrMsgNotFound
+	name := cons.CachedInfo().Name
+	defer func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = s.stream.DeleteConsumer(cleanup, name)
+	}()
+	return drainConsumer(ctx, cons, fn)
+}
+
+// pullConsumer is the part of a JetStream pull consumer the scan needs.
+type pullConsumer interface {
+	CachedInfo() *jetstream.ConsumerInfo
+	Fetch(batch int, opts ...jetstream.FetchOpt) (jetstream.MessageBatch, error)
+}
+
+// drainConsumer delivers every entry the consumer announced.
+func drainConsumer(ctx context.Context, cons pullConsumer, fn func(scanEntry) error) error {
+	// The consumer is ack-less, so the server never redelivers a message the
+	// client misses (for example across a brief disconnect). Completeness is
+	// therefore checked explicitly: every delivery must lower the pending count
+	// by exactly one, and the total delivered must equal the count announced when
+	// the consumer was created.
+	expected := cons.CachedInfo().NumPending
+	remaining := expected
+	delivered := uint64(0)
+	idle := 0
+	for remaining > 0 {
+		if err := ctx.Err(); err != nil {
+			return err
 		}
-		return nil, result.Error
-	}
-	if result.Message == nil {
-		return nil, jetstream.ErrInvalidJetStreamResponse
-	}
-	var headers nats.Header
-	if len(result.Message.Headers) > 0 {
-		headers, err = nats.DecodeHeadersMsg(result.Message.Headers)
+		// Ask for exactly what is pending (up to a batch), so the last batch
+		// completes immediately instead of waiting for the fetch timeout.
+		batch, err := cons.Fetch(int(min(remaining, scanBatchSize)), jetstream.FetchMaxWait(scanFetchWait))
 		if err != nil {
-			return nil, jetstream.ErrInvalidJetStreamResponse
+			return err
 		}
+		got := 0
+		for msg := range batch.Messages() {
+			md, err := msg.Metadata()
+			if err != nil {
+				return jetstream.ErrInvalidJetStreamResponse
+			}
+			got++
+			delivered++
+			if remaining == 0 || md.NumPending != remaining-1 {
+				return ErrScanIncomplete
+			}
+			remaining = md.NumPending
+			if err := fn(scanEntry{Subject: msg.Subject(), Sequence: md.Sequence.Stream, Header: msg.Headers(), Data: msg.Data()}); err != nil {
+				return err
+			}
+		}
+		if err := batch.Error(); err != nil && !errors.Is(err, nats.ErrTimeout) {
+			return err
+		}
+		if got == 0 {
+			if idle++; idle >= scanMaxIdle {
+				return ErrScanStalled
+			}
+			continue
+		}
+		idle = 0
 	}
-	return &jetstream.RawStreamMsg{Subject: result.Message.Subject, Sequence: result.Message.Sequence, Data: result.Message.Data, Header: headers, Time: result.Message.Time}, nil
+	if delivered != expected {
+		return ErrScanIncomplete
+	}
+	return nil
 }
 
 func (s *Store) importSource(ctx context.Context, source stateSource, bucket string, apply bool) (int, error) {
@@ -197,27 +244,24 @@ func (s *Store) validateAndImport(ctx context.Context, source stateSource, bucke
 		prefixes = append(prefixes, kind+".")
 	}
 	for _, prefix := range prefixes {
-		for seq := uint64(1); seq <= before.State.LastSeq; {
-			opCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-			msg, getErr := source.Next(opCtx, seq, subjectPrefix+prefix+">")
-			cancel()
-			if errors.Is(getErr, jetstream.ErrMsgNotFound) {
-				break
-			}
-			if getErr != nil {
-				return 0, nil, getErr
-			}
+		scanned, started := 0, time.Now()
+		err := source.LastPerSubject(ctx, subjectPrefix+prefix+">", func(msg scanEntry) error {
+			scanned++
 			if msg.Sequence > before.State.LastSeq {
-				break
+				return nil
 			}
-			seq = msg.Sequence + 1
 			key := strings.TrimPrefix(msg.Subject, subjectPrefix)
 			if isDeleteMessage(msg.Header) {
 				delete(latest, key)
-				continue
+				return nil
 			}
 			latest[key] = sourceEntry{bytes.Clone(msg.Data), msg.Sequence}
+			return nil
+		})
+		if err != nil {
+			return 0, nil, err
 		}
+		slog.InfoContext(ctx, "scanned legacy prefix", "prefix", prefix, "entries", scanned, "elapsed", time.Since(started).Round(time.Millisecond).String())
 	}
 	counts := map[string]int{}
 	if len(latest) == 0 {
