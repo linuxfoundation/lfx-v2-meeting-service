@@ -44,6 +44,11 @@ type ITXPastMeetingClient interface {
 	// ITX. Both succeed when the artifact is already deleted.
 	DeletePastMeetingRecording(ctx context.Context, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error
 	DeletePastMeetingTranscript(ctx context.Context, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error
+	// RestorePastMeetingRecording and RestorePastMeetingTranscript recover the files from Zoom's trash and clear the
+	// tombstone in ITX. Both succeed when the artifact is not deleted, and fail with a conflict when Zoom no longer has
+	// the files.
+	RestorePastMeetingRecording(ctx context.Context, pastMeetingID string, req *itx.RestorePastMeetingArtifactRequest) error
+	RestorePastMeetingTranscript(ctx context.Context, pastMeetingID string, req *itx.RestorePastMeetingArtifactRequest) error
 }
 
 // ITXPastMeetingSummaryClient defines the interface for ITX past meeting summary operations

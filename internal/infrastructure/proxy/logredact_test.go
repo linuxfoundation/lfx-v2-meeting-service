@@ -235,6 +235,11 @@ func TestResponseJSONForLog_RedactsAuditPII(t *testing.T) {
 	assertRedacted(t, "deleted_by",
 		`{"id":"sum-1","deleted_by":{"username":"alice","email":"alice@example.com","name":"Alice Example"}}`,
 		`"id":"sum-1"`)
+
+	// restored_by (ITX restore request body).
+	assertRedacted(t, "restored_by",
+		`{"id":"rec-1","restored_by":{"username":"alice","email":"alice@example.com","name":"Alice Example"}}`,
+		`"id":"rec-1"`)
 }
 
 // TestResponseJSONForLog_UsernameOnly confirms that when the audit field is

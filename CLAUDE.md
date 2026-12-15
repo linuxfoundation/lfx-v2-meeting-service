@@ -691,6 +691,8 @@ All V2 functionality has been removed. The service is now a lightweight stateles
 - `DELETE /itx/past_meetings/{past_meeting_id}` - Delete past meeting
 - `DELETE /itx/past_meetings/{past_meeting_id}/recording` - Delete the recording (`organizer`); ITX keeps a tombstone
 - `DELETE /itx/past_meetings/{past_meeting_id}/transcript` - Delete the transcript (`organizer`); ITX keeps a tombstone
+- `POST /itx/past_meetings/{past_meeting_id}/recording/restore` - Restore a deleted recording (`organizer`) while it is in Zoom's trash (30 days)
+- `POST /itx/past_meetings/{past_meeting_id}/transcript/restore` - Restore a deleted transcript (`organizer`) while it is in Zoom's trash (30 days)
 
 ### ITX Past Meeting Summary Operations
 

@@ -43,6 +43,8 @@ type Client struct {
 	DeleteItxPastMeetingEndpoint                  goa.Endpoint
 	DeleteItxPastMeetingRecordingEndpoint         goa.Endpoint
 	DeleteItxPastMeetingTranscriptEndpoint        goa.Endpoint
+	RestoreItxPastMeetingRecordingEndpoint        goa.Endpoint
+	RestoreItxPastMeetingTranscriptEndpoint       goa.Endpoint
 	DeleteItxPastMeetingSummaryEndpoint           goa.Endpoint
 	UpdateItxPastMeetingEndpoint                  goa.Endpoint
 	GetItxPastMeetingSummaryEndpoint              goa.Endpoint
@@ -68,7 +70,7 @@ type Client struct {
 }
 
 // NewClient initializes a "Meeting Service" service client given the endpoints.
-func NewClient(readyz, livez, createItxMeeting, getItxMeeting, deleteItxMeeting, updateItxMeeting, getItxMeetingCount, createItxRegistrant, selfRegisterItxMeeting, selfUnregisterItxMeeting, getItxRegistrant, updateItxRegistrant, deleteItxRegistrant, getItxJoinLink, getItxRegistrantIcs, resendItxRegistrantInvitation, selfResendItxRegistrantInvitation, resendItxMeetingInvitations, registerItxCommitteeMembers, updateItxOccurrence, deleteItxOccurrence, submitItxMeetingResponse, createItxPastMeeting, getItxPastMeeting, deleteItxPastMeeting, deleteItxPastMeetingRecording, deleteItxPastMeetingTranscript, deleteItxPastMeetingSummary, updateItxPastMeeting, getItxPastMeetingSummary, updateItxPastMeetingSummary, getItxPastMeetingChat, createItxPastMeetingParticipant, getItxPastMeetingParticipant, updateItxPastMeetingParticipant, deleteItxPastMeetingParticipant, getItxMeetingAttachments, createItxMeetingAttachment, getItxMeetingAttachment, updateItxMeetingAttachment, deleteItxMeetingAttachment, createItxMeetingAttachmentPresign, getItxMeetingAttachmentDownload, createItxPastMeetingAttachment, getItxPastMeetingAttachment, updateItxPastMeetingAttachment, deleteItxPastMeetingAttachment, createItxPastMeetingAttachmentPresign, getItxPastMeetingAttachmentDownload goa.Endpoint) *Client {
+func NewClient(readyz, livez, createItxMeeting, getItxMeeting, deleteItxMeeting, updateItxMeeting, getItxMeetingCount, createItxRegistrant, selfRegisterItxMeeting, selfUnregisterItxMeeting, getItxRegistrant, updateItxRegistrant, deleteItxRegistrant, getItxJoinLink, getItxRegistrantIcs, resendItxRegistrantInvitation, selfResendItxRegistrantInvitation, resendItxMeetingInvitations, registerItxCommitteeMembers, updateItxOccurrence, deleteItxOccurrence, submitItxMeetingResponse, createItxPastMeeting, getItxPastMeeting, deleteItxPastMeeting, deleteItxPastMeetingRecording, deleteItxPastMeetingTranscript, restoreItxPastMeetingRecording, restoreItxPastMeetingTranscript, deleteItxPastMeetingSummary, updateItxPastMeeting, getItxPastMeetingSummary, updateItxPastMeetingSummary, getItxPastMeetingChat, createItxPastMeetingParticipant, getItxPastMeetingParticipant, updateItxPastMeetingParticipant, deleteItxPastMeetingParticipant, getItxMeetingAttachments, createItxMeetingAttachment, getItxMeetingAttachment, updateItxMeetingAttachment, deleteItxMeetingAttachment, createItxMeetingAttachmentPresign, getItxMeetingAttachmentDownload, createItxPastMeetingAttachment, getItxPastMeetingAttachment, updateItxPastMeetingAttachment, deleteItxPastMeetingAttachment, createItxPastMeetingAttachmentPresign, getItxPastMeetingAttachmentDownload goa.Endpoint) *Client {
 	return &Client{
 		ReadyzEndpoint:                                readyz,
 		LivezEndpoint:                                 livez,
@@ -97,6 +99,8 @@ func NewClient(readyz, livez, createItxMeeting, getItxMeeting, deleteItxMeeting,
 		DeleteItxPastMeetingEndpoint:                  deleteItxPastMeeting,
 		DeleteItxPastMeetingRecordingEndpoint:         deleteItxPastMeetingRecording,
 		DeleteItxPastMeetingTranscriptEndpoint:        deleteItxPastMeetingTranscript,
+		RestoreItxPastMeetingRecordingEndpoint:        restoreItxPastMeetingRecording,
+		RestoreItxPastMeetingTranscriptEndpoint:       restoreItxPastMeetingTranscript,
 		DeleteItxPastMeetingSummaryEndpoint:           deleteItxPastMeetingSummary,
 		UpdateItxPastMeetingEndpoint:                  updateItxPastMeeting,
 		GetItxPastMeetingSummaryEndpoint:              getItxPastMeetingSummary,
@@ -572,6 +576,40 @@ func (c *Client) DeleteItxPastMeetingRecording(ctx context.Context, p *DeleteItx
 //   - error: internal error
 func (c *Client) DeleteItxPastMeetingTranscript(ctx context.Context, p *DeleteItxPastMeetingTranscriptPayload) (err error) {
 	_, err = c.DeleteItxPastMeetingTranscriptEndpoint(ctx, p)
+	return
+}
+
+// RestoreItxPastMeetingRecording calls the
+// "restore-itx-past-meeting-recording" endpoint of the "Meeting Service"
+// service.
+// RestoreItxPastMeetingRecording may return the following errors:
+//   - "BadRequest" (type *BadRequestError): Bad request
+//   - "Unauthorized" (type *UnauthorizedError): Unauthorized
+//   - "Forbidden" (type *ForbiddenError): Forbidden
+//   - "NotFound" (type *NotFoundError): Past meeting or recording not found
+//   - "Conflict" (type *ConflictError): Zoom no longer has the files in its trash, so the recording cannot be restored
+//   - "InternalServerError" (type *InternalServerError): Internal server error
+//   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
+//   - error: internal error
+func (c *Client) RestoreItxPastMeetingRecording(ctx context.Context, p *RestoreItxPastMeetingRecordingPayload) (err error) {
+	_, err = c.RestoreItxPastMeetingRecordingEndpoint(ctx, p)
+	return
+}
+
+// RestoreItxPastMeetingTranscript calls the
+// "restore-itx-past-meeting-transcript" endpoint of the "Meeting Service"
+// service.
+// RestoreItxPastMeetingTranscript may return the following errors:
+//   - "BadRequest" (type *BadRequestError): Bad request
+//   - "Unauthorized" (type *UnauthorizedError): Unauthorized
+//   - "Forbidden" (type *ForbiddenError): Forbidden
+//   - "NotFound" (type *NotFoundError): Past meeting or transcript not found
+//   - "Conflict" (type *ConflictError): Zoom no longer has the files in its trash, so the transcript cannot be restored
+//   - "InternalServerError" (type *InternalServerError): Internal server error
+//   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
+//   - error: internal error
+func (c *Client) RestoreItxPastMeetingTranscript(ctx context.Context, p *RestoreItxPastMeetingTranscriptPayload) (err error) {
+	_, err = c.RestoreItxPastMeetingTranscriptEndpoint(ctx, p)
 	return
 }
 

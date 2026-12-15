@@ -92,3 +92,10 @@ type PastMeetingResponse struct {
 type DeletePastMeetingArtifactRequest struct {
 	DeletedBy *User `json:"deleted_by"` // User deleting the artifact (set by the service)
 }
+
+// RestorePastMeetingArtifactRequest is the body of the ITX requests that restore a deleted past meeting recording or
+// transcript. ITX stores who restored it. The service stamps RestoredBy from the authenticated principal; it is never
+// taken from the client. ITX needs the user's ID or username in it.
+type RestorePastMeetingArtifactRequest struct {
+	RestoredBy *User `json:"restored_by"` // User restoring the artifact (set by the service)
+}

@@ -432,6 +432,8 @@ Access the live docs when the service is running:
 | `/itx/past_meetings/{past_meeting_id}` | DELETE | Delete past meeting |
 | `/itx/past_meetings/{past_meeting_id}/recording` | DELETE | Delete the recording (`organizer`); moved to Zoom's trash (the ITX record is kept as a tombstone) |
 | `/itx/past_meetings/{past_meeting_id}/transcript` | DELETE | Delete the transcript (`organizer`); moved to Zoom's trash (the ITX record is kept as a tombstone) |
+| `/itx/past_meetings/{past_meeting_id}/recording/restore` | POST | Restore a deleted recording (`organizer`) while Zoom still has it in the trash (30 days); `409` after that |
+| `/itx/past_meetings/{past_meeting_id}/transcript/restore` | POST | Restore a deleted transcript (`organizer`) while Zoom still has it in the trash (30 days); `409` after that |
 
 #### ITX Past Meeting Summary Operations
 

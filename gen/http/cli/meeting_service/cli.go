@@ -23,7 +23,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"meeting-service (readyz|livez|create-itx-meeting|get-itx-meeting|delete-itx-meeting|update-itx-meeting|get-itx-meeting-count|create-itx-registrant|self-register-itx-meeting|self-unregister-itx-meeting|get-itx-registrant|update-itx-registrant|delete-itx-registrant|get-itx-join-link|get-itx-registrant-ics|resend-itx-registrant-invitation|self-resend-itx-registrant-invitation|resend-itx-meeting-invitations|register-itx-committee-members|update-itx-occurrence|delete-itx-occurrence|submit-itx-meeting-response|create-itx-past-meeting|get-itx-past-meeting|delete-itx-past-meeting|delete-itx-past-meeting-recording|delete-itx-past-meeting-transcript|delete-itx-past-meeting-summary|update-itx-past-meeting|get-itx-past-meeting-summary|update-itx-past-meeting-summary|get-itx-past-meeting-chat|create-itx-past-meeting-participant|get-itx-past-meeting-participant|update-itx-past-meeting-participant|delete-itx-past-meeting-participant|get-itx-meeting-attachments|create-itx-meeting-attachment|get-itx-meeting-attachment|update-itx-meeting-attachment|delete-itx-meeting-attachment|create-itx-meeting-attachment-presign|get-itx-meeting-attachment-download|create-itx-past-meeting-attachment|get-itx-past-meeting-attachment|update-itx-past-meeting-attachment|delete-itx-past-meeting-attachment|create-itx-past-meeting-attachment-presign|get-itx-past-meeting-attachment-download)",
+		"meeting-service (readyz|livez|create-itx-meeting|get-itx-meeting|delete-itx-meeting|update-itx-meeting|get-itx-meeting-count|create-itx-registrant|self-register-itx-meeting|self-unregister-itx-meeting|get-itx-registrant|update-itx-registrant|delete-itx-registrant|get-itx-join-link|get-itx-registrant-ics|resend-itx-registrant-invitation|self-resend-itx-registrant-invitation|resend-itx-meeting-invitations|register-itx-committee-members|update-itx-occurrence|delete-itx-occurrence|submit-itx-meeting-response|create-itx-past-meeting|get-itx-past-meeting|delete-itx-past-meeting|delete-itx-past-meeting-recording|delete-itx-past-meeting-transcript|restore-itx-past-meeting-recording|restore-itx-past-meeting-transcript|delete-itx-past-meeting-summary|update-itx-past-meeting|get-itx-past-meeting-summary|update-itx-past-meeting-summary|get-itx-past-meeting-chat|create-itx-past-meeting-participant|get-itx-past-meeting-participant|update-itx-past-meeting-participant|delete-itx-past-meeting-participant|get-itx-meeting-attachments|create-itx-meeting-attachment|get-itx-meeting-attachment|update-itx-meeting-attachment|delete-itx-meeting-attachment|create-itx-meeting-attachment-presign|get-itx-meeting-attachment-download|create-itx-past-meeting-attachment|get-itx-past-meeting-attachment|update-itx-past-meeting-attachment|delete-itx-past-meeting-attachment|create-itx-past-meeting-attachment-presign|get-itx-past-meeting-attachment-download)",
 	}
 }
 
@@ -220,6 +220,16 @@ func ParseEndpoint(
 		meetingServiceDeleteItxPastMeetingTranscriptPastMeetingIDFlag = new(cliStringFlag)
 		meetingServiceDeleteItxPastMeetingTranscriptVersionFlag       = new(cliStringFlag)
 		meetingServiceDeleteItxPastMeetingTranscriptBearerTokenFlag   = new(cliStringFlag)
+
+		meetingServiceRestoreItxPastMeetingRecordingFlags             = flag.NewFlagSet("restore-itx-past-meeting-recording", flag.ExitOnError)
+		meetingServiceRestoreItxPastMeetingRecordingPastMeetingIDFlag = new(cliStringFlag)
+		meetingServiceRestoreItxPastMeetingRecordingVersionFlag       = new(cliStringFlag)
+		meetingServiceRestoreItxPastMeetingRecordingBearerTokenFlag   = new(cliStringFlag)
+
+		meetingServiceRestoreItxPastMeetingTranscriptFlags             = flag.NewFlagSet("restore-itx-past-meeting-transcript", flag.ExitOnError)
+		meetingServiceRestoreItxPastMeetingTranscriptPastMeetingIDFlag = new(cliStringFlag)
+		meetingServiceRestoreItxPastMeetingTranscriptVersionFlag       = new(cliStringFlag)
+		meetingServiceRestoreItxPastMeetingTranscriptBearerTokenFlag   = new(cliStringFlag)
 
 		meetingServiceDeleteItxPastMeetingSummaryFlags             = flag.NewFlagSet("delete-itx-past-meeting-summary", flag.ExitOnError)
 		meetingServiceDeleteItxPastMeetingSummaryPastMeetingIDFlag = new(cliStringFlag)
@@ -466,6 +476,12 @@ func ParseEndpoint(
 	meetingServiceDeleteItxPastMeetingTranscriptFlags.Var(meetingServiceDeleteItxPastMeetingTranscriptPastMeetingIDFlag, "past-meeting-id", "Past meeting ID (meeting_id-occurrence_id)")
 	meetingServiceDeleteItxPastMeetingTranscriptFlags.Var(meetingServiceDeleteItxPastMeetingTranscriptVersionFlag, "version", "")
 	meetingServiceDeleteItxPastMeetingTranscriptFlags.Var(meetingServiceDeleteItxPastMeetingTranscriptBearerTokenFlag, "bearer-token", "")
+	meetingServiceRestoreItxPastMeetingRecordingFlags.Var(meetingServiceRestoreItxPastMeetingRecordingPastMeetingIDFlag, "past-meeting-id", "Past meeting ID (meeting_id-occurrence_id)")
+	meetingServiceRestoreItxPastMeetingRecordingFlags.Var(meetingServiceRestoreItxPastMeetingRecordingVersionFlag, "version", "")
+	meetingServiceRestoreItxPastMeetingRecordingFlags.Var(meetingServiceRestoreItxPastMeetingRecordingBearerTokenFlag, "bearer-token", "")
+	meetingServiceRestoreItxPastMeetingTranscriptFlags.Var(meetingServiceRestoreItxPastMeetingTranscriptPastMeetingIDFlag, "past-meeting-id", "Past meeting ID (meeting_id-occurrence_id)")
+	meetingServiceRestoreItxPastMeetingTranscriptFlags.Var(meetingServiceRestoreItxPastMeetingTranscriptVersionFlag, "version", "")
+	meetingServiceRestoreItxPastMeetingTranscriptFlags.Var(meetingServiceRestoreItxPastMeetingTranscriptBearerTokenFlag, "bearer-token", "")
 	meetingServiceDeleteItxPastMeetingSummaryFlags.Var(meetingServiceDeleteItxPastMeetingSummaryPastMeetingIDFlag, "past-meeting-id", "Past meeting ID (meeting_id-occurrence_id)")
 	meetingServiceDeleteItxPastMeetingSummaryFlags.Var(meetingServiceDeleteItxPastMeetingSummarySummaryUIDFlag, "summary-uid", "Summary UID")
 	meetingServiceDeleteItxPastMeetingSummaryFlags.Var(meetingServiceDeleteItxPastMeetingSummaryVersionFlag, "version", "")
@@ -591,6 +607,8 @@ func ParseEndpoint(
 	meetingServiceDeleteItxPastMeetingFlags.Usage = meetingServiceDeleteItxPastMeetingUsage
 	meetingServiceDeleteItxPastMeetingRecordingFlags.Usage = meetingServiceDeleteItxPastMeetingRecordingUsage
 	meetingServiceDeleteItxPastMeetingTranscriptFlags.Usage = meetingServiceDeleteItxPastMeetingTranscriptUsage
+	meetingServiceRestoreItxPastMeetingRecordingFlags.Usage = meetingServiceRestoreItxPastMeetingRecordingUsage
+	meetingServiceRestoreItxPastMeetingTranscriptFlags.Usage = meetingServiceRestoreItxPastMeetingTranscriptUsage
 	meetingServiceDeleteItxPastMeetingSummaryFlags.Usage = meetingServiceDeleteItxPastMeetingSummaryUsage
 	meetingServiceUpdateItxPastMeetingFlags.Usage = meetingServiceUpdateItxPastMeetingUsage
 	meetingServiceGetItxPastMeetingSummaryFlags.Usage = meetingServiceGetItxPastMeetingSummaryUsage
@@ -728,6 +746,12 @@ func ParseEndpoint(
 
 			case "delete-itx-past-meeting-transcript":
 				epf = meetingServiceDeleteItxPastMeetingTranscriptFlags
+
+			case "restore-itx-past-meeting-recording":
+				epf = meetingServiceRestoreItxPastMeetingRecordingFlags
+
+			case "restore-itx-past-meeting-transcript":
+				epf = meetingServiceRestoreItxPastMeetingTranscriptFlags
 
 			case "delete-itx-past-meeting-summary":
 				epf = meetingServiceDeleteItxPastMeetingSummaryFlags
@@ -913,6 +937,12 @@ func ParseEndpoint(
 			case "delete-itx-past-meeting-transcript":
 				endpoint = c.DeleteItxPastMeetingTranscript()
 				data, err = meetingservicec.BuildDeleteItxPastMeetingTranscriptPayload(meetingServiceDeleteItxPastMeetingTranscriptPastMeetingIDFlag.value, meetingServiceDeleteItxPastMeetingTranscriptVersionFlag.value, meetingServiceDeleteItxPastMeetingTranscriptBearerTokenFlag.value)
+			case "restore-itx-past-meeting-recording":
+				endpoint = c.RestoreItxPastMeetingRecording()
+				data, err = meetingservicec.BuildRestoreItxPastMeetingRecordingPayload(meetingServiceRestoreItxPastMeetingRecordingPastMeetingIDFlag.value, meetingServiceRestoreItxPastMeetingRecordingVersionFlag.value, meetingServiceRestoreItxPastMeetingRecordingBearerTokenFlag.value)
+			case "restore-itx-past-meeting-transcript":
+				endpoint = c.RestoreItxPastMeetingTranscript()
+				data, err = meetingservicec.BuildRestoreItxPastMeetingTranscriptPayload(meetingServiceRestoreItxPastMeetingTranscriptPastMeetingIDFlag.value, meetingServiceRestoreItxPastMeetingTranscriptVersionFlag.value, meetingServiceRestoreItxPastMeetingTranscriptBearerTokenFlag.value)
 			case "delete-itx-past-meeting-summary":
 				endpoint = c.DeleteItxPastMeetingSummary()
 				data, err = meetingservicec.BuildDeleteItxPastMeetingSummaryPayload(meetingServiceDeleteItxPastMeetingSummaryPastMeetingIDFlag.value, meetingServiceDeleteItxPastMeetingSummarySummaryUIDFlag.value, meetingServiceDeleteItxPastMeetingSummaryVersionFlag.value, meetingServiceDeleteItxPastMeetingSummaryBearerTokenFlag.value)
@@ -1022,6 +1052,8 @@ func meetingServiceUsage() {
 	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting: Delete a past meeting through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting-recording: Delete a past meeting's recording (the video, audio and chat files) through ITX API proxy. The files are moved to Zoom's trash. Deleting twice succeeds.`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting-transcript: Delete a past meeting's transcript through ITX API proxy. The transcript files are moved to Zoom's trash. Deleting twice succeeds.`)
+	fmt.Fprintln(os.Stderr, `    restore-itx-past-meeting-recording: Restore a past meeting's deleted recording through ITX API proxy. The files are recovered from Zoom's trash, which keeps them for 30 days. Restoring a recording that is not deleted succeeds.`)
+	fmt.Fprintln(os.Stderr, `    restore-itx-past-meeting-transcript: Restore a past meeting's deleted transcript through ITX API proxy. The files are recovered from Zoom's trash, which keeps them for 30 days. Restoring a transcript that is not deleted succeeds.`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting-summary: Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and its content is cleared from the record. Deleting twice succeeds.`)
 	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting: Update a past meeting through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read. If-Match is optional: V2 forwards it to ITX, and without it the write is unconditional (428 does not apply). A malformed value returns 400. Semantics: full replacement of the past meeting's editable attributes. Send the whole set of editable fields. artifact_visibility is one shared policy applied to both recording and transcript access, while a GET reports only the recording access, so sending it back can overwrite a different transcript access. A GET response is not a safe PUT body: GET can return meeting_type values (for example Board) that PUT rejects with 400, because PUT accepts only regular or webinar, so omit meeting_type or send one of those. Optional empty values and false are not sent to ITX, but meeting_id, occurrence_id, start_time, duration and timezone are always sent: when omitted they go to ITX as empty strings and 0, so omission does not preserve them and a client must send their current values on every update. meeting_id and project_uid are immutable: a value that differs from the stored one returns 403, and echoing the stored value is accepted. Which stored fields ITX leaves alone, because other writers own them, is owned by ITX.`)
 	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-summary: Get a specific past meeting summary through ITX API proxy. The ETag response header carries the summary's revision for use as If-Match on update`)
@@ -1684,6 +1716,50 @@ func meetingServiceDeleteItxPastMeetingTranscriptUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service delete-itx-past-meeting-transcript --past-meeting-id \"12343245463-1630560600000\" --version \"1\" --bearer-token \"eyJhbGci...\"")
+}
+
+func meetingServiceRestoreItxPastMeetingRecordingUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] meeting-service restore-itx-past-meeting-recording", os.Args[0])
+	fmt.Fprint(os.Stderr, " -past-meeting-id STRING")
+	fmt.Fprint(os.Stderr, " -version STRING")
+	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Restore a past meeting's deleted recording through ITX API proxy. The files are recovered from Zoom's trash, which keeps them for 30 days. Restoring a recording that is not deleted succeeds.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -past-meeting-id STRING: Past meeting ID (meeting_id-occurrence_id)`)
+	fmt.Fprintln(os.Stderr, `    -version STRING: `)
+	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service restore-itx-past-meeting-recording --past-meeting-id \"12343245463-1630560600000\" --version \"1\" --bearer-token \"eyJhbGci...\"")
+}
+
+func meetingServiceRestoreItxPastMeetingTranscriptUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] meeting-service restore-itx-past-meeting-transcript", os.Args[0])
+	fmt.Fprint(os.Stderr, " -past-meeting-id STRING")
+	fmt.Fprint(os.Stderr, " -version STRING")
+	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Restore a past meeting's deleted transcript through ITX API proxy. The files are recovered from Zoom's trash, which keeps them for 30 days. Restoring a transcript that is not deleted succeeds.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -past-meeting-id STRING: Past meeting ID (meeting_id-occurrence_id)`)
+	fmt.Fprintln(os.Stderr, `    -version STRING: `)
+	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service restore-itx-past-meeting-transcript --past-meeting-id \"12343245463-1630560600000\" --version \"1\" --bearer-token \"eyJhbGci...\"")
 }
 
 func meetingServiceDeleteItxPastMeetingSummaryUsage() {

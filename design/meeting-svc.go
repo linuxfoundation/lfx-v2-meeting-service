@@ -1166,6 +1166,83 @@ var _ = Service("Meeting Service", func() {
 		})
 	})
 
+	// Restoring a deleted past meeting recording or transcript undoes the delete while Zoom still has the files in its
+	// trash (30 days). ITX recovers the files and clears the tombstone. The caller is stamped by the service as
+	// restored_by; neither takes a request body. Restoring something that is not deleted succeeds.
+	Method("restore-itx-past-meeting-recording", func() {
+		Description("Restore a past meeting's deleted recording through ITX API proxy. The files are recovered from Zoom's trash, which keeps them for 30 days. Restoring a recording that is not deleted succeeds.")
+
+		Security(JWTAuth)
+
+		Payload(func() {
+			BearerTokenAttribute()
+			VersionAttribute()
+			Attribute("past_meeting_id", String, "Past meeting ID (meeting_id-occurrence_id)", func() {
+				Example("12343245463-1630560600000")
+			})
+			Required("past_meeting_id")
+		})
+
+		Error("BadRequest", BadRequestError, "Bad request")
+		Error("Unauthorized", UnauthorizedError, "Unauthorized")
+		Error("Forbidden", ForbiddenError, "Forbidden")
+		Error("NotFound", NotFoundError, "Past meeting or recording not found")
+		Error("Conflict", ConflictError, "Zoom no longer has the files in its trash, so the recording cannot be restored")
+		Error("InternalServerError", InternalServerError, "Internal server error")
+		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
+
+		HTTP(func() {
+			POST("/itx/past_meetings/{past_meeting_id}/recording/restore")
+			Param("version:v")
+			Header("bearer_token:Authorization")
+			Response(StatusNoContent)
+			Response("BadRequest", StatusBadRequest)
+			Response("Unauthorized", StatusUnauthorized)
+			Response("Forbidden", StatusForbidden)
+			Response("NotFound", StatusNotFound)
+			Response("Conflict", StatusConflict)
+			Response("InternalServerError", StatusInternalServerError)
+			Response("ServiceUnavailable", StatusServiceUnavailable)
+		})
+	})
+
+	Method("restore-itx-past-meeting-transcript", func() {
+		Description("Restore a past meeting's deleted transcript through ITX API proxy. The files are recovered from Zoom's trash, which keeps them for 30 days. Restoring a transcript that is not deleted succeeds.")
+
+		Security(JWTAuth)
+
+		Payload(func() {
+			BearerTokenAttribute()
+			VersionAttribute()
+			Attribute("past_meeting_id", String, "Past meeting ID (meeting_id-occurrence_id)", func() {
+				Example("12343245463-1630560600000")
+			})
+			Required("past_meeting_id")
+		})
+
+		Error("BadRequest", BadRequestError, "Bad request")
+		Error("Unauthorized", UnauthorizedError, "Unauthorized")
+		Error("Forbidden", ForbiddenError, "Forbidden")
+		Error("NotFound", NotFoundError, "Past meeting or transcript not found")
+		Error("Conflict", ConflictError, "Zoom no longer has the files in its trash, so the transcript cannot be restored")
+		Error("InternalServerError", InternalServerError, "Internal server error")
+		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
+
+		HTTP(func() {
+			POST("/itx/past_meetings/{past_meeting_id}/transcript/restore")
+			Param("version:v")
+			Header("bearer_token:Authorization")
+			Response(StatusNoContent)
+			Response("BadRequest", StatusBadRequest)
+			Response("Unauthorized", StatusUnauthorized)
+			Response("Forbidden", StatusForbidden)
+			Response("NotFound", StatusNotFound)
+			Response("Conflict", StatusConflict)
+			Response("InternalServerError", StatusInternalServerError)
+			Response("ServiceUnavailable", StatusServiceUnavailable)
+		})
+	})
+
 	Method("delete-itx-past-meeting-summary", func() {
 		Description("Delete a past meeting's AI summary through ITX API proxy. The summary is deleted from Zoom and its content is cleared from the record. Deleting twice succeeds.")
 

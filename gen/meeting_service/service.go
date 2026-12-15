@@ -126,6 +126,14 @@ type Service interface {
 	// Delete a past meeting's transcript through ITX API proxy. The transcript
 	// files are moved to Zoom's trash. Deleting twice succeeds.
 	DeleteItxPastMeetingTranscript(context.Context, *DeleteItxPastMeetingTranscriptPayload) (err error)
+	// Restore a past meeting's deleted recording through ITX API proxy. The files
+	// are recovered from Zoom's trash, which keeps them for 30 days. Restoring a
+	// recording that is not deleted succeeds.
+	RestoreItxPastMeetingRecording(context.Context, *RestoreItxPastMeetingRecordingPayload) (err error)
+	// Restore a past meeting's deleted transcript through ITX API proxy. The files
+	// are recovered from Zoom's trash, which keeps them for 30 days. Restoring a
+	// transcript that is not deleted succeeds.
+	RestoreItxPastMeetingTranscript(context.Context, *RestoreItxPastMeetingTranscriptPayload) (err error)
 	// Delete a past meeting's AI summary through ITX API proxy. The summary is
 	// deleted from Zoom and its content is cleared from the record. Deleting twice
 	// succeeds.
@@ -296,7 +304,7 @@ const ServiceName = "Meeting Service"
 // MethodNames lists the service method names as defined in the design. These
 // are the same values that are set in the endpoint request contexts under the
 // MethodKey key.
-var MethodNames = [49]string{"readyz", "livez", "create-itx-meeting", "get-itx-meeting", "delete-itx-meeting", "update-itx-meeting", "get-itx-meeting-count", "create-itx-registrant", "self-register-itx-meeting", "self-unregister-itx-meeting", "get-itx-registrant", "update-itx-registrant", "delete-itx-registrant", "get-itx-join-link", "get-itx-registrant-ics", "resend-itx-registrant-invitation", "self-resend-itx-registrant-invitation", "resend-itx-meeting-invitations", "register-itx-committee-members", "update-itx-occurrence", "delete-itx-occurrence", "submit-itx-meeting-response", "create-itx-past-meeting", "get-itx-past-meeting", "delete-itx-past-meeting", "delete-itx-past-meeting-recording", "delete-itx-past-meeting-transcript", "delete-itx-past-meeting-summary", "update-itx-past-meeting", "get-itx-past-meeting-summary", "update-itx-past-meeting-summary", "get-itx-past-meeting-chat", "create-itx-past-meeting-participant", "get-itx-past-meeting-participant", "update-itx-past-meeting-participant", "delete-itx-past-meeting-participant", "get-itx-meeting-attachments", "create-itx-meeting-attachment", "get-itx-meeting-attachment", "update-itx-meeting-attachment", "delete-itx-meeting-attachment", "create-itx-meeting-attachment-presign", "get-itx-meeting-attachment-download", "create-itx-past-meeting-attachment", "get-itx-past-meeting-attachment", "update-itx-past-meeting-attachment", "delete-itx-past-meeting-attachment", "create-itx-past-meeting-attachment-presign", "get-itx-past-meeting-attachment-download"}
+var MethodNames = [51]string{"readyz", "livez", "create-itx-meeting", "get-itx-meeting", "delete-itx-meeting", "update-itx-meeting", "get-itx-meeting-count", "create-itx-registrant", "self-register-itx-meeting", "self-unregister-itx-meeting", "get-itx-registrant", "update-itx-registrant", "delete-itx-registrant", "get-itx-join-link", "get-itx-registrant-ics", "resend-itx-registrant-invitation", "self-resend-itx-registrant-invitation", "resend-itx-meeting-invitations", "register-itx-committee-members", "update-itx-occurrence", "delete-itx-occurrence", "submit-itx-meeting-response", "create-itx-past-meeting", "get-itx-past-meeting", "delete-itx-past-meeting", "delete-itx-past-meeting-recording", "delete-itx-past-meeting-transcript", "restore-itx-past-meeting-recording", "restore-itx-past-meeting-transcript", "delete-itx-past-meeting-summary", "update-itx-past-meeting", "get-itx-past-meeting-summary", "update-itx-past-meeting-summary", "get-itx-past-meeting-chat", "create-itx-past-meeting-participant", "get-itx-past-meeting-participant", "update-itx-past-meeting-participant", "delete-itx-past-meeting-participant", "get-itx-meeting-attachments", "create-itx-meeting-attachment", "get-itx-meeting-attachment", "update-itx-meeting-attachment", "delete-itx-meeting-attachment", "create-itx-meeting-attachment-presign", "get-itx-meeting-attachment-download", "create-itx-past-meeting-attachment", "get-itx-past-meeting-attachment", "update-itx-past-meeting-attachment", "delete-itx-past-meeting-attachment", "create-itx-past-meeting-attachment-presign", "get-itx-past-meeting-attachment-download"}
 
 // Voting status filter for committee members
 type AllowedVotingStatus string
@@ -1728,6 +1736,28 @@ type ResendItxRegistrantInvitationPayload struct {
 	MeetingID string
 	// The ID of the registrant
 	RegistrantID string
+}
+
+// RestoreItxPastMeetingRecordingPayload is the payload type of the Meeting
+// Service service restore-itx-past-meeting-recording method.
+type RestoreItxPastMeetingRecordingPayload struct {
+	// JWT token issued by Heimdall
+	BearerToken *string
+	// Version of the API
+	Version *string
+	// Past meeting ID (meeting_id-occurrence_id)
+	PastMeetingID string
+}
+
+// RestoreItxPastMeetingTranscriptPayload is the payload type of the Meeting
+// Service service restore-itx-past-meeting-transcript method.
+type RestoreItxPastMeetingTranscriptPayload struct {
+	// JWT token issued by Heimdall
+	BearerToken *string
+	// Version of the API
+	Version *string
+	// Past meeting ID (meeting_id-occurrence_id)
+	PastMeetingID string
 }
 
 // SelfRegisterItxMeetingPayload is the payload type of the Meeting Service

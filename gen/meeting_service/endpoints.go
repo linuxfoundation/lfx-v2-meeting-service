@@ -44,6 +44,8 @@ type Endpoints struct {
 	DeleteItxPastMeeting                  goa.Endpoint
 	DeleteItxPastMeetingRecording         goa.Endpoint
 	DeleteItxPastMeetingTranscript        goa.Endpoint
+	RestoreItxPastMeetingRecording        goa.Endpoint
+	RestoreItxPastMeetingTranscript       goa.Endpoint
 	DeleteItxPastMeetingSummary           goa.Endpoint
 	UpdateItxPastMeeting                  goa.Endpoint
 	GetItxPastMeetingSummary              goa.Endpoint
@@ -119,6 +121,8 @@ func NewEndpoints(s Service) *Endpoints {
 		DeleteItxPastMeeting:                  NewDeleteItxPastMeetingEndpoint(s, a.JWTAuth),
 		DeleteItxPastMeetingRecording:         NewDeleteItxPastMeetingRecordingEndpoint(s, a.JWTAuth),
 		DeleteItxPastMeetingTranscript:        NewDeleteItxPastMeetingTranscriptEndpoint(s, a.JWTAuth),
+		RestoreItxPastMeetingRecording:        NewRestoreItxPastMeetingRecordingEndpoint(s, a.JWTAuth),
+		RestoreItxPastMeetingTranscript:       NewRestoreItxPastMeetingTranscriptEndpoint(s, a.JWTAuth),
 		DeleteItxPastMeetingSummary:           NewDeleteItxPastMeetingSummaryEndpoint(s, a.JWTAuth),
 		UpdateItxPastMeeting:                  NewUpdateItxPastMeetingEndpoint(s, a.JWTAuth),
 		GetItxPastMeetingSummary:              NewGetItxPastMeetingSummaryEndpoint(s, a.JWTAuth),
@@ -174,6 +178,8 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.DeleteItxPastMeeting = m(e.DeleteItxPastMeeting)
 	e.DeleteItxPastMeetingRecording = m(e.DeleteItxPastMeetingRecording)
 	e.DeleteItxPastMeetingTranscript = m(e.DeleteItxPastMeetingTranscript)
+	e.RestoreItxPastMeetingRecording = m(e.RestoreItxPastMeetingRecording)
+	e.RestoreItxPastMeetingTranscript = m(e.RestoreItxPastMeetingTranscript)
 	e.DeleteItxPastMeetingSummary = m(e.DeleteItxPastMeetingSummary)
 	e.UpdateItxPastMeeting = m(e.UpdateItxPastMeeting)
 	e.GetItxPastMeetingSummary = m(e.GetItxPastMeetingSummary)
@@ -792,6 +798,54 @@ func NewDeleteItxPastMeetingTranscriptEndpoint(s Service, authJWTFn security.Aut
 			return nil, err
 		}
 		return nil, s.DeleteItxPastMeetingTranscript(ctx, p)
+	}
+}
+
+// NewRestoreItxPastMeetingRecordingEndpoint returns an endpoint function that
+// calls the method "restore-itx-past-meeting-recording" of service "Meeting
+// Service".
+func NewRestoreItxPastMeetingRecordingEndpoint(s Service, authJWTFn security.AuthJWTFunc) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*RestoreItxPastMeetingRecordingPayload)
+		var err error
+		sc := security.JWTScheme{
+			Name:           "jwt",
+			Scopes:         []string{},
+			RequiredScopes: []string{},
+		}
+		var token string
+		if p.BearerToken != nil {
+			token = string(*p.BearerToken)
+		}
+		ctx, err = authJWTFn(ctx, token, &sc)
+		if err != nil {
+			return nil, err
+		}
+		return nil, s.RestoreItxPastMeetingRecording(ctx, p)
+	}
+}
+
+// NewRestoreItxPastMeetingTranscriptEndpoint returns an endpoint function that
+// calls the method "restore-itx-past-meeting-transcript" of service "Meeting
+// Service".
+func NewRestoreItxPastMeetingTranscriptEndpoint(s Service, authJWTFn security.AuthJWTFunc) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*RestoreItxPastMeetingTranscriptPayload)
+		var err error
+		sc := security.JWTScheme{
+			Name:           "jwt",
+			Scopes:         []string{},
+			RequiredScopes: []string{},
+		}
+		var token string
+		if p.BearerToken != nil {
+			token = string(*p.BearerToken)
+		}
+		ctx, err = authJWTFn(ctx, token, &sc)
+		if err != nil {
+			return nil, err
+		}
+		return nil, s.RestoreItxPastMeetingTranscript(ctx, p)
 	}
 }
 

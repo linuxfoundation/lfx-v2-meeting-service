@@ -148,6 +148,26 @@ func (s *PastMeetingService) DeletePastMeetingRecording(ctx context.Context, pas
 	return s.pastMeetingClient.DeletePastMeetingRecording(ctx, pastMeetingID, req)
 }
 
+// RestorePastMeetingRecording restores a deleted past meeting recording via ITX proxy, stamping the requesting user as
+// restored_by. Heimdall authorizes the organizer relation on the past meeting in the path, as for the delete.
+func (s *PastMeetingService) RestorePastMeetingRecording(ctx context.Context, pastMeetingID string) error {
+	req, err := s.buildRestoredBy(ctx)
+	if err != nil {
+		return err
+	}
+	return s.pastMeetingClient.RestorePastMeetingRecording(ctx, pastMeetingID, req)
+}
+
+// RestorePastMeetingTranscript restores a deleted past meeting transcript via ITX proxy, stamping the requesting user
+// as restored_by. See RestorePastMeetingRecording for the authorization.
+func (s *PastMeetingService) RestorePastMeetingTranscript(ctx context.Context, pastMeetingID string) error {
+	req, err := s.buildRestoredBy(ctx)
+	if err != nil {
+		return err
+	}
+	return s.pastMeetingClient.RestorePastMeetingTranscript(ctx, pastMeetingID, req)
+}
+
 // DeletePastMeetingTranscript deletes a past meeting's transcript via ITX proxy, stamping the requesting user as
 // deleted_by. See DeletePastMeetingRecording for the authorization.
 func (s *PastMeetingService) DeletePastMeetingTranscript(ctx context.Context, pastMeetingID string) error {

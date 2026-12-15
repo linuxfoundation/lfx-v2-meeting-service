@@ -30,6 +30,12 @@ type fakePastMeetingClient struct {
 	deletedIDs  map[string]string
 	deleteErr   error
 	deleteCalls int
+
+	// restored records the artifact restore requests: "recording" or "transcript" mapped to the request sent.
+	restored     map[string]*itx.RestorePastMeetingArtifactRequest
+	restoredIDs  map[string]string
+	restoreErr   error
+	restoreCalls int
 }
 
 func (f *fakePastMeetingClient) recordDelete(artifact, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error {
@@ -47,6 +53,23 @@ func (f *fakePastMeetingClient) DeletePastMeetingRecording(_ context.Context, pa
 
 func (f *fakePastMeetingClient) DeletePastMeetingTranscript(_ context.Context, pastMeetingID string, req *itx.DeletePastMeetingArtifactRequest) error {
 	return f.recordDelete("transcript", pastMeetingID, req)
+}
+
+func (f *fakePastMeetingClient) recordRestore(artifact, pastMeetingID string, req *itx.RestorePastMeetingArtifactRequest) error {
+	f.restoreCalls++
+	if f.restored == nil {
+		f.restored, f.restoredIDs = map[string]*itx.RestorePastMeetingArtifactRequest{}, map[string]string{}
+	}
+	f.restored[artifact], f.restoredIDs[artifact] = req, pastMeetingID
+	return f.restoreErr
+}
+
+func (f *fakePastMeetingClient) RestorePastMeetingRecording(_ context.Context, pastMeetingID string, req *itx.RestorePastMeetingArtifactRequest) error {
+	return f.recordRestore("recording", pastMeetingID, req)
+}
+
+func (f *fakePastMeetingClient) RestorePastMeetingTranscript(_ context.Context, pastMeetingID string, req *itx.RestorePastMeetingArtifactRequest) error {
+	return f.recordRestore("transcript", pastMeetingID, req)
 }
 
 func (f *fakePastMeetingClient) CreatePastMeeting(_ context.Context, req *itx.CreatePastMeetingRequest) (*itx.PastMeetingResponse, error) {
@@ -425,6 +448,65 @@ func TestPastMeetingService_DeletePastMeetingArtifacts(t *testing.T) {
 			svc := newPastMeetingSvc(client, "proj-1", nil)
 
 			err := del(svc, ctxWithPrincipal("alice", ""))
+
+			assert.Equal(t, domain.ErrorTypeNotFound, domain.GetErrorType(err))
+		})
+	}
+}
+
+func TestPastMeetingService_RestorePastMeetingArtifacts(t *testing.T) {
+	for _, artifact := range []string{"recording", "transcript"} {
+		restore := func(svc *PastMeetingService, ctx context.Context) error {
+			if artifact == "recording" {
+				return svc.RestorePastMeetingRecording(ctx, "pm-1")
+			}
+			return svc.RestorePastMeetingTranscript(ctx, "pm-1")
+		}
+
+		t.Run(artifact+": restores it and stamps the requesting user as restored_by", func(t *testing.T) {
+			client := &fakePastMeetingClient{}
+			reader := &fakeUserMetadataReader{profile: &domain.UserProfile{
+				Username: "alice", Name: "Alice Example", Email: "alice@example.com", AvatarURL: "https://example.com/a.png",
+			}}
+			svc := newPastMeetingSvc(client, "proj-1", reader)
+
+			require.NoError(t, restore(svc, ctxWithPrincipal("alice", "")))
+
+			assert.Equal(t, "pm-1", client.restoredIDs[artifact])
+			require.NotNil(t, client.restored[artifact])
+			require.NotNil(t, client.restored[artifact].RestoredBy)
+			assert.Equal(t, "alice", client.restored[artifact].RestoredBy.Username)
+			assert.Equal(t, "Alice Example", client.restored[artifact].RestoredBy.Name)
+			assert.Empty(t, client.restored[artifact].RestoredBy.Email, "the email must not reach ITX, which indexes updated_by")
+			assert.Empty(t, client.restored[artifact].RestoredBy.ProfilePicture)
+			assert.Len(t, client.restored, 1, "only the requested artifact is restored")
+			assert.Zero(t, client.deleteCalls, "a restore never deletes")
+		})
+
+		t.Run(artifact+": without an authenticated user ITX is not called", func(t *testing.T) {
+			client := &fakePastMeetingClient{}
+			svc := newPastMeetingSvc(client, "proj-1", nil)
+
+			err := restore(svc, context.Background())
+
+			assert.Equal(t, domain.ErrorTypeForbidden, domain.GetErrorType(err))
+			assert.Zero(t, client.restoreCalls)
+		})
+
+		t.Run(artifact+": a conflict from ITX (Zoom no longer has the files) is returned", func(t *testing.T) {
+			client := &fakePastMeetingClient{restoreErr: domain.NewConflictError("no longer in the trash")}
+			svc := newPastMeetingSvc(client, "proj-1", nil)
+
+			err := restore(svc, ctxWithPrincipal("alice", ""))
+
+			assert.Equal(t, domain.ErrorTypeConflict, domain.GetErrorType(err))
+		})
+
+		t.Run(artifact+": a not found from ITX is returned", func(t *testing.T) {
+			client := &fakePastMeetingClient{restoreErr: domain.NewNotFoundError("not found")}
+			svc := newPastMeetingSvc(client, "proj-1", nil)
+
+			err := restore(svc, ctxWithPrincipal("alice", ""))
 
 			assert.Equal(t, domain.ErrorTypeNotFound, domain.GetErrorType(err))
 		})
