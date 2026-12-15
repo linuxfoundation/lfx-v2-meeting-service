@@ -1442,6 +1442,7 @@ Envelope `tags`:
         "meeting_uuid": "zoom-uuid"
     },
     "email_sent": false,
+    "visibility": "public",
     "committees": [
         {
             "uid": "committee-uuid-1"
