@@ -455,13 +455,21 @@ func (p *NATSPublisher) PublishPastMeetingParticipantEvent(ctx context.Context, 
 	return nil
 }
 
+// pastMeetingArtifactIsPublic reports whether a recording, transcript or summary is indexed
+// as public: only when its past meeting is public and the artifact's own access setting
+// (recording_access, transcript_access or ai_summary_access, read from the past meeting) is
+// "public". A public artifact of a private meeting stays behind the access check.
+func pastMeetingArtifactIsPublic(pastMeetingVisibility, access string) bool {
+	return pastMeetingVisibility == "public" && access == "public"
+}
+
 // PublishPastMeetingRecordingEvent publishes a recording event to the indexer only; it sends no
 // FGA message (see the note at the end of the function).
 func (p *NATSPublisher) PublishPastMeetingRecordingEvent(ctx context.Context, action string, recording *models.RecordingEventData) error {
 	p.logger.InfoContext(ctx, "publishing past meeting recording event", "action", action, "recording_id", recording.ID)
 
 	tags := recording.Tags()
-	isPublic := recording.RecordingAccess == "public"
+	isPublic := pastMeetingArtifactIsPublic(recording.Visibility, recording.RecordingAccess)
 	indexerMsg := indexerTypes.IndexerMessageEnvelope{
 		Action:  indexerConstants.MessageAction(action),
 		Headers: map[string]string{"authorization": authorizationHeaderValue},
@@ -498,7 +506,7 @@ func (p *NATSPublisher) PublishPastMeetingTranscriptEvent(ctx context.Context, a
 	p.logger.InfoContext(ctx, "publishing past meeting transcript event", "action", action, "transcript_id", transcript.ID)
 
 	tags := transcript.Tags()
-	isPublic := transcript.TranscriptAccess == "public"
+	isPublic := pastMeetingArtifactIsPublic(transcript.Visibility, transcript.TranscriptAccess)
 	indexerMsg := indexerTypes.IndexerMessageEnvelope{
 		Action:  indexerConstants.MessageAction(action),
 		Headers: map[string]string{"authorization": authorizationHeaderValue},
@@ -570,13 +578,14 @@ func pastMeetingSummaryIndexerMessage(action string, summary *models.SummaryEven
 // summary_approver as well because auditor is broader than it, and the history
 // audience must not exceed the access audience.
 //
-// Any other summary is public when ai_summary_access is "public" and is checked
-// against v1_past_meeting#ai_summary_viewer, with auditor for history.
+// Any other summary is public when its past meeting is public and ai_summary_access
+// is "public", and is checked against v1_past_meeting#ai_summary_viewer, with
+// auditor for history.
 //
 // Every publish carries the full config, so approving a summary (or revoking an
 // approval) re-indexes the document with the matching relation.
 func PastMeetingSummaryIndexingConfig(summary *models.SummaryEventData, summaryAccess string) *indexerTypes.IndexingConfig {
-	isPublic := summaryAccess == "public"
+	isPublic := pastMeetingArtifactIsPublic(summary.Visibility, summaryAccess)
 	accessRelation := "ai_summary_viewer"
 	historyRelation := "auditor"
 	if summary.AwaitingApproval() {

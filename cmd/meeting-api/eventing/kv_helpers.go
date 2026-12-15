@@ -64,6 +64,9 @@ type parentPastMeetingInfo struct {
 	PrimaryCommitteeSFID string
 	RecordingAccess      string
 	TranscriptAccess     string
+	// Visibility is the past meeting's own visibility ("public" or "private"). Its artifacts are
+	// indexed as public only when it is "public".
+	Visibility string
 }
 
 // lookupParentPastMeeting fetches all key fields from the parent past meeting record in the
@@ -108,6 +111,7 @@ func lookupParentPastMeeting(
 		PrimaryCommitteeSFID: utils.GetString(pastMeetingData["committee"]),
 		RecordingAccess:      utils.GetString(pastMeetingData["recording_access"]),
 		TranscriptAccess:     utils.GetString(pastMeetingData["transcript_access"]),
+		Visibility:           utils.GetString(pastMeetingData["visibility"]),
 	}, nil
 }
 

@@ -65,9 +65,9 @@ func summaryV1Record(t *testing.T, requiresApproval, approved bool) map[string]a
 }
 
 // newSummaryTestHandlers wires handlers whose parent past meeting has the given
-// ai_summary_access and whose summary mapping is absent on the first lookup and
-// present afterwards, as it is after the first successful publish.
-func newSummaryTestHandlers(t *testing.T, aiSummaryAccess string) (*EventHandlers, *summaryRecordingPublisher) {
+// visibility and ai_summary_access and whose summary mapping is absent on the first
+// lookup and present afterwards, as it is after the first successful publish.
+func newSummaryTestHandlers(t *testing.T, visibility, aiSummaryAccess string) (*EventHandlers, *summaryRecordingPublisher) {
 	t.Helper()
 
 	objectsKV := &mockKeyValue{}
@@ -76,6 +76,7 @@ func newSummaryTestHandlers(t *testing.T, aiSummaryAccess string) (*EventHandler
 		value: mustMarshalJSON(t, map[string]any{
 			"meeting_and_occurrence_id": testSummaryMeetOcc,
 			"proj_id":                   "proj-sfid",
+			"visibility":                visibility,
 			"ai_summary_access":         aiSummaryAccess,
 		}),
 	}, nil)
@@ -139,7 +140,7 @@ func TestHandlePastMeetingSummaryUpdate_ApprovalReindexes(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			h, publisher := newSummaryTestHandlers(t, "public")
+			h, publisher := newSummaryTestHandlers(t, "public", "public")
 
 			for i, s := range tt.steps {
 				retry := handleKVPut(context.Background(), testSummaryKVKey, summaryV1Record(t, s.requiresApproval, s.approved), h)
@@ -149,6 +150,7 @@ func TestHandlePastMeetingSummaryUpdate_ApprovalReindexes(t *testing.T) {
 				got := publisher.published[i]
 				assert.Equal(t, s.wantAction, got.action)
 				assert.Equal(t, "public", got.access)
+				assert.Equal(t, "public", got.data.Visibility)
 				assert.Equal(t, s.approved, got.data.Approved)
 
 				cfg := eventing.PastMeetingSummaryIndexingConfig(got.data, got.access)
@@ -161,11 +163,29 @@ func TestHandlePastMeetingSummaryUpdate_ApprovalReindexes(t *testing.T) {
 	}
 }
 
+// TestHandlePastMeetingSummaryUpdate_PrivatePastMeeting verifies that an approved
+// summary with public ai_summary_access is not indexed as public when its past
+// meeting is private: the published document carries the past meeting's visibility.
+func TestHandlePastMeetingSummaryUpdate_PrivatePastMeeting(t *testing.T) {
+	h, publisher := newSummaryTestHandlers(t, "private", "public")
+
+	retry := handleKVPut(context.Background(), testSummaryKVKey, summaryV1Record(t, true, true), h)
+	require.False(t, retry)
+	require.Len(t, publisher.published, 1)
+
+	got := publisher.published[0]
+	assert.Equal(t, "private", got.data.Visibility)
+	cfg := eventing.PastMeetingSummaryIndexingConfig(got.data, got.access)
+	require.NotNil(t, cfg.Public)
+	assert.False(t, *cfg.Public)
+	assert.Equal(t, "ai_summary_viewer", cfg.AccessCheckRelation)
+}
+
 // TestHandlePastMeetingSummaryUpdate_DropsWebhookPayload verifies that a v1 record
 // carrying the provider webhook payload still decodes, and that the payload does
 // not reach the index document.
 func TestHandlePastMeetingSummaryUpdate_DropsWebhookPayload(t *testing.T) {
-	h, publisher := newSummaryTestHandlers(t, "public")
+	h, publisher := newSummaryTestHandlers(t, "public", "public")
 
 	retry := handleKVPut(context.Background(), testSummaryKVKey, summaryV1Record(t, false, false), h)
 	require.False(t, retry)

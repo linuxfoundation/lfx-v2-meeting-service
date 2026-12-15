@@ -270,6 +270,74 @@ func TestHandlePastMeetingRecordingUpdate_AccessOverride(t *testing.T) {
 	})
 }
 
+// TestHandlePastMeetingRecordingUpdate_ParentVisibility verifies that the recording and
+// transcript documents carry the parent past meeting's visibility, not the snapshot on the
+// recording record, since the index treats an artifact as public only when its past meeting is.
+func TestHandlePastMeetingRecordingUpdate_ParentVisibility(t *testing.T) {
+	const meetingAndOccID = "99000000002:1700000000"
+
+	run := func(t *testing.T, snapshotVisibility string, parent map[string]any) *recordingTestPublisher {
+		t.Helper()
+		recordingKey := "itx-zoom-past-meetings-recordings." + meetingAndOccID
+		parentKey := "itx-zoom-past-meetings." + meetingAndOccID
+
+		v1Objects := &mockKeyValue{}
+		if parent == nil {
+			v1Objects.On("Get", mock.Anything, parentKey).Return(nil, jetstream.ErrKeyNotFound)
+		} else {
+			v1Objects.On("Get", mock.Anything, parentKey).Return(mockKeyValueEntry{key: parentKey, value: mustMsgpackKV(t, parent)}, nil)
+		}
+		v1Mappings := &mockKeyValue{}
+		v1Mappings.On("Get", mock.Anything, mock.Anything).Return(nil, jetstream.ErrKeyNotFound)
+		v1Mappings.On("Put", mock.Anything, "v1_past_meeting_recordings."+meetingAndOccID, mock.Anything).Return(uint64(1), nil)
+
+		pub := &recordingTestPublisher{}
+		h := buildRecordingHandler(pub, v1Objects, v1Mappings)
+		require.False(t, h.handlePastMeetingRecordingUpdate(context.Background(), recordingKey, map[string]any{
+			"meeting_and_occurrence_id": meetingAndOccID,
+			"proj_id":                   "proj-sfid",
+			"visibility":                snapshotVisibility,
+			"recording_files": []any{
+				map[string]any{"file_type": "MP4"},
+				map[string]any{"file_type": "TRANSCRIPT"},
+			},
+		}))
+		require.NotNil(t, pub.recordingData)
+		require.NotNil(t, pub.transcriptData)
+		return pub
+	}
+
+	t.Run("a private past meeting overrides a public snapshot", func(t *testing.T) {
+		pub := run(t, "public", map[string]any{
+			"meeting_and_occurrence_id": meetingAndOccID,
+			"proj_id":                   "proj-sfid",
+			"visibility":                "private",
+			"recording_access":          "public",
+			"transcript_access":         "public",
+		})
+		assert.Equal(t, "private", pub.recordingData.Visibility)
+		assert.Equal(t, "private", pub.transcriptData.Visibility)
+	})
+
+	t.Run("a public past meeting overrides a private snapshot", func(t *testing.T) {
+		pub := run(t, "private", map[string]any{
+			"meeting_and_occurrence_id": meetingAndOccID,
+			"proj_id":                   "proj-sfid",
+			"visibility":                "public",
+			"recording_access":          "public",
+			"transcript_access":         "public",
+		})
+		assert.Equal(t, "public", pub.recordingData.Visibility)
+		assert.Equal(t, "public", pub.transcriptData.Visibility)
+	})
+
+	t.Run("a missing past meeting leaves no visibility", func(t *testing.T) {
+		pub := run(t, "public", nil)
+		assert.Empty(t, pub.recordingData.Visibility)
+		assert.Empty(t, pub.transcriptData.Visibility)
+	})
+}
+
 // TestConvertMapToRecordingData_LeavesOutChatFiles verifies that the saved chat file of a
 // recording reaches neither the recording nor the transcript document, so its links are not
 // indexed; the chat route is the only path that serves it.

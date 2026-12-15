@@ -22,6 +22,7 @@ func TestPastMeetingSummaryIndexingConfig(t *testing.T) {
 		name             string
 		requiresApproval bool
 		approved         bool
+		visibility       string
 		summaryAccess    string
 		wantPublic       bool
 		wantAccess       string
@@ -30,6 +31,7 @@ func TestPastMeetingSummaryIndexingConfig(t *testing.T) {
 		{
 			name:             "awaiting approval with public access is approver-only",
 			requiresApproval: true,
+			visibility:       "public",
 			summaryAccess:    "public",
 			wantPublic:       false,
 			wantAccess:       "summary_approver",
@@ -38,6 +40,7 @@ func TestPastMeetingSummaryIndexingConfig(t *testing.T) {
 		{
 			name:             "awaiting approval with participant access is approver-only",
 			requiresApproval: true,
+			visibility:       "public",
 			summaryAccess:    "meeting_participants",
 			wantPublic:       false,
 			wantAccess:       "summary_approver",
@@ -46,6 +49,7 @@ func TestPastMeetingSummaryIndexingConfig(t *testing.T) {
 		{
 			name:             "awaiting approval with no access value is approver-only",
 			requiresApproval: true,
+			visibility:       "public",
 			summaryAccess:    "",
 			wantPublic:       false,
 			wantAccess:       "summary_approver",
@@ -55,6 +59,7 @@ func TestPastMeetingSummaryIndexingConfig(t *testing.T) {
 			name:             "approved with public access is public",
 			requiresApproval: true,
 			approved:         true,
+			visibility:       "public",
 			summaryAccess:    "public",
 			wantPublic:       true,
 			wantAccess:       "ai_summary_viewer",
@@ -64,6 +69,7 @@ func TestPastMeetingSummaryIndexingConfig(t *testing.T) {
 			name:             "approved with host access uses ai_summary_viewer",
 			requiresApproval: true,
 			approved:         true,
+			visibility:       "public",
 			summaryAccess:    "meeting_hosts",
 			wantPublic:       false,
 			wantAccess:       "ai_summary_viewer",
@@ -71,6 +77,7 @@ func TestPastMeetingSummaryIndexingConfig(t *testing.T) {
 		},
 		{
 			name:          "approval not required with public access is public",
+			visibility:    "public",
 			summaryAccess: "public",
 			wantPublic:    true,
 			wantAccess:    "ai_summary_viewer",
@@ -78,6 +85,7 @@ func TestPastMeetingSummaryIndexingConfig(t *testing.T) {
 		},
 		{
 			name:          "approval not required with host access uses ai_summary_viewer",
+			visibility:    "public",
 			summaryAccess: "meeting_hosts",
 			wantPublic:    false,
 			wantAccess:    "ai_summary_viewer",
@@ -85,7 +93,24 @@ func TestPastMeetingSummaryIndexingConfig(t *testing.T) {
 		},
 		{
 			name:          "approval not required with no access value is not public",
+			visibility:    "public",
 			summaryAccess: "",
+			wantPublic:    false,
+			wantAccess:    "ai_summary_viewer",
+			wantHistory:   "auditor",
+		},
+		{
+			name:          "approved with public access on a private past meeting is not public",
+			approved:      true,
+			visibility:    "private",
+			summaryAccess: "public",
+			wantPublic:    false,
+			wantAccess:    "ai_summary_viewer",
+			wantHistory:   "auditor",
+		},
+		{
+			name:          "public access with no past meeting visibility is not public",
+			summaryAccess: "public",
 			wantPublic:    false,
 			wantAccess:    "ai_summary_viewer",
 			wantHistory:   "auditor",
@@ -100,6 +125,7 @@ func TestPastMeetingSummaryIndexingConfig(t *testing.T) {
 				MeetingID:              "12345678901",
 				RequiresApproval:       tt.requiresApproval,
 				Approved:               tt.approved,
+				Visibility:             tt.visibility,
 			}
 
 			cfg := PastMeetingSummaryIndexingConfig(summary, tt.summaryAccess)
@@ -152,6 +178,7 @@ func TestPastMeetingSummaryIndexerMessage(t *testing.T) {
 				MeetingID:              "12345678901",
 				RequiresApproval:       true,
 				Approved:               tt.approved,
+				Visibility:             "public",
 			}
 
 			msg := pastMeetingSummaryIndexerMessage("updated", summary, "public")
@@ -165,6 +192,27 @@ func TestPastMeetingSummaryIndexerMessage(t *testing.T) {
 			assert.Equal(t, "v1_past_meeting:"+meetingAndOccID, msg.IndexingConfig.AccessCheckObject)
 			assert.Equal(t, tt.wantAccess, msg.IndexingConfig.AccessCheckRelation)
 			assert.Equal(t, tt.wantHistory, msg.IndexingConfig.HistoryCheckRelation)
+		})
+	}
+}
+
+func TestPastMeetingArtifactIsPublic(t *testing.T) {
+	tests := []struct {
+		name       string
+		visibility string
+		access     string
+		want       bool
+	}{
+		{name: "public access on a public past meeting is public", visibility: "public", access: "public", want: true},
+		{name: "public access on a private past meeting is not public", visibility: "private", access: "public", want: false},
+		{name: "public access with no past meeting visibility is not public", visibility: "", access: "public", want: false},
+		{name: "participant access on a public past meeting is not public", visibility: "public", access: "meeting_participants", want: false},
+		{name: "host access on a public past meeting is not public", visibility: "public", access: "meeting_hosts", want: false},
+		{name: "no access value on a public past meeting is not public", visibility: "public", access: "", want: false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, pastMeetingArtifactIsPublic(tt.visibility, tt.access))
 		})
 	}
 }

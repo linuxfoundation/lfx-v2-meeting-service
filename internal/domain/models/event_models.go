@@ -1255,6 +1255,7 @@ type SummaryEventData struct {
 	Platform                string            `json:"platform"` // Always "Zoom"
 	ZoomConfig              SummaryZoomConfig `json:"zoom_config"`
 	EmailSent               bool              `json:"email_sent"`
+	Visibility              string            `json:"visibility"` // The past meeting's visibility.
 	Committees              []Committee       `json:"committees,omitempty"`
 	CreatedAt               time.Time         `json:"created_at"`
 	UpdatedAt               time.Time         `json:"updated_at"`

@@ -634,7 +634,7 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 | `title` | string | Meeting topic (from the record's `topic`) |
 | `transcript_access` | string (optional) | Sourced from the **parent past meeting record** (authoritative); falls back to `"meeting_hosts"` when empty and the record has transcript files. Omitted when empty. The recording record's own snapshot is overridden at index time |
 | `transcript_enabled` | bool | `true` when the record has at least one `TRANSCRIPT` or `TIMELINE` file. Derived from the files, not copied from the record's `transcript_enabled` |
-| `visibility` | string | The record's `visibility`, copied as is. It does not drive the `public` flag |
+| `visibility` | string | The parent past meeting's `visibility` (not the recording record's own snapshot); empty when the parent is not found. The `public` flag is `true` only when it is `"public"` |
 | `recording_count` | int | The record's `recording_count`, copied as is. It counts the source files before the split, so it can be larger than the length of `recording_files` |
 | `recording_files` | []object | Non-transcript files only (see **File split** above and the [Recording File schema](#recording-file-schema)); `null` when the record has none |
 | `sessions` | []object | Recording sessions (see [Recording Session schema](#recording-session-schema)) |
@@ -699,7 +699,7 @@ Used by `sessions` on both the recording and the transcript document. The sessio
 | `access_check_relation` | `recording_viewer` |
 | `history_check_object` | `v1_past_meeting:{meeting_and_occurrence_id}` |
 | `history_check_relation` | `auditor` |
-| `public` | `true` when the document's `recording_access` is `"public"`, `false` otherwise |
+| `public` | `true` when the document's `visibility` and `recording_access` are both `"public"`, `false` otherwise |
 
 The `public` flag is derived from `recording_access`, which is sourced from the **parent past meeting record** at index time (not the recording record's own snapshot). The `recording_viewer` tuples that the access check resolves are also written from the parent past meeting record's `recording_access` (see the [FGA contract](fga-contract.md#v1-past-meeting)); this document sends no FGA message. Every past meeting update republishes this document from the current recording record, so a change to the parent's `recording_access` re-indexes it with the matching `public` flag.
 
@@ -750,7 +750,7 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 | `platform` | string | Meeting platform (always `"Zoom"`) |
 | `transcript_access` | string | Sourced from the **parent past meeting record** (authoritative); falls back to `"meeting_hosts"` when empty. The recording record's own snapshot is overridden at index time |
 | `title` | string | Meeting topic (from the record's `topic`) |
-| `visibility` | string | The record's `visibility`, copied as is. It does not drive the `public` flag |
+| `visibility` | string | The parent past meeting's `visibility` (not the recording record's own snapshot); empty when the parent is not found. The `public` flag is `true` only when it is `"public"` |
 | `recording_files` | []object | The record's `TRANSCRIPT` and `TIMELINE` files only (see [Recording File schema](#recording-file-schema)); never empty for a live transcript, and `null` on a deleted transcript (tombstone) |
 | `sessions` | []object | Recording sessions, the same list as on the recording document (see [Recording Session schema](#recording-session-schema)), except that every `share_url` is empty when the transcript or the recording was deleted by a user: the share URLs play the whole recording |
 | `start_time` | string (RFC3339) | Recording start time |
@@ -784,7 +784,7 @@ The `public` flag is derived from `recording_access`, which is sourced from the 
 | `access_check_relation` | `transcript_viewer` |
 | `history_check_object` | `v1_past_meeting:{meeting_and_occurrence_id}` |
 | `history_check_relation` | `auditor` |
-| `public` | `true` when the document's `transcript_access` is `"public"`, `false` otherwise |
+| `public` | `true` when the document's `visibility` and `transcript_access` are both `"public"`, `false` otherwise |
 
 The `public` flag is derived from `transcript_access`, which is sourced from the **parent past meeting record** at index time (not the recording record's own snapshot). The `transcript_viewer` tuples that the access check resolves are also written from the parent past meeting record's `transcript_access` (see the [FGA contract](fga-contract.md#v1-past-meeting)); this document sends no FGA message. Every past meeting update republishes this document from the current recording record, so a change to the parent's `transcript_access` re-indexes it with the matching `public` flag. When the recording record has no `TRANSCRIPT` or `TIMELINE` files and its transcript was not deleted by a user, the transcript document is deleted instead; a transcript deleted by a user stays indexed as a tombstone (see **Deleted transcript**).
 
@@ -844,6 +844,7 @@ The `public` flag is derived from `transcript_access`, which is sourced from the
 | `platform` | string | Meeting platform (always `"Zoom"`) |
 | `zoom_config` | object | Zoom identifiers (has `meeting_id` string and `meeting_uuid` string) |
 | `email_sent` | bool | Whether a summary notification email has been sent |
+| `visibility` | string | The parent past meeting's `visibility`; empty when the record does not carry one. The `public` flag is `true` only when it is `"public"` |
 | `committees` | []object (optional) | Associated committees sourced from the parent past meeting (see [Committee schema](#committee-schema)) |
 | `created_at` | string (RFC3339) | Creation time |
 | `updated_at` | string (RFC3339) | Last update time |
@@ -878,7 +879,7 @@ The access relation depends on the summary's approval state. A summary awaiting 
 | `access_check_relation` | `summary_approver` | `ai_summary_viewer` |
 | `history_check_object` | `v1_past_meeting:{meeting_and_occurrence_id}` | `v1_past_meeting:{meeting_and_occurrence_id}` |
 | `history_check_relation` | `summary_approver` | `auditor` |
-| `public` | `false` | `true` when `ai_summary_access == "public"`, `false` otherwise |
+| `public` | `false` | `true` when `visibility == "public"` and `ai_summary_access == "public"`, `false` otherwise |
 
 The history check uses `summary_approver` while a summary awaits approval because `auditor` is broader than `summary_approver` in the platform model; the history audience never exceeds the access audience.
 

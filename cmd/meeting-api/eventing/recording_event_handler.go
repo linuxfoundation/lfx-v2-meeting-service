@@ -98,9 +98,14 @@ func (h *EventHandlers) handlePastMeetingRecordingUpdate(
 		recordingData.TranscriptAccess = ""
 	}
 
+	// The recording and transcript are public only when the past meeting is public, so their
+	// visibility is the parent's too, not the snapshot on the recording record.
+	recordingData.Visibility = parent.Visibility
+
 	if transcriptData != nil {
 		transcriptData.Committees = committees
 		transcriptData.TranscriptAccess = recordingData.TranscriptAccess
+		transcriptData.Visibility = parent.Visibility
 	}
 
 	// Determine action (created vs updated)
