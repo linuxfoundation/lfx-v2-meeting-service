@@ -672,7 +672,8 @@ The FGA-sync subjects above apply to meetings and past meetings. Registrants and
 A v1 recording record (`itx-zoom-past-meetings-recordings.{meeting_and_occurrence_id}`) is the only source of both the recording and the transcript documents. `convertMapToRecordingData` sorts the record's `recording_files` by `file_type`:
 
 - `TRANSCRIPT` (VTT transcript) and `TIMELINE` (JSON timeline) files go to the transcript document.
-- Every other file type (for example `MP4` video, `M4A` audio, `CHAT` chat log, `CC` closed captions) goes to the recording document.
+- `CHAT` (saved chat) files go to neither document, so their links are not indexed. The chat route (`GET /itx/past_meetings/{id}/chat`) reads them from the recording record and returns only the messages sent to everyone.
+- Every other file type (for example `MP4` video, `M4A` audio, `CC` closed captions) goes to the recording document.
 
 `handlePastMeetingRecordingUpdate` then publishes:
 

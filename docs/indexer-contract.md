@@ -613,7 +613,8 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 | `file_type` | Document |
 |---|---|
 | `TRANSCRIPT` (VTT transcript), `TIMELINE` (JSON timeline) | [Transcript](#v1-past-meeting-transcript) `recording_files` |
-| Any other value (for example `MP4` video, `M4A` audio, `CHAT` chat log, `CC` closed captions) | Recording `recording_files` |
+| `CHAT` (saved chat) | Neither: the entry and its links are not indexed. The saved chat is served only by `GET /itx/past_meetings/{id}/chat`, which returns the messages sent to everyone (see the [Past Meeting Chat API contract](api-contracts/itx-past-meeting-chat-api.md)) |
+| Any other value (for example `MP4` video, `M4A` audio, `CC` closed captions) | Recording `recording_files` |
 
 ### Data Schema
 
@@ -655,7 +656,7 @@ Used by `recording_files` on both the recording and the transcript document. Eve
 |---|---|---|
 | `id` | string | File unique identifier |
 | `meeting_id` | string | Associated meeting ID |
-| `file_type` | string | Zoom file type (for example `"MP4"`, `"M4A"`, `"CHAT"`, `"CC"` on the recording; `"TRANSCRIPT"`, `"TIMELINE"` on the transcript) |
+| `file_type` | string | Zoom file type (for example `"MP4"`, `"M4A"`, `"CC"` on the recording; `"TRANSCRIPT"`, `"TIMELINE"` on the transcript) |
 | `file_extension` | string | File extension (for example `"MP4"`, `"M4A"`, `"VTT"`, `"JSON"`) |
 | `file_size` | int64 | File size in bytes |
 | `recording_type` | string | Zoom recording type (e.g., `"shared_screen_with_speaker_view"`) |

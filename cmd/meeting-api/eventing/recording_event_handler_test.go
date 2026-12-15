@@ -5,6 +5,7 @@ package eventing
 
 import (
 	"context"
+	"encoding/json"
 	"io"
 	"log/slog"
 	"testing"
@@ -267,6 +268,39 @@ func TestHandlePastMeetingRecordingUpdate_AccessOverride(t *testing.T) {
 		assert.Equal(t, "meeting_hosts", pub.transcriptData.TranscriptAccess,
 			"transcript doc TranscriptAccess must also use parent value")
 	})
+}
+
+// TestConvertMapToRecordingData_LeavesOutChatFiles verifies that the saved chat file of a
+// recording reaches neither the recording nor the transcript document, so its links are not
+// indexed; the chat route is the only path that serves it.
+func TestConvertMapToRecordingData_LeavesOutChatFiles(t *testing.T) {
+	const chatURL = "https://zoom.example.com/rec/download/chat-file"
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+
+	recording, transcript, err := convertMapToRecordingData(context.Background(), map[string]any{
+		"meeting_and_occurrence_id": "99000000003:1700000000",
+		"proj_id":                   "proj-sfid",
+		"recording_files": []any{
+			map[string]any{"id": "f-1", "file_type": "MP4", "play_url": "https://zoom.example.com/rec/play/video"},
+			map[string]any{"id": "f-2", "file_type": "CHAT", "download_url": chatURL, "play_url": chatURL},
+			map[string]any{"id": "f-3", "file_type": "TRANSCRIPT", "download_url": "https://zoom.example.com/rec/download/vtt"},
+		},
+	}, recordingTestIDMapper{}, logger)
+	require.NoError(t, err)
+	require.NotNil(t, recording)
+	require.NotNil(t, transcript)
+
+	require.Len(t, recording.RecordingFiles, 1)
+	assert.Equal(t, "MP4", recording.RecordingFiles[0].FileType)
+	require.Len(t, transcript.RecordingFiles, 1)
+	assert.Equal(t, "TRANSCRIPT", transcript.RecordingFiles[0].FileType)
+
+	for name, doc := range map[string]any{"recording": recording, "transcript": transcript} {
+		b, err := json.Marshal(doc)
+		require.NoError(t, err)
+		assert.NotContains(t, string(b), chatURL, "%s document must not carry the chat file link", name)
+		assert.NotContains(t, string(b), `"CHAT"`, "%s document must not list the chat file", name)
+	}
 }
 
 // publishRecordingUpdate runs the recording handler on data, the recording record of the past meeting, whose parent
