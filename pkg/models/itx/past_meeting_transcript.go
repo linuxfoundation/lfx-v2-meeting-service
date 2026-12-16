@@ -45,7 +45,8 @@ type PastMeetingTranscriptSession struct {
 }
 
 // PastMeetingTranscriptTurn is a run of consecutive cues by one speaker within one
-// session. Text is data: returned as the provider wrote it, never interpreted.
+// session, split before it would reach the page's character bound. Text is data:
+// returned as the provider wrote it, never interpreted.
 type PastMeetingTranscriptTurn struct {
 	// Session is the index of the turn's session in Sessions.
 	Session int `json:"session"`

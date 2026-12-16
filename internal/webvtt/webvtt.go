@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // ErrNotWebVTT means the file does not open with the WEBVTT signature: it is not
@@ -36,7 +37,7 @@ type Cue struct {
 	Text string
 }
 
-// Turn is a run of consecutive cues by one speaker.
+// Turn is a run of consecutive cues by one speaker, bounded in length (see Turns).
 type Turn struct {
 	// Start is the first cue's Start.
 	Start string
@@ -207,20 +208,35 @@ func allDigits(s string) bool {
 }
 
 // Turns merges consecutive cues of one speaker into turns, in order. Cues with
-// no speaker merge with each other the same way. The result is never nil.
-func Turns(cues []Cue) []Turn {
+// no speaker merge with each other the same way. A run is split at a cue
+// boundary before the turn's speaker and text would reach maxChars characters
+// (Unicode characters, not bytes): the next piece is a new turn of the same
+// speaker, starting at its first cue. A turn therefore stays under maxChars
+// unless a single cue alone reaches it. The result is never nil.
+func Turns(cues []Cue, maxChars int) []Turn {
 	turns := make([]Turn, 0)
-	for i := 0; i < len(cues); {
-		j := i + 1
-		for j < len(cues) && cues[j].Speaker == cues[i].Speaker {
-			j++
+	var texts []string
+	var current Turn
+	chars := 0 // characters of current's speaker and joined text
+	flush := func() {
+		if len(texts) > 0 {
+			current.Text = strings.Join(texts, " ")
+			turns = append(turns, current)
 		}
-		texts := make([]string, 0, j-i)
-		for _, c := range cues[i:j] {
-			texts = append(texts, c.Text)
-		}
-		turns = append(turns, Turn{Start: cues[i].Start, Speaker: cues[i].Speaker, Text: strings.Join(texts, " ")})
-		i = j
+		texts = nil
 	}
+	for _, c := range cues {
+		textChars := utf8.RuneCountInString(c.Text)
+		if len(texts) > 0 && c.Speaker == current.Speaker && chars+1+textChars < maxChars {
+			texts = append(texts, c.Text)
+			chars += 1 + textChars // the joining space and the cue's text
+			continue
+		}
+		flush()
+		current = Turn{Start: c.Start, Speaker: c.Speaker}
+		texts = []string{c.Text}
+		chars = utf8.RuneCountInString(c.Speaker) + textChars
+	}
+	flush()
 	return turns
 }

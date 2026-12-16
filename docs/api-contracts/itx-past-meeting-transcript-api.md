@@ -72,11 +72,11 @@ The path is shared with `DELETE /itx/past_meetings/{past_meeting_id}/transcript`
 
 ### Pages
 
-A page is the turns `[offset, offset+limit)`, and it also **stops early** so that the characters of its turns' `speaker` and `text` together stay under **40,000** (Unicode characters, not bytes). A page always holds at least one turn while `offset < total_turns`, so a single turn longer than the bound is returned alone. `next_offset` tells the client where the next page starts whichever bound ended this one.
+A page is the turns `[offset, offset+limit)`, and it also **stops early** so that the characters of its turns' `speaker` and `text` together stay under **40,000** (Unicode characters, not bytes). A page always holds at least one turn while `offset < total_turns`. Because a turn is itself kept under the same bound (see Turns), every page stays under 40,000 characters, unless a single cue alone reaches the bound: that cue is a turn of its own and is returned alone on its page. `next_offset` tells the client where the next page starts whichever bound ended this one.
 
 ### Turns
 
-A turn is a run of consecutive cues by one speaker **within one session**: the same speaker at the end of one session and the start of the next makes two turns. Cue numbers and cue end times are dropped.
+A turn is a run of consecutive cues by one speaker **within one session**: the same speaker at the end of one session and the start of the next makes two turns. Cues without a speaker form runs the same way. A run is **split at a cue boundary** before the turn's `speaker` and `text` would reach 40,000 characters: each piece is its own turn, with the speaker repeated and its own `offset` (its first cue's start). So a long stretch by one voice (a solo presenter, a room's single audio feed, a transcript without speaker names) comes back as several turns over several pages. Cue numbers and cue end times are dropped.
 
 ### Transcript text is data
 
@@ -114,7 +114,7 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | Fetch timeout, per file, body included | 15 s | `constants.PastMeetingChatFetchTimeout` (the chat route's fetcher is reused) |
 | Bytes read per file | 5 MB (5 242 880 bytes), counted on the streamed body. A longer file is cut at its last complete cue and the response is `truncated: true` | `constants.PastMeetingTranscriptMaxBytes` |
 | `limit` | default 500, maximum 2000 | `constants.PastMeetingTranscriptDefaultLimit`, `constants.PastMeetingTranscriptMaxLimit` |
-| Characters per page | under 40,000 (`speaker` and `text` of each turn), at least one turn | `constants.PastMeetingTranscriptMaxPageChars` |
+| Characters per page, and per turn | under 40,000 (`speaker` and `text` of each turn), at least one turn per page; only a single cue that alone reaches the bound exceeds it | `constants.PastMeetingTranscriptMaxPageChars` |
 | Redirects followed per fetch | at most 5, `https` only, with the `Referer` header removed | `internal/infrastructure/chatfile` |
 | Files per request | every `TRANSCRIPT` file of the record, fetched sequentially, each under its own timeout | `internal/service/itx/past_meeting_transcript_service.go` |
 

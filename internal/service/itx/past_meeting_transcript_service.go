@@ -59,7 +59,7 @@ type PastMeetingTranscriptService struct {
 // NewPastMeetingTranscriptService creates a PastMeetingTranscriptService. records may
 // be nil when NATS is not configured; GetPastMeetingTranscript then answers 503.
 // maxBytes caps the bytes read from each TRANSCRIPT file and maxPageChars the
-// characters of one page (constants.PastMeetingTranscriptMaxBytes and
+// characters of one page and of one turn (a longer run of one speaker is split) (constants.PastMeetingTranscriptMaxBytes and
 // constants.PastMeetingTranscriptMaxPageChars in production; tests pass small values).
 func NewPastMeetingTranscriptService(records domain.RecordingRecordReader, fetcher domain.RecordingFileFetcher, maxBytes int64, maxPageChars int) *PastMeetingTranscriptService {
 	return &PastMeetingTranscriptService{records: records, fetcher: fetcher, maxBytes: maxBytes, maxPageChars: maxPageChars}
@@ -142,7 +142,7 @@ func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, past
 				"meeting_and_occurrence_id", pastMeetingID, "session_index", i, "session_count", len(files))
 			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
 		}
-		sessions = append(sessions, transcriptSession{file: file, turns: webvtt.Turns(cues), truncated: capped})
+		sessions = append(sessions, transcriptSession{file: file, turns: webvtt.Turns(cues, s.maxPageChars), truncated: capped})
 	}
 	return sessions, nil
 }

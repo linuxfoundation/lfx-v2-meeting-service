@@ -11,12 +11,14 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain/models"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/models/itx"
 )
 
@@ -199,7 +201,7 @@ func TestPastMeetingTranscriptService_GetPastMeetingTranscript(t *testing.T) {
 			{"two turns are 64 characters, under 65", 65, 0, 2, intPtr(2)},
 			{"two turns reaching the ceiling exactly do not fit", 64, 0, 1, intPtr(1)},
 			{"all three fit under 97", 97, 0, 3, nil},
-			{"a first turn larger than the ceiling is still returned", 10, 0, 1, intPtr(1)},
+			{"a single cue larger than the ceiling is returned alone", 10, 0, 1, intPtr(1)},
 			{"the ceiling applies from the offset", 65, 1, 2, nil},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
@@ -209,6 +211,51 @@ func TestPastMeetingTranscriptService_GetPastMeetingTranscript(t *testing.T) {
 				assert.Equal(t, 3, resp.TotalTurns)
 				assert.Len(t, resp.Turns, tc.wantTurns)
 				assert.Equal(t, tc.wantNext, resp.NextOffset)
+			})
+		}
+	})
+
+	t.Run("a long run of one speaker or of unlabelled cues pages under the production ceiling", func(t *testing.T) {
+		// About fifty minutes of cues, all by one label or by none: without the split
+		// this would be one turn of about 160,000 characters on one page.
+		for name, prefix := range map[string]string{"unlabelled": "", "one room's audio": "Conference Room: "} {
+			t.Run(name, func(t *testing.T) {
+				var b strings.Builder
+				b.WriteString("WEBVTT\n")
+				var want []string
+				for i := 0; i < 3000; i++ {
+					text := fmt.Sprintf("sentence %04d of the presentation, spoken by the same voice", i)
+					want = append(want, text)
+					fmt.Fprintf(&b, "\n%02d:%02d:%02d.000 --> %02d:%02d:%02d.500\n%s%s\n", i/3600, i/60%60, i%60, i/3600, i/60%60, i%60, prefix, text)
+				}
+				record := twoSessionTranscriptRecord()
+				record.RecordingFiles = record.RecordingFiles[4:]
+				reader := &fakeRecordingRecordReader{record: record}
+				fetcher := &fakeRecordingFileFetcher{bodies: map[string]string{transcriptLinkA: b.String()}}
+				svc := NewPastMeetingTranscriptService(reader, fetcher, constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars)
+
+				var got []string
+				offset, pages := 0, 0
+				for {
+					resp, err := svc.GetPastMeetingTranscript(context.Background(), chatID, PastMeetingTranscriptWindow{Limit: 2000, Offset: offset})
+					require.NoError(t, err)
+					require.Greater(t, resp.TotalTurns, 1, "the run is split into several turns")
+					pageChars := 0
+					for _, turn := range resp.Turns {
+						pageChars += utf8.RuneCountInString(turn.Speaker) + utf8.RuneCountInString(turn.Text)
+						assert.Equal(t, strings.TrimSuffix(prefix, ": "), turn.Speaker, "each piece repeats the speaker")
+						got = append(got, turn.Text)
+					}
+					assert.Less(t, pageChars, constants.PastMeetingTranscriptMaxPageChars)
+					pages++
+					if resp.NextOffset == nil {
+						break
+					}
+					offset = *resp.NextOffset
+				}
+				assert.Greater(t, pages, 1)
+				// Every cue's text comes back once, in order, across the pages and turns.
+				assert.True(t, strings.Join(got, " ") == strings.Join(want, " "), "the pages hold every cue's text once, in order")
 			})
 		}
 	})

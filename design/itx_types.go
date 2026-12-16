@@ -639,7 +639,7 @@ var PastMeetingChat = Type("PastMeetingChat", func() {
 // PastMeetingTranscriptTurn is one speaker turn of a transcript. The text is data as
 // the provider wrote it; it is never interpreted by the service.
 var PastMeetingTranscriptTurn = Type("PastMeetingTranscriptTurn", func() {
-	Description("A run of consecutive transcript cues by one speaker within one recording session")
+	Description("A run of consecutive transcript cues by one speaker within one recording session, split before it would reach 40,000 characters")
 	Attribute("session", Int, "Index of the turn's recording session in sessions", func() {
 		Minimum(0)
 		Example(0)

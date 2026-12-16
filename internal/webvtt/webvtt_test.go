@@ -6,7 +6,9 @@ package webvtt
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -154,7 +156,7 @@ func TestTurns(t *testing.T) {
 			{Start: "00:01:02", Speaker: "Alice Example", Text: "Thanks."},
 			{Start: "00:01:06", Speaker: "", Text: "(inaudible)"},
 			{Start: "00:01:07", Speaker: "", Text: "(crosstalk)"},
-		})
+		}, 40000)
 		assert.Equal(t, []Turn{
 			{Start: "00:00:01", Speaker: "Alice Example", Text: "Good morning. Agenda first."},
 			{Start: "00:00:09", Speaker: "Bob Fixture", Text: "Sure."},
@@ -163,8 +165,52 @@ func TestTurns(t *testing.T) {
 		}, got)
 	})
 
+	t.Run("a run of one speaker is split before it would reach the cap", func(t *testing.T) {
+		ten := "abcdefghij" // 10 characters
+		for _, speaker := range []string{"Al", ""} {
+			cues := []Cue{
+				{Start: "00:00:01", Speaker: speaker, Text: ten},
+				{Start: "00:00:02", Speaker: speaker, Text: ten},
+				{Start: "00:00:03", Speaker: speaker, Text: ten},
+				{Start: "00:00:04", Speaker: speaker, Text: ten},
+				{Start: "00:00:05", Speaker: speaker, Text: ten},
+			}
+			// With "Al": 2+10 = 12, +11 = 23, +11 = 34 reaches 30, so the third cue starts a
+			// new turn. Without a speaker: 10, 21, 32: the same split.
+			got := Turns(cues, 30)
+			assert.Equal(t, []Turn{
+				{Start: "00:00:01", Speaker: speaker, Text: ten + " " + ten},
+				{Start: "00:00:03", Speaker: speaker, Text: ten + " " + ten},
+				{Start: "00:00:05", Speaker: speaker, Text: ten},
+			}, got, "speaker %q", speaker)
+			for _, turn := range got {
+				assert.Less(t, utf8.RuneCountInString(turn.Speaker)+utf8.RuneCountInString(turn.Text), 30)
+			}
+		}
+	})
+
+	t.Run("the cap counts characters, not bytes", func(t *testing.T) {
+		e := strings.Repeat("é", 10) // 10 characters, 20 bytes
+		got := Turns([]Cue{{Start: "00:00:01", Text: e}, {Start: "00:00:02", Text: e}}, 22)
+		require.Len(t, got, 1, "21 characters stay under 22")
+	})
+
+	t.Run("a single cue longer than the cap is a turn of its own", func(t *testing.T) {
+		long := strings.Repeat("x", 50)
+		got := Turns([]Cue{
+			{Start: "00:00:01", Speaker: "Al", Text: "short"},
+			{Start: "00:00:02", Speaker: "Al", Text: long},
+			{Start: "00:00:03", Speaker: "Al", Text: "after"},
+		}, 30)
+		assert.Equal(t, []Turn{
+			{Start: "00:00:01", Speaker: "Al", Text: "short"},
+			{Start: "00:00:02", Speaker: "Al", Text: long},
+			{Start: "00:00:03", Speaker: "Al", Text: "after"},
+		}, got)
+	})
+
 	t.Run("no cues is an empty, non-nil list", func(t *testing.T) {
-		got := Turns(nil)
+		got := Turns(nil, 40000)
 		assert.NotNil(t, got)
 		assert.Empty(t, got)
 	})
