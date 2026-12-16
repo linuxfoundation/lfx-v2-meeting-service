@@ -39,13 +39,32 @@ var (
 	// returned is a *StatusError, which matches ErrStatus with errors.Is.
 	ErrStatus = errors.New("recording file fetch returned a non-success status")
 	// ErrNotText means the provider answered with a content type the fetcher does
-	// not accept (see isAcceptableContentType), or with a body that is an HTML
-	// document (ErrHTMLBody wraps it).
+	// not accept (see isAcceptableContentType), or with an HTML page (ErrHTMLType
+	// and ErrHTMLBody match it).
 	ErrNotText = errors.New("recording file is not served as text")
+	// ErrHTMLType means the provider labelled its answer text/html: a sign-in or
+	// error page, not the file. It matches ErrNotText and
+	// domain.ErrRecordingFileHTML with errors.Is.
+	ErrHTMLType error = &htmlPageError{detail: "served as text/html"}
 	// ErrHTMLBody means the body is an HTML document, whatever its content type: a
-	// sign-in or error page, not the file. It matches ErrNotText with errors.Is.
-	ErrHTMLBody = fmt.Errorf("%w: body is an html document", ErrNotText)
+	// sign-in or error page, not the file. It matches ErrNotText and
+	// domain.ErrRecordingFileHTML with errors.Is.
+	ErrHTMLBody error = &htmlPageError{detail: "body is an html document"}
 )
+
+// htmlPageError is the error for an answer that is an HTML page. It matches both
+// ErrNotText (the chat route treats it as any other non-text answer) and
+// domain.ErrRecordingFileHTML (the transcript route reads it as an expired link).
+type htmlPageError struct {
+	detail string
+}
+
+func (e *htmlPageError) Error() string { return ErrNotText.Error() + ": " + e.detail }
+
+// Unwrap makes an htmlPageError match ErrNotText and domain.ErrRecordingFileHTML.
+func (e *htmlPageError) Unwrap() []error {
+	return []error{ErrNotText, domain.ErrRecordingFileHTML}
+}
 
 // StatusError is the error for a non-2xx response. It matches ErrStatus with
 // errors.Is and carries the status code alone (nothing of the URL or the body), so
@@ -150,7 +169,11 @@ func (f *Fetcher) FetchText(ctx context.Context, downloadURL string, maxBytes in
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
 		return nil, false, &StatusError{StatusCode: resp.StatusCode}
 	}
-	if !isAcceptableContentType(resp.Header.Get("Content-Type")) {
+	contentType := resp.Header.Get("Content-Type")
+	if isHTMLContentType(contentType) {
+		return nil, false, ErrHTMLType
+	}
+	if !isAcceptableContentType(contentType) {
 		return nil, false, ErrNotText
 	}
 
@@ -192,6 +215,13 @@ func isAcceptableContentType(header string) bool {
 		return true
 	}
 	return strings.HasPrefix(mediaType, "text/") && mediaType != "text/html"
+}
+
+// isHTMLContentType reports whether header names the text/html media type
+// (parameters such as charset ignored).
+func isHTMLContentType(header string) bool {
+	mediaType, _, err := mime.ParseMediaType(header)
+	return err == nil && mediaType == "text/html"
 }
 
 // isHTMLDocument reports whether body opens like an HTML document: after an

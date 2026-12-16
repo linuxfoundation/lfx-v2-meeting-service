@@ -73,9 +73,9 @@ func NewPastMeetingTranscriptService(records domain.RecordingRecordReader, fetch
 // error (400). No recording record, a soft-deleted one, a transcript tombstone
 // (transcript_deleted_at) or no TRANSCRIPT file is not found (404), and the route
 // never says whether the past meeting itself exists. A transcript file the provider
-// answers 403, 404 or 410 for is gone (410). A nil reader, a KV read failure, or any
-// other failure to fetch a file as WebVTT is unavailable (503), and a record that does
-// not decode is internal (500). One failing file fails the whole request, so a
+// answers 403, 404 or 410 for, or answers with an HTML page, is gone (410). A nil
+// reader, a KV read failure, or any other failure to fetch a file as WebVTT is
+// unavailable (503), and a record that does not decode is internal (500). One failing file fails the whole request, so a
 // partial transcript is never returned.
 func (s *PastMeetingTranscriptService) GetPastMeetingTranscript(ctx context.Context, pastMeetingID string, window PastMeetingTranscriptWindow) (*itx.PastMeetingTranscriptResponse, error) {
 	if err := validateRecordingFileRequest(pastMeetingID, window.Limit, window.Offset, constants.PastMeetingTranscriptMaxLimit); err != nil {
@@ -147,10 +147,16 @@ func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, past
 	return sessions, nil
 }
 
-// providerNoLongerServes reports whether a fetch error is the provider refusing the
-// link itself (403, 404 or 410): the file was removed or the link expired, which a
-// retry does not fix. Every other failure is treated as transient.
+// providerNoLongerServes reports whether a fetch error says the link itself no
+// longer serves the file, which a retry does not fix: the provider refused it (403,
+// 404 or 410), or answered it with an HTML page instead of the file (how the
+// provider answers an expired link: a 200 error page). Every other failure (a
+// timeout, a connection failure, any other status, another wrong media type) is
+// treated as transient.
 func providerNoLongerServes(err error) bool {
+	if errors.Is(err, domain.ErrRecordingFileHTML) {
+		return true
+	}
 	status, ok := domain.RecordingFileHTTPStatus(err)
 	return ok && (status == http.StatusForbidden || status == http.StatusNotFound || status == http.StatusGone)
 }

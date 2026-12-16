@@ -214,6 +214,51 @@ func TestFetcher_FetchText(t *testing.T) {
 		}
 	})
 
+	t.Run("an html page on a 2xx matches domain.ErrRecordingFileHTML, by label or by content", func(t *testing.T) {
+		for name, tc := range map[string]struct {
+			contentType, body string
+			want              error
+		}{
+			"text/html label, the provider's expired-link page": {"text/html;charset=utf-8", "<!DOCTYPE html><html><head><title>Error</title></head></html>", ErrHTMLType},
+			"text/html label, whatever the body":                {"text/html", body, ErrHTMLType},
+			"html body under octet-stream":                      {"application/octet-stream", "<html><body>sign in</body></html>", ErrHTMLBody},
+			"html body under text/plain":                        {"text/plain", "<!doctype html><title>x</title>", ErrHTMLBody},
+		} {
+			t.Run(name, func(t *testing.T) {
+				srv, f := newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					w.Header().Set("Content-Type", tc.contentType)
+					_, _ = w.Write([]byte(tc.body))
+				}))
+				_, _, err := f.FetchText(context.Background(), srv.URL, 1024)
+				require.ErrorIs(t, err, tc.want)
+				assert.ErrorIs(t, err, ErrNotText, "the chat route still sees a non-text answer")
+				assert.ErrorIs(t, err, domain.ErrRecordingFileHTML)
+			})
+		}
+		assert.Equal(t, "recording file is not served as text: body is an html document", ErrHTMLBody.Error())
+		assert.Equal(t, "recording file is not served as text: served as text/html", ErrHTMLType.Error())
+	})
+
+	t.Run("other wrong media types and non-2xx html pages do not match domain.ErrRecordingFileHTML", func(t *testing.T) {
+		srv, f := newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{}`))
+		}))
+		_, _, err := f.FetchText(context.Background(), srv.URL, 1024)
+		require.ErrorIs(t, err, ErrNotText)
+		assert.NotErrorIs(t, err, domain.ErrRecordingFileHTML)
+
+		// A non-2xx answer is decided by its status before the body or label is read.
+		srv, f = newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/html")
+			w.WriteHeader(http.StatusBadGateway)
+			_, _ = w.Write([]byte("<html>bad gateway</html>"))
+		}))
+		_, _, err = f.FetchText(context.Background(), srv.URL, 1024)
+		require.ErrorIs(t, err, ErrStatus)
+		assert.NotErrorIs(t, err, domain.ErrRecordingFileHTML)
+	})
+
 	t.Run("errors other than a status carry no status", func(t *testing.T) {
 		_, f := newTLSServer(t, time.Second, http.NotFoundHandler())
 		_, _, err := f.FetchText(context.Background(), "http://insecure.example.com/chat", 1024)

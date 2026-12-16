@@ -324,6 +324,19 @@ func TestPastMeetingTranscriptService_GetPastMeetingTranscript(t *testing.T) {
 		}
 	})
 
+	t.Run("the provider answering the link with an html page is 410", func(t *testing.T) {
+		// An expired link answers 200 with an HTML error page; the fetcher reports it
+		// as domain.ErrRecordingFileHTML, by label or by content.
+		reader := &fakeRecordingRecordReader{record: twoSessionTranscriptRecord()}
+		fetcher := &fakeRecordingFileFetcher{err: fmt.Errorf("not served as text: %w", domain.ErrRecordingFileHTML)}
+		svc := NewPastMeetingTranscriptService(reader, fetcher, 1<<20, 40000)
+
+		resp, err := svc.GetPastMeetingTranscript(context.Background(), chatID, defaultTranscriptWindow())
+		assert.Nil(t, resp)
+		assert.Equal(t, domain.ErrorTypeGone, domain.GetErrorType(err))
+		assert.Equal(t, "transcript is no longer available from the recording provider", err.Error())
+	})
+
 	t.Run("any other fetch failure is 503 and carries no link", func(t *testing.T) {
 		for name, fetchErr := range map[string]error{
 			"provider 5xx":       providerStatusError(http.StatusBadGateway),
@@ -346,7 +359,7 @@ func TestPastMeetingTranscriptService_GetPastMeetingTranscript(t *testing.T) {
 
 	t.Run("a file that is not WebVTT is 503", func(t *testing.T) {
 		for name, body := range map[string]string{
-			"html page":        "<!DOCTYPE html><html><body>Sign in</body></html>",
+			"plain text":       "Transcript not available\n",
 			"missing header":   "1\n00:00:01.000 --> 00:00:02.000\nAlice Example: hi\n",
 			"a saved chat log": "00:00:12\tFrom Alice Example to Everyone:\thello\n",
 		} {

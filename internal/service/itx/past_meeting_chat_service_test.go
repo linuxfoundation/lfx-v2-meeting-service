@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 	"testing"
@@ -347,6 +348,13 @@ func TestPastMeetingChatService_GetPastMeetingChat(t *testing.T) {
 			assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err), status)
 			assert.Equal(t, "saved chat could not be retrieved; please retry", err.Error(), status)
 		}
+
+		// An html page answer, which the transcript route reads as gone, is 503 here too.
+		reader := &fakeRecordingRecordReader{record: twoSessionRecord()}
+		fetcher := &fakeRecordingFileFetcher{err: fmt.Errorf("not served as text: %w", domain.ErrRecordingFileHTML)}
+		_, err := NewPastMeetingChatService(reader, fetcher, 1024).GetPastMeetingChat(context.Background(), chatID, defaultWindow())
+		assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err))
+		assert.Equal(t, "saved chat could not be retrieved; please retry", err.Error())
 	})
 
 	t.Run("fetch error detail never reaches the client", func(t *testing.T) {

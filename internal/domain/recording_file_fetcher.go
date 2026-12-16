@@ -15,7 +15,8 @@ import (
 // never log or return the link: the errors they return carry no URL, host or file
 // name, so a caller may log them and may pass a generic message to the client. An
 // error for a non-2xx response carries the provider's status, which
-// RecordingFileHTTPStatus reads.
+// RecordingFileHTTPStatus reads, and an error for an HTML page matches
+// ErrRecordingFileHTML.
 type RecordingFileFetcher interface {
 	// FetchText fetches the file at downloadURL and returns at most maxBytes of its
 	// body. truncated is true when the body was longer than maxBytes; data then holds
@@ -23,6 +24,11 @@ type RecordingFileFetcher interface {
 	// the file could not be fetched as text and the caller must fail the request.
 	FetchText(ctx context.Context, downloadURL string, maxBytes int64) (data []byte, truncated bool, err error)
 }
+
+// ErrRecordingFileHTML matches a RecordingFileFetcher error for a 2xx answer that is
+// an HTML page (by its text/html label or by its content) instead of the file: a
+// sign-in or error page. The provider answers an expired link this way.
+var ErrRecordingFileHTML = errors.New("recording file link answered an html page")
 
 // RecordingFileHTTPStatus reports the HTTP status the provider answered with when err is
 // a RecordingFileFetcher error for a non-2xx response, and false for any other error.

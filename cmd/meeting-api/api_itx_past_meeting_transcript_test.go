@@ -154,6 +154,8 @@ func TestItxPastMeetingTranscriptWireBehavior(t *testing.T) {
 		}{
 			{"provider refuses the link", transcriptRecords{record: wireTranscriptRecord()}, transcriptFetcher{err: wireProviderStatus(http.StatusNotFound)}, wireTranscriptPath,
 				http.StatusGone, "transcript is no longer available from the recording provider"},
+			{"provider answers an html page (expired link)", transcriptRecords{record: wireTranscriptRecord()}, transcriptFetcher{err: fmt.Errorf("not text: %w", domain.ErrRecordingFileHTML)}, wireTranscriptPath,
+				http.StatusGone, "transcript is no longer available from the recording provider"},
 			{"provider fails", transcriptRecords{record: wireTranscriptRecord()}, transcriptFetcher{err: errors.New("timeout")}, wireTranscriptPath,
 				http.StatusServiceUnavailable, "transcript could not be retrieved; please retry"},
 			{"no record", transcriptRecords{err: domain.ErrRecordingRecordNotFound}, transcriptFetcher{}, wireTranscriptPath,
