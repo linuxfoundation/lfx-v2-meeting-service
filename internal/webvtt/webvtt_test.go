@@ -53,6 +53,20 @@ func TestParse(t *testing.T) {
 		}, got)
 	})
 
+	t.Run("NOTE, STYLE and REGION blocks are skipped even with a timing line", func(t *testing.T) {
+		body := "WEBVTT\n\n" +
+			"NOTE\n00:00:01.000 --> 00:00:02.000\nInternal annotation\n\n" +
+			"NOTE\tannotated\n00:00:01.000 --> 00:00:02.000\nAnother annotation\n\n" +
+			"STYLE\n00:00:01.000 --> 00:00:02.000\n::cue { color: red }\n\n" +
+			"REGION id:r1\n00:00:01.000 --> 00:00:02.000\nwidth:40%\n\n" +
+			"NOTES-1\n00:00:03.000 --> 00:00:04.000\nAlice Example: an identifier that only starts like NOTE\n"
+		got, err := Parse([]byte(body), false)
+		require.NoError(t, err)
+		assert.Equal(t, []Cue{
+			{Start: "00:00:03", Speaker: "Alice Example", Text: "an identifier that only starts like NOTE"},
+		}, got)
+	})
+
 	t.Run("a file without the WEBVTT signature is refused", func(t *testing.T) {
 		for name, body := range map[string]string{
 			"html page":           "<!DOCTYPE html><html><body>Sign in</body></html>",

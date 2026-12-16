@@ -223,6 +223,8 @@ func TestFetcher_FetchText(t *testing.T) {
 			"text/html label, whatever the body":                {"text/html", body, ErrHTMLType},
 			"html body under octet-stream":                      {"application/octet-stream", "<html><body>sign in</body></html>", ErrHTMLBody},
 			"html body under text/plain":                        {"text/plain", "<!doctype html><title>x</title>", ErrHTMLBody},
+			"html body under a refused label":                   {"application/json", "<html><head><title>Error</title></head></html>", ErrHTMLBody},
+			"html body with no content type":                    {"", "<!DOCTYPE html><html></html>", ErrHTMLBody},
 		} {
 			t.Run(name, func(t *testing.T) {
 				srv, f := newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

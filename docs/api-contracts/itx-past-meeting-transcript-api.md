@@ -6,7 +6,7 @@ The route is for on-demand reads of one meeting's transcript by a signed-in call
 
 ## Why the service fetches the transcript
 
-The recording record lists a `TRANSCRIPT` file (WebVTT) for each recording session with a transcript, as a `download_url`. That link is a bearer link: anyone holding it can download the file. The LFX platform does not hand provider links to clients, and some clients cannot download them at all, so this route reads the file on the client's behalf and returns text only. By contract **the response carries no URL and no password or passcode of any kind**, and the service never logs, traces or returns the link.
+The recording record lists a `TRANSCRIPT` file (WebVTT) for each recording session with a transcript, as a `download_url`. That link is a bearer link: anyone holding it can download the file. The LFX platform does not hand provider links to clients, and some clients cannot download them at all, so this route reads the file on the client's behalf and returns text only. By contract **the response carries no provider link and no credential in its fields** (no download, play or share URL, no password or passcode), and the service never logs, traces or returns the link. The transcript text itself is returned as written and is not redacted: whatever the speakers said, a URL included, is in it.
 
 ## Endpoint
 
@@ -87,7 +87,7 @@ The service returns the provider's transcript text as written, apart from the wh
 The transcript file is WebVTT (`internal/webvtt`):
 
 - The file must open with `WEBVTT` (after an optional UTF-8 byte-order mark), alone on its line or followed by a space or a tab. Anything else is not a transcript and fails the request with `503`.
-- Blocks are separated by blank lines. A cue is an optional identifier line, a timing line `start --> end` (start as `HH:MM:SS.mmm`, hours of two or more digits, or `MM:SS.mmm`; cue settings after the end time are ignored), then its text lines. A block without a timing line in its first two lines (the header, `NOTE`, `STYLE` and `REGION` blocks), or whose start time does not parse, is not a cue and is skipped.
+- Blocks are separated by blank lines. A cue is an optional identifier line, a timing line `start --> end` (start as `HH:MM:SS.mmm`, hours of two or more digits, or `MM:SS.mmm`; cue settings after the end time are ignored), then its text lines. The header block, and `NOTE`, `STYLE` and `REGION` blocks (recognised by their first line: the keyword alone, or followed by a space or a tab), are skipped whatever follows. Any other block without a timing line in its first two lines, or whose start time does not parse, is not a cue and is skipped too.
 - The cue text is `Speaker: text` (the provider's layout): the speaker is what comes before the first `": "`. A cue without that prefix has an empty speaker. A cue whose text is empty after the prefix is skipped.
 - Windows line endings and lone carriage returns are tolerated. A file with only the header is a session with `turn_count: 0`.
 - When the byte cap cuts a file, the block after its last blank line is dropped, so a cue is never returned with part of its text missing, and the response is `truncated: true`.

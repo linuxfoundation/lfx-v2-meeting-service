@@ -55,8 +55,9 @@ type Turn struct {
 // alone on its line or followed by a space or a tab; anything else is
 // ErrNotWebVTT. Blocks are separated by blank lines. A block whose timing line
 // ("start --> end") is missing or whose start time does not parse is not a cue
-// and is skipped, as are NOTE, STYLE and REGION blocks and the header block. A
-// cue whose text is empty is skipped too.
+// and is skipped, as are the header block and NOTE, STYLE and REGION blocks
+// (recognised by their first line, whatever follows). A cue whose text is empty
+// is skipped too.
 func Parse(data []byte, truncated bool) ([]Cue, error) {
 	data = bytes.TrimPrefix(data, []byte("\xEF\xBB\xBF"))
 	text := strings.ReplaceAll(string(data), "\r\n", "\n")
@@ -99,6 +100,9 @@ func hasSignature(text string) bool {
 // identifier line, the timing line, then the text lines.
 func parseBlock(block string) (Cue, bool) {
 	lines := strings.Split(strings.Trim(block, "\n"), "\n")
+	if isMetadataBlock(lines[0]) {
+		return Cue{}, false // a comment or a style or region definition, never text
+	}
 	timing := -1
 	for i, line := range lines {
 		if i > 1 {
@@ -110,7 +114,7 @@ func parseBlock(block string) (Cue, bool) {
 		}
 	}
 	if timing < 0 {
-		return Cue{}, false // header continuation, NOTE, STYLE, REGION or garbage
+		return Cue{}, false // header continuation or garbage
 	}
 	startField, _, _ := strings.Cut(lines[timing], "-->")
 	start, ok := parseTimestamp(strings.TrimSpace(startField))
@@ -124,6 +128,17 @@ func parseBlock(block string) (Cue, bool) {
 		return Cue{}, false
 	}
 	return Cue{Start: start, Speaker: speaker, Text: said}, true
+}
+
+// isMetadataBlock reports whether a block's first line opens a NOTE, STYLE or
+// REGION block: the keyword alone on the line, or followed by a space or a tab.
+func isMetadataBlock(first string) bool {
+	for _, keyword := range []string{"NOTE", "STYLE", "REGION"} {
+		if first == keyword || strings.HasPrefix(first, keyword+" ") || strings.HasPrefix(first, keyword+"\t") {
+			return true
+		}
+	}
+	return false
 }
 
 // splitSpeaker splits the provider's "Speaker: text" layout at the first ": ".

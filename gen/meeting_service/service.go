@@ -176,7 +176,8 @@ type Service interface {
 	// Get the transcript saved with a past meeting's recording, compacted into
 	// speaker turns and paged. The response carries no provider link and no
 	// password. limit and offset count turns over all sessions; a page also stops
-	// before its speakers and texts reach 40,000 characters.
+	// before its speakers and texts reach 40,000 characters, but always holds the
+	// next turn while any remain, even one that alone reaches that bound.
 	GetItxPastMeetingTranscript(context.Context, *GetItxPastMeetingTranscriptPayload) (res *PastMeetingTranscript, err error)
 	// Create a past meeting participant through ITX API proxy - routes to invitee
 	// and/or attendee endpoints based on flags

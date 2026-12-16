@@ -84,6 +84,10 @@ func (e *StatusError) Unwrap() error { return ErrStatus }
 // HTTPStatus returns the provider's status code.
 func (e *StatusError) HTTPStatus() int { return e.StatusCode }
 
+// htmlSniffBytes bounds what is read of an answer with a refused label to tell an
+// HTML page from any other wrong media type.
+const htmlSniffBytes = 4096
+
 // maxRedirects bounds the redirect chain the provider may send the fetch through
 // (a download link commonly redirects once to a storage URL).
 const maxRedirects = 5
@@ -141,8 +145,10 @@ func NewFetcher(timeout time.Duration, transport http.RoundTripper) *Fetcher {
 // is text whatever its label). The label alone is not trusted: after the body is
 // read, isHTMLDocument refuses an HTML document under any label, since a sign-in
 // or error page served on a redirect can arrive as text/plain or octet-stream as
-// well as text/html. The body is streamed and counted, so a missing or understated
-// Content-Length cannot defeat the cap; the sniff reads only the bytes within it.
+// well as text/html; an answer under any other refused label is sniffed the same
+// way, so an HTML page is reported as one whatever its label. The body is
+// streamed and counted, so a missing or understated Content-Length cannot defeat
+// the cap; the sniff reads only the bytes within it.
 func (f *Fetcher) FetchText(ctx context.Context, downloadURL string, maxBytes int64) ([]byte, bool, error) {
 	if !isHTTPSLink(downloadURL) {
 		return nil, false, ErrInvalidLink
@@ -174,6 +180,13 @@ func (f *Fetcher) FetchText(ctx context.Context, downloadURL string, maxBytes in
 		return nil, false, ErrHTMLType
 	}
 	if !isAcceptableContentType(contentType) {
+		// Any other label is refused, but an HTML page under it (an error page
+		// mislabelled as JSON, say) is still reported as one: the first bytes are
+		// sniffed, bounded by htmlSniffBytes and the cap.
+		sniff, err := io.ReadAll(io.LimitReader(resp.Body, min(htmlSniffBytes, maxBytes)))
+		if err == nil && isHTMLDocument(sniff) {
+			return nil, false, ErrHTMLBody
+		}
 		return nil, false, ErrNotText
 	}
 
