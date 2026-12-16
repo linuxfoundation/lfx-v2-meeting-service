@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -333,6 +334,19 @@ func TestPastMeetingChatService_GetPastMeetingChat(t *testing.T) {
 		assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err))
 		assert.Equal(t, "saved chat could not be retrieved; please retry", err.Error())
 		assert.NotContains(t, err.Error(), "example.com")
+	})
+
+	t.Run("a provider status is 503 with the chat message whatever the status", func(t *testing.T) {
+		// The transcript route answers 410 for 403, 404 and 410; the chat route keeps 503.
+		for _, status := range []int{http.StatusForbidden, http.StatusNotFound, http.StatusGone, http.StatusBadGateway} {
+			reader := &fakeRecordingRecordReader{record: twoSessionRecord()}
+			fetcher := &fakeRecordingFileFetcher{err: providerStatusError(status)}
+			svc := NewPastMeetingChatService(reader, fetcher, 1024)
+
+			_, err := svc.GetPastMeetingChat(context.Background(), chatID, defaultWindow())
+			assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err), status)
+			assert.Equal(t, "saved chat could not be retrieved; please retry", err.Error(), status)
+		}
 	})
 
 	t.Run("fetch error detail never reaches the client", func(t *testing.T) {

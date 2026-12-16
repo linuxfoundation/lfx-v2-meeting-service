@@ -24,6 +24,7 @@ func TestErrorType_String(t *testing.T) {
 		{"internal", ErrorTypeInternal, "internal"},
 		{"unavailable", ErrorTypeUnavailable, "unavailable"},
 		{"precondition failed", ErrorTypePreconditionFailed, "precondition_failed"},
+		{"gone", ErrorTypeGone, "gone"},
 		{"unmapped value falls back to internal", ErrorType(99), "internal"},
 	}
 

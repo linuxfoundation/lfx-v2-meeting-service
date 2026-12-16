@@ -1,0 +1,142 @@
+// Copyright The Linux Foundation and each contributor to LFX.
+// SPDX-License-Identifier: MIT
+
+package webvtt
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func fixture(t *testing.T, name string) []byte {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", name))
+	require.NoError(t, err)
+	return data
+}
+
+func TestParse(t *testing.T) {
+	t.Run("provider layout: speaker prefix, start time without milliseconds, whitespace collapsed", func(t *testing.T) {
+		got, err := Parse(fixture(t, "zoom.vtt"), false)
+		require.NoError(t, err)
+		assert.Equal(t, []Cue{
+			{Start: "00:00:01", Speaker: "Alice Example", Text: "Good morning, everyone."},
+			{Start: "00:00:04", Speaker: "Alice Example", Text: "Let's start with the agenda."},
+			// Only the first ": " separates the speaker; the rest is text, line breaks become spaces.
+			{Start: "00:00:09", Speaker: "Bob Fixture", Text: "Agenda: item one, item two."},
+			{Start: "00:01:02", Speaker: "Alice Example", Text: "Thanks."},
+			// No "Name: " prefix: no speaker.
+			{Start: "00:01:06", Speaker: "", Text: "(inaudible)"},
+			{Start: "01:02:03", Speaker: "Carol Example", Text: "Spaced out text"},
+		}, got)
+	})
+
+	t.Run("CRLF line endings", func(t *testing.T) {
+		got, err := Parse(fixture(t, "crlf.vtt"), false)
+		require.NoError(t, err)
+		assert.Equal(t, []Cue{
+			{Start: "00:00:01", Speaker: "Alice Example", Text: "line one"},
+			{Start: "00:00:03", Speaker: "Bob Fixture", Text: "line two"},
+		}, got)
+	})
+
+	t.Run("BOM, header text, NOTE and STYLE blocks, cue settings, bad timing, short timestamps, empty text", func(t *testing.T) {
+		got, err := Parse(fixture(t, "odd_blocks.vtt"), false)
+		require.NoError(t, err)
+		assert.Equal(t, []Cue{
+			{Start: "00:00:01", Speaker: "Alice Example", Text: "no identifier line"},
+			{Start: "00:00:05", Speaker: "Bob Fixture", Text: "short timestamp form"},
+		}, got)
+	})
+
+	t.Run("a file without the WEBVTT signature is refused", func(t *testing.T) {
+		for name, body := range map[string]string{
+			"html page":           "<!DOCTYPE html><html><body>Sign in</body></html>",
+			"chat log":            "00:00:12\tFrom Alice Example to Everyone:\thello\n",
+			"signature glued":     "WEBVTTX\n\n00:00:01.000 --> 00:00:02.000\nA: b\n",
+			"signature not first": "\nWEBVTT\n\n00:00:01.000 --> 00:00:02.000\nA: b\n",
+			"empty":               "",
+		} {
+			t.Run(name, func(t *testing.T) {
+				_, err := Parse([]byte(body), false)
+				assert.ErrorIs(t, err, ErrNotWebVTT)
+			})
+		}
+	})
+
+	t.Run("a file with only the header has no cues", func(t *testing.T) {
+		for _, body := range []string{"WEBVTT", "WEBVTT\n", "WEBVTT\tKind: captions\n\n"} {
+			got, err := Parse([]byte(body), false)
+			require.NoError(t, err)
+			assert.NotNil(t, got)
+			assert.Empty(t, got)
+		}
+	})
+
+	t.Run("truncated: the block after the last blank line is dropped", func(t *testing.T) {
+		data := fixture(t, "zoom.vtt")
+		// Cut inside cue 6's text: cue 6 must not come back with part of its text.
+		cut := data[:len(data)-8]
+		got, err := Parse(cut, true)
+		require.NoError(t, err)
+		require.Len(t, got, 5)
+		assert.Equal(t, "(inaudible)", got[4].Text)
+
+		// Not truncated, the same bytes keep the partial last cue (the file really ends there).
+		got, err = Parse(cut, false)
+		require.NoError(t, err)
+		require.Len(t, got, 6)
+	})
+
+	t.Run("truncated inside the header: no cues, no error", func(t *testing.T) {
+		got, err := Parse([]byte("WEBVTT\n1\n00:00:01.0"), true)
+		require.NoError(t, err)
+		assert.Empty(t, got)
+	})
+}
+
+func TestParseTimestamp(t *testing.T) {
+	for in, want := range map[string]string{
+		"00:00:01.120":  "00:00:01",
+		"12:34:56.789":  "12:34:56",
+		"123:00:00.000": "123:00:00",
+		"05:09.999":     "00:05:09",
+	} {
+		got, ok := parseTimestamp(in)
+		assert.True(t, ok, in)
+		assert.Equal(t, want, got, in)
+	}
+	for _, in := range []string{"", "00:00:01", "00:00:01.12", "0:00:01.000", "00:60:00.000", "00:00:60.000", "aa:00:01.000", "00:00:01,000", "1:2:3:4.000"} {
+		_, ok := parseTimestamp(in)
+		assert.False(t, ok, in)
+	}
+}
+
+func TestTurns(t *testing.T) {
+	t.Run("consecutive cues of one speaker merge; the first start is kept", func(t *testing.T) {
+		got := Turns([]Cue{
+			{Start: "00:00:01", Speaker: "Alice Example", Text: "Good morning."},
+			{Start: "00:00:04", Speaker: "Alice Example", Text: "Agenda first."},
+			{Start: "00:00:09", Speaker: "Bob Fixture", Text: "Sure."},
+			{Start: "00:01:02", Speaker: "Alice Example", Text: "Thanks."},
+			{Start: "00:01:06", Speaker: "", Text: "(inaudible)"},
+			{Start: "00:01:07", Speaker: "", Text: "(crosstalk)"},
+		})
+		assert.Equal(t, []Turn{
+			{Start: "00:00:01", Speaker: "Alice Example", Text: "Good morning. Agenda first."},
+			{Start: "00:00:09", Speaker: "Bob Fixture", Text: "Sure."},
+			{Start: "00:01:02", Speaker: "Alice Example", Text: "Thanks."},
+			{Start: "00:01:06", Speaker: "", Text: "(inaudible) (crosstalk)"},
+		}, got)
+	})
+
+	t.Run("no cues is an empty, non-nil list", func(t *testing.T) {
+		got := Turns(nil)
+		assert.NotNil(t, got)
+		assert.Empty(t, got)
+	})
+}

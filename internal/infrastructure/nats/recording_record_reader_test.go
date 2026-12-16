@@ -196,6 +196,19 @@ func TestRecordingRecordReader_GetRecordingRecord(t *testing.T) {
 		}
 	})
 
+	t.Run("carries the transcript tombstone, empty when unset", func(t *testing.T) {
+		r := NewRecordingRecordReader(&fakeKV{values: map[string][]byte{"itx-zoom-past-meetings-recordings." + id: []byte(recordingJSON)}}, logger)
+		rec, err := r.GetRecordingRecord(context.Background(), id)
+		require.NoError(t, err)
+		assert.Empty(t, rec.TranscriptDeletedAt)
+
+		value := []byte(`{"meeting_and_occurrence_id":"` + id + `","transcript_deleted_at":"2026-10-02T09:00:00Z","recording_files":[{"file_type":"TRANSCRIPT","download_url":"https://recordings.example.com/t"}]}`)
+		r = NewRecordingRecordReader(&fakeKV{values: map[string][]byte{"itx-zoom-past-meetings-recordings." + id: value}}, logger)
+		rec, err = r.GetRecordingRecord(context.Background(), id)
+		require.NoError(t, err)
+		assert.Equal(t, "2026-10-02T09:00:00Z", rec.TranscriptDeletedAt)
+	})
+
 	t.Run("null recording_files decodes to no files", func(t *testing.T) {
 		kv := &fakeKV{values: map[string][]byte{"itx-zoom-past-meetings-recordings." + id: []byte(`{"meeting_and_occurrence_id":"` + id + `","recording_files":null}`)}}
 		r := NewRecordingRecordReader(kv, logger)

@@ -8,8 +8,8 @@
 // fetcher therefore treats the URL as a secret: it is never logged, never put on
 // a span (the client is deliberately not instrumented with otelhttp, whose spans
 // carry the full URL) and never part of an error. Every error this package
-// returns is one of the sentinels below, optionally annotated with an HTTP status,
-// so callers can log them freely.
+// returns is one of the sentinels below, or a *StatusError (which matches ErrStatus
+// and carries only the HTTP status), so callers can log them freely.
 package chatfile
 
 import (
@@ -35,7 +35,8 @@ var (
 	ErrTimeout = errors.New("recording file fetch timed out")
 	// ErrTransport means the connection or the transfer failed.
 	ErrTransport = errors.New("recording file fetch failed")
-	// ErrStatus means the provider answered with a non-2xx status.
+	// ErrStatus means the provider answered with a non-2xx status. The error
+	// returned is a *StatusError, which matches ErrStatus with errors.Is.
 	ErrStatus = errors.New("recording file fetch returned a non-success status")
 	// ErrNotText means the provider answered with a content type the fetcher does
 	// not accept (see isAcceptableContentType), or with a body that is an HTML
@@ -45,6 +46,24 @@ var (
 	// sign-in or error page, not the file. It matches ErrNotText with errors.Is.
 	ErrHTMLBody = fmt.Errorf("%w: body is an html document", ErrNotText)
 )
+
+// StatusError is the error for a non-2xx response. It matches ErrStatus with
+// errors.Is and carries the status code alone (nothing of the URL or the body), so
+// a caller can tell a link the provider no longer serves (403, 404, 410) from a
+// provider failure; domain.RecordingFileHTTPStatus reads it.
+type StatusError struct {
+	StatusCode int
+}
+
+func (e *StatusError) Error() string {
+	return fmt.Sprintf("%s: HTTP %d", ErrStatus.Error(), e.StatusCode)
+}
+
+// Unwrap makes a StatusError match ErrStatus.
+func (e *StatusError) Unwrap() error { return ErrStatus }
+
+// HTTPStatus returns the provider's status code.
+func (e *StatusError) HTTPStatus() int { return e.StatusCode }
 
 // maxRedirects bounds the redirect chain the provider may send the fetch through
 // (a download link commonly redirects once to a storage URL).
@@ -129,7 +148,7 @@ func (f *Fetcher) FetchText(ctx context.Context, downloadURL string, maxBytes in
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return nil, false, fmt.Errorf("%w: HTTP %d", ErrStatus, resp.StatusCode)
+		return nil, false, &StatusError{StatusCode: resp.StatusCode}
 	}
 	if !isAcceptableContentType(resp.Header.Get("Content-Type")) {
 		return nil, false, ErrNotText

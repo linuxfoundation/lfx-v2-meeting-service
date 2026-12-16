@@ -19,6 +19,7 @@ const (
 	ErrorTypeInternal                            // Internal server errors (500 Internal Server Error)
 	ErrorTypeUnavailable                         // Service unavailable errors (503 Service Unavailable)
 	ErrorTypePreconditionFailed                  // If-Match precondition failed: the resource changed since it was read (412 Precondition Failed)
+	ErrorTypeGone                                // The resource existed but its upstream copy is no longer available (410 Gone)
 )
 
 // DomainError represents an error with semantic type information
@@ -84,6 +85,8 @@ func (t ErrorType) String() string {
 		return "unavailable"
 	case ErrorTypeInternal:
 		return "internal"
+	case ErrorTypeGone:
+		return "gone"
 	default:
 		return "internal"
 	}
@@ -118,6 +121,12 @@ func NewUnavailableError(message string, err ...error) *DomainError {
 
 func NewForbiddenError(message string, err ...error) *DomainError {
 	return &DomainError{Type: ErrorTypeForbidden, Message: message, Err: errors.Join(err...)}
+}
+
+// NewGoneError creates an error for a resource whose record still names it but whose upstream copy is no longer
+// served (410 Gone), such as a recording file the provider has removed.
+func NewGoneError(message string, err ...error) *DomainError {
+	return &DomainError{Type: ErrorTypeGone, Message: message, Err: errors.Join(err...)}
 }
 
 // ErrUserNotFound is returned by UserReader when no registered user matches the lookup.

@@ -5,6 +5,7 @@ package chatfile
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,6 +15,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 )
 
 // newTLSServer starts a TLS test server (the fetcher accepts https links only) and
@@ -192,6 +195,31 @@ func TestFetcher_FetchText(t *testing.T) {
 		assert.Contains(t, err.Error(), "HTTP 404")
 		assert.NotContains(t, err.Error(), "secret-token")
 		assert.NotContains(t, err.Error(), srv.URL)
+	})
+
+	t.Run("a non-2xx error carries the status for domain.RecordingFileHTTPStatus and keeps its text", func(t *testing.T) {
+		for _, code := range []int{http.StatusForbidden, http.StatusNotFound, http.StatusGone, http.StatusInternalServerError, http.StatusBadGateway} {
+			srv, f := newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(code)
+			}))
+			_, _, err := f.FetchText(context.Background(), srv.URL+"/secret-token", 1024)
+			require.ErrorIs(t, err, ErrStatus)
+			var statusErr *StatusError
+			require.ErrorAs(t, err, &statusErr)
+			assert.Equal(t, code, statusErr.StatusCode)
+			got, ok := domain.RecordingFileHTTPStatus(err)
+			assert.True(t, ok)
+			assert.Equal(t, code, got)
+			assert.Equal(t, fmt.Sprintf("recording file fetch returned a non-success status: HTTP %d", code), err.Error())
+		}
+	})
+
+	t.Run("errors other than a status carry no status", func(t *testing.T) {
+		_, f := newTLSServer(t, time.Second, http.NotFoundHandler())
+		_, _, err := f.FetchText(context.Background(), "http://insecure.example.com/chat", 1024)
+		require.ErrorIs(t, err, ErrInvalidLink)
+		_, ok := domain.RecordingFileHTTPStatus(err)
+		assert.False(t, ok)
 	})
 
 	// The two timeout cases are deterministic and socket-free: a fake transport

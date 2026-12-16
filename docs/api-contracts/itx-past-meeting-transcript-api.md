@@ -1,0 +1,128 @@
+# Past Meeting Transcript API Contract
+
+This document details the contract of the past meeting transcript endpoint of the LFX v2 Meeting Service. Like the [saved-chat route](itx-past-meeting-chat-api.md), and unlike the other `itx-*` contracts, this route is **not** proxied to the ITX Zoom API: the service reads the past meeting's recording record, fetches the transcript file(s) from the recording provider server side for the authorized caller, and returns the transcript compacted into speaker turns, one page at a time. Nothing is cached, stored or indexed.
+
+The route is for on-demand reads of one meeting's transcript by a signed-in caller (an LFX MCP tool is the first consumer). It is not meant for polling or bulk export: every request fetches the files from the provider again.
+
+## Why the service fetches the transcript
+
+The recording record lists a `TRANSCRIPT` file (WebVTT) for each recording session with a transcript, as a `download_url`. That link is a bearer link: anyone holding it can download the file. The LFX platform does not hand provider links to clients, and some clients cannot download them at all, so this route reads the file on the client's behalf and returns text only. By contract **the response carries no URL and no password or passcode of any kind**, and the service never logs, traces or returns the link.
+
+## Endpoint
+
+### Get Past Meeting Transcript
+
+**Proxy Endpoint**: `GET /itx/past_meetings/{past_meeting_id}/transcript`
+
+The path is shared with `DELETE /itx/past_meetings/{past_meeting_id}/transcript` and sits beside `POST /itx/past_meetings/{past_meeting_id}/transcript/restore`; each method has its own Heimdall rule.
+
+**Upstream**: none from ITX. Data source: the v1 recording record `itx-zoom-past-meetings-recordings.{past_meeting_id}` in the `v1-objects` JetStream KV bucket (the same record the indexer builds the [transcript document](../indexer-contract.md#v1-past-meeting-transcript) from), and the provider link of each of its `TRANSCRIPT` files.
+
+**Path Parameters**:
+- `past_meeting_id` (string, required): The past meeting identifier (`meeting_id-occurrence_id`, for example `96365872728-1630560600000`), which is the `meeting_and_occurrence_id` of the recording record and its key. Accepted characters: `[0-9A-Za-z:_-]`, at most 128 characters; anything else is `400`. An identifier that cannot be a KV key (NATS keys allow only `[-/_=.A-Za-z0-9]`, so one containing `:`) has no record and is `404`.
+
+**Query Parameters** (count **turns** over the whole transcript, all sessions in order):
+- `limit` (integer, optional): Maximum number of turns returned. Default `500`, minimum `1`, maximum `2000`.
+- `offset` (integer, optional): Number of turns skipped before the page starts. Default `0`, minimum `0`. An offset at or beyond `total_turns` yields an empty `turns` array and no `next_offset`.
+
+**Authorization**: the route requires a signed-in caller. Heimdall authenticates with `oidc` only (no `anonymous_authenticator` fallback, as on the chat rule) and then runs `openfga_check` on relation `transcript_viewer`, object `v1_past_meeting:{past_meeting_id}` (`charts/lfx-v2-meeting-service/templates/ruleset.yaml`, rule `rule:lfx:lfx-v2-meeting-service:itx:past_meeting_transcript:get`). This is the relation the transcript index document names as its access check, so a signed-in caller may read the transcript exactly when they may see it in search; for a `"public"` transcript that means any signed-in user (the FGA wildcard tuple), never an anonymous one. A later change to `transcript_viewer` applies to this route with no change here. There is no second check in the service: the route parameter is the recording record's own key, so no child object could belong to a different parent.
+
+---
+
+## Response Schema
+
+**200 OK**
+
+```json
+{
+  "meeting_and_occurrence_id": "96365872728-1630560600000",
+  "total_turns": 412,
+  "offset": 0,
+  "next_offset": 180,
+  "truncated": false,
+  "speakers": ["A. Person", "B. Person"],
+  "sessions": [
+    { "recording_start": "2026-10-01T15:00:00Z", "recording_end": "2026-10-01T16:02:11Z", "turn_count": 412 }
+  ],
+  "turns": [
+    { "session": 0, "offset": "00:12:34", "speaker": "A. Person", "text": "Let's start with the agenda." }
+  ]
+}
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `meeting_and_occurrence_id` | string | The requested identifier, echoed |
+| `total_turns` | int | Number of turns in the whole transcript (all sessions), before the page applies, so a client can page. When the byte cap cut a file it counts what was parsed |
+| `offset` | int | The requested offset, echoed |
+| `next_offset` | int, optional | Offset of the first turn not returned; pass it as `offset` for the next page. **Omitted** when the page reached the end of the transcript |
+| `truncated` | bool | `true` when any transcript file exceeded the byte cap and was cut at its last complete cue |
+| `speakers` | array of string | Distinct speakers of the **whole** transcript (not only of the page), in order of first appearance. Cues without a speaker add none. Always present; an empty array, never `null` |
+| `sessions` | array | One entry per `TRANSCRIPT` file of the recording record, ordered by `recording_start` ascending (then `recording_end`; stable for ties). Never empty on `200`: a record without a `TRANSCRIPT` file is `404` |
+| `sessions[].recording_start` | string (RFC3339, UTC), optional | From the `TRANSCRIPT` file entry of the recording record; omitted when the record carries no parsable value |
+| `sessions[].recording_end` | string (RFC3339, UTC), optional | As above |
+| `sessions[].turn_count` | int | Number of turns in the session |
+| `turns` | array | The page of turns. Always present; an empty array, never `null` |
+| `turns[].session` | int | Index of the turn's session in `sessions` |
+| `turns[].offset` | string | Start of the turn's first cue, elapsed since that session's recording started (`HH:MM:SS`, milliseconds dropped). Not a clock time |
+| `turns[].speaker` | string | Speaker display name as written, trimmed; empty when the cues name no speaker |
+| `turns[].text` | string | The turn's text: its cues' texts joined with single spaces, trimmed, every run of whitespace collapsed to one space |
+
+**Fields deliberately absent**: file `id`, `file_size`, `download_url`, `play_url`, session `uuid`, `share_url`, `password`, and any host identifier. A unit test marshals a response built from a record that has all of them set and asserts none appears (`internal/service/itx/past_meeting_transcript_service_test.go`), and a test through the generated HTTP handler checks the exact set of fields returned (`cmd/meeting-api/api_itx_past_meeting_transcript_test.go`).
+
+### Pages
+
+A page is the turns `[offset, offset+limit)`, and it also **stops early** so that the characters of its turns' `speaker` and `text` together stay under **40,000** (Unicode characters, not bytes). A page always holds at least one turn while `offset < total_turns`, so a single turn longer than the bound is returned alone. `next_offset` tells the client where the next page starts whichever bound ended this one.
+
+### Turns
+
+A turn is a run of consecutive cues by one speaker **within one session**: the same speaker at the end of one session and the start of the next makes two turns. Cue numbers and cue end times are dropped.
+
+### Transcript text is data
+
+The service returns the provider's transcript text as written, apart from the whitespace rules above. It is never executed, templated, summarised or otherwise interpreted. Clients render it as text.
+
+### Parsing
+
+The transcript file is WebVTT (`internal/webvtt`):
+
+- The file must open with `WEBVTT` (after an optional UTF-8 byte-order mark), alone on its line or followed by a space or a tab. Anything else is not a transcript and fails the request with `503`.
+- Blocks are separated by blank lines. A cue is an optional identifier line, a timing line `start --> end` (start as `HH:MM:SS.mmm`, hours of two or more digits, or `MM:SS.mmm`; cue settings after the end time are ignored), then its text lines. A block without a timing line in its first two lines (the header, `NOTE`, `STYLE` and `REGION` blocks), or whose start time does not parse, is not a cue and is skipped.
+- The cue text is `Speaker: text` (the provider's layout): the speaker is what comes before the first `": "`. A cue without that prefix has an empty speaker. A cue whose text is empty after the prefix is skipped.
+- Windows line endings and lone carriage returns are tolerated. A file with only the header is a session with `turn_count: 0`.
+- When the byte cap cuts a file, the block after its last blank line is dropped, so a cue is never returned with part of its text missing, and the response is `truncated: true`.
+
+---
+
+## Errors
+
+All errors use the service's standard `{ "code": "<status>", "message": "<text>" }` body. Messages never name a URL, a host or a file.
+
+| Status | When | Message |
+|---|---|---|
+| `400 Bad Request` | `past_meeting_id` outside `[0-9A-Za-z:_-]{1,128}`; `limit` outside `1..2000`; `offset` below `0` (Goa validates the query parameters first and may answer with its own validation body) | `invalid past meeting ID`, `limit must be between 1 and 2000`, `offset must be 0 or greater` |
+| `401 Unauthorized` / `403 Forbidden` | Heimdall: no valid token / no `transcript_viewer` relation | Heimdall's |
+| `404 Not Found` | No recording record for the identifier; a soft-deleted record (`_sdc_deleted_at` present, non-null and non-empty: the event pipeline's rule); a transcript tombstone (`transcript_deleted_at` set, whatever file entries remain); or a record with no `TRANSCRIPT` file (including `recording_files: null`). The route never says whether the past meeting itself exists | `no transcript for this past meeting` |
+| `410 Gone` | The provider answers `403`, `404` or `410` for a transcript file: its link no longer serves the file (removed or expired), which a retry does not fix | `transcript is no longer available from the recording provider` |
+| `500 Internal Server Error` | The recording record exists but cannot be decoded (logged at error level with the identifier only, never the record contents) | `transcript record could not be decoded` |
+| `503 Service Unavailable` | NATS not configured at startup (no recording record reader); the `v1-objects` bucket not yet bound (bound lazily on first use, as for the chat route); a KV read failure; any transcript file that cannot be fetched as WebVTT: link not `https`, connection failure, timeout, any other non-2xx status (`5xx`, `429` and the rest), a content type other than `text/*` or `application/octet-stream` (`text/html` included), a body that opens like an HTML document, or a body without the `WEBVTT` signature. One failing file fails the whole request: never a partial transcript | `transcript could not be retrieved; please retry`, `recording record store unavailable`, `recording record could not be read` |
+
+## Bounds
+
+| Bound | Value | Where |
+|---|---|---|
+| Fetch timeout, per file, body included | 15 s | `constants.PastMeetingChatFetchTimeout` (the chat route's fetcher is reused) |
+| Bytes read per file | 5 MB (5 242 880 bytes), counted on the streamed body. A longer file is cut at its last complete cue and the response is `truncated: true` | `constants.PastMeetingTranscriptMaxBytes` |
+| `limit` | default 500, maximum 2000 | `constants.PastMeetingTranscriptDefaultLimit`, `constants.PastMeetingTranscriptMaxLimit` |
+| Characters per page | under 40,000 (`speaker` and `text` of each turn), at least one turn | `constants.PastMeetingTranscriptMaxPageChars` |
+| Redirects followed per fetch | at most 5, `https` only, with the `Referer` header removed | `internal/infrastructure/chatfile` |
+| Files per request | every `TRANSCRIPT` file of the record, fetched sequentially, each under its own timeout | `internal/service/itx/past_meeting_transcript_service.go` |
+
+## Provider assumptions
+
+- The `download_url` of a `TRANSCRIPT` file serves the WebVTT text without further credentials (as LFX Self Serve's transcript fetch relies on), labelled `application/octet-stream` or `text/*` other than `text/html`. The fetch client and its rules are the chat route's (`internal/infrastructure/chatfile`): HTML is refused by content as well as by label, and the client is deliberately **not** instrumented with `otelhttp`, whose spans would carry the full link.
+- A `403`, `404` or `410` from the provider means the link no longer serves the file; every other failure is treated as transient.
+
+## What this route does not change
+
+Nothing indexed or published changes: the recording and transcript index documents, their `public` flags, the FGA messages, the KV mappings and the reindex scripts are untouched, and no transcript text is stored. [`docs/indexer-contract.md`](../indexer-contract.md) and [`docs/fga-contract.md`](../fga-contract.md) are unchanged by this route. The saved-chat route keeps its behaviour and messages: a provider status still answers `503` there.

@@ -123,6 +123,18 @@ var PreconditionFailedError = Type("PreconditionFailedError", func() {
 	Required("code", "message")
 })
 
+// GoneError is the DSL type for a 410 Gone error: the record still names the resource,
+// but its upstream copy is no longer served.
+var GoneError = Type("GoneError", func() {
+	Attribute("code", String, "HTTP status code", func() {
+		Example("410")
+	})
+	Attribute("message", String, "Error message", func() {
+		Example("The resource is no longer available.")
+	})
+	Required("code", "message")
+})
+
 // InternalServerError is the DSL type for an internal server error.
 var InternalServerError = Type("InternalServerError", func() {
 	Attribute("code", String, "HTTP status code", func() {

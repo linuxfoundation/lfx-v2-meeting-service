@@ -141,6 +141,7 @@ The service follows a clean architecture pattern with:
 - **ITX Past Meeting Summary Operations**: Retrieve and update AI-generated meeting summaries
 - **ITX Past Meeting Artifact Deletion**: Delete a past meeting's recording, transcript or AI summary (`organizer` on the past meeting). ITX deletes the asset from Zoom and keeps a tombstone (`deleted_at` / `deleted_by`); the service stamps `deleted_by` from the principal and the event pipeline indexes the tombstone with no files, URLs or content (see [Recording and Transcript Deletion](docs/api-contracts/itx-past-meeting-recordings-api.md), [Summary Deletion](docs/api-contracts/itx-past-meeting-summaries-api.md))
 - **Past Meeting Chat**: Returns the chat saved with a past meeting's recording as parsed text. Not an ITX proxy: the service reads the recording record from the `v1-objects` KV bucket, fetches the `CHAT` file(s) from the provider server side (15 s, 5 MB, `text/*` or `application/octet-stream`, HTML refused by label and by content), returns only messages sent to everyone, and never returns or logs the provider link (see [Past Meeting Chat API contract](docs/api-contracts/itx-past-meeting-chat-api.md))
+- **Past Meeting Transcript**: Returns the transcript saved with a past meeting's recording, compacted into speaker turns and paged (`offset`/`limit` in turns, under 40,000 characters per page). Not an ITX proxy: the service reads the recording record from the `v1-objects` KV bucket and fetches the WebVTT `TRANSCRIPT` file(s) with the saved-chat route's fetcher and bounds; a transcript tombstone is `404`, a link the provider no longer serves is `410`; nothing is cached or stored, and the provider link is never returned or logged (see [Past Meeting Transcript API contract](docs/api-contracts/itx-past-meeting-transcript-api.md))
 - **ITX Attachment Operations**: Create, read, update, delete, presign, and download attachments on both active meetings and past meetings, and list the attachments of an active meeting. A meeting attachment applies to all occurrences or, through an optional `occurrence_id`, to one single occurrence
 - **Event Processing**: NATS JetStream KV bucket watching for v1→v2 data sync (see [Event Processing Documentation](docs/event-processing.md))
 - **LFID Invite Feature**: Outbound LFID invites for unregistered registrants, plus `invite_accepted` subscriber to enrich records when invites are accepted. Every acceptance is re-verified against the invite service before any ITX write — this is defense in depth, not a complete origin control: it only becomes one once NATS subject authorization (or a signed acceptance) is in place. See [Event verification](docs/event-processing.md#event-verification-defense-in-depth-not-a-complete-origin-control).
@@ -168,7 +169,7 @@ The service follows a clean architecture pattern with:
 **Service Layer** (`internal/service/`)
 
 - Auth service for JWT validation
-- ITX services in `itx/` subdirectory: `meeting_service.go`, `registrant_service.go`, `past_meeting_service.go`, `past_meeting_summary_service.go`, `past_meeting_chat_service.go` (not a proxy: reads the recording record, fetches and parses the CHAT files), `past_meeting_participant_service.go`, `meeting_attachment_service.go`, `past_meeting_attachment_service.go`
+- ITX services in `itx/` subdirectory: `meeting_service.go`, `registrant_service.go`, `past_meeting_service.go`, `past_meeting_summary_service.go`, `past_meeting_chat_service.go` (not a proxy: reads the recording record, fetches and parses the CHAT files), `past_meeting_transcript_service.go` (not a proxy: same record and fetcher, parses the TRANSCRIPT files into speaker turns and pages them), `past_meeting_participant_service.go`, `meeting_attachment_service.go`, `past_meeting_attachment_service.go`
 - `audit.go` — `auditStamper` embedded by each ITX service; resolves requesting principal to `*itx.User` for `created_by`/`updated_by` stamps
 - `id_mapping.go` — shared v1↔v2 project/committee mapping helpers (`mapProjectFieldV2ToV1`, `mapCommitteeFieldV1ToV2Graceful`, `mapMeetingCommitteesV1ToV2Graceful`, etc.) used by meeting, registrant, and past-meeting services
 - `preferred_email_service.go` — NATS RPC handler for preferred meeting-invite email
@@ -180,7 +181,7 @@ The service follows a clean architecture pattern with:
 - Optional NATS-based ID mapping (`idmapper/`)
 - Event publishing infrastructure (`eventing/`) for indexer and FGA-sync, with OpenTelemetry tracing
 - NATS subsystem (`nats/`): preferred-email responder, user-metadata reader, invite sender, invite lookup, recording record reader (on-demand read of the `v1-objects` KV bucket, bound lazily on first use), interfaces
-- Recording file fetcher (`chatfile/`) — bounded https fetch of a text recording file (saved chat) from the provider link in the recording record; the link is never logged, traced or returned
+- Recording file fetcher (`chatfile/`) — bounded https fetch of a text recording file (saved chat, transcript) from the provider link in the recording record; the link is never logged, traced or returned; a non-2xx answer is a `*StatusError` carrying the status alone
 - Shared v1 record shapes (`v1objects/`) — raw `v1-objects` recording record types and numeric/timestamp coercions, used by both the event pipeline and the recording record reader
 - User service HTTP client (`userservice/`) — calls v1 API gateway AS the user for preferred-email reads/writes
 
@@ -199,8 +200,8 @@ The service follows a clean architecture pattern with:
 
 **Shared Packages** (`pkg/`)
 
-- `pkg/constants/` — NATS subjects (`nats.go`), meeting role constants (`meeting.go`), HTTP context keys (`http.go`), past-meeting chat bounds and the `v1-objects` bucket name (`past_meeting_chat.go`)
-- `pkg/models/itx/` — ITX wire types: `meetings.go`, `meeting_registrants.go`, `past_meetings.go`, `past_meeting_summaries.go`, `past_meeting_participants.go`, `attachments.go`, `common.go`; plus the proxy's own saved-chat response shape, `past_meeting_chat.go`. The `itx.User` and `itx.CreatedUpdatedBy` types implement `slog.LogValuer` for automatic PII redaction when logged as slog attributes.
+- `pkg/constants/` — NATS subjects (`nats.go`), meeting role constants (`meeting.go`), HTTP context keys (`http.go`), past-meeting chat bounds and the `v1-objects` bucket name (`past_meeting_chat.go`), past-meeting transcript bounds and file type (`past_meeting_transcript.go`)
+- `pkg/models/itx/` — ITX wire types: `meetings.go`, `meeting_registrants.go`, `past_meetings.go`, `past_meeting_summaries.go`, `past_meeting_participants.go`, `attachments.go`, `common.go`; plus the proxy's own saved-chat and transcript response shapes, `past_meeting_chat.go` and `past_meeting_transcript.go`. The `itx.User` and `itx.CreatedUpdatedBy` types implement `slog.LogValuer` for automatic PII redaction when logged as slog attributes.
 - `pkg/utils/` — pointer helpers (`ptr.go`), coalesce, map utilities, meeting utils, OTel span helpers
 - `pkg/redaction/` — `Redact(s string)` and `RedactEmail(email string)` for safe log output
 - `pkg/summaryformat/` — the one markdown format of a past meeting summary's parts (`Format`/`Parse`, inverses of each other), used by the index writer for `content`/`edited_content` and by the summary proxy converters for the response and for parsing `edited_content`
@@ -560,6 +561,7 @@ Converters in `cmd/meeting-api/service/`:
 - `itx_past_meeting_participant_converters.go`: Converts between Goa payloads and ITX participant requests/responses
 - `itx_past_meeting_summary_converters.go`: Converts between Goa payloads and ITX summary requests/responses
 - `itx_past_meeting_chat_converters.go`: Converts the service's saved-chat response to the Goa type
+- `itx_past_meeting_transcript_converters.go`: Converts the service's transcript page to the Goa type
 - `itx_attachment_converters.go`: Converts between Goa payloads and ITX attachment requests/responses (both meeting and past-meeting)
 
 **Important**: Pick the pointer conversion per field from the proxy response contract in `docs/api-contracts/itx-*.md`: an always-present pointer (`utils.BoolPtr`, or `&resp.Field` for a string or int) when the contract promises the field, an omit-zero helper from `pkg/utils/ptr.go` (`StringPtrOmitEmpty`, `IntPtrOmitZero`, `BoolPtrOmitFalse`) when zero/empty/false must be omitted — see `.claude/rules/itx-converters.md`. Always stamp `created_by`/`updated_by` on write requests using `auditStamper.buildRequestingUser(ctx)` or `buildRequestingCreatedUpdatedBy(ctx)`.
@@ -703,6 +705,10 @@ All V2 functionality has been removed. The service is now a lightweight stateles
 ### Past Meeting Chat Operations
 
 - `GET /itx/past_meetings/{meeting_and_occurrence_id}/chat` - Get the chat saved with the recording, parsed into messages per session (`limit`, `offset` per session; no provider links in the response). Authorized by Heimdall on `recording_viewer`; served from the recording record and the provider's CHAT file, not from ITX
+
+### Past Meeting Transcript Operations
+
+- `GET /itx/past_meetings/{past_meeting_id}/transcript` - Get the transcript saved with the recording, compacted into speaker turns over all sessions and paged (`limit`, `offset` in turns, under 40,000 characters per page; no provider links in the response). Authorized by Heimdall on `transcript_viewer`; served from the recording record and the provider's TRANSCRIPT file, not from ITX; `410` when the provider no longer serves the file
 
 ### ITX Past Meeting Participant Operations
 

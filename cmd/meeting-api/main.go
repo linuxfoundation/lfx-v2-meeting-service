@@ -198,7 +198,7 @@ func run() int {
 	if committeeAuthzNatsConn != nil {
 		recordingRecords = natsinfra.NewLazyRecordingRecordReader(v1ObjectsBucketBinder(committeeAuthzNatsConn), slog.Default())
 	} else {
-		slog.WarnContext(ctx, "NATS_URL not set; past meeting chat retrieval unavailable")
+		slog.WarnContext(ctx, "NATS_URL not set; past meeting chat and transcript retrieval unavailable")
 	}
 	chatFileFetcher := chatfile.NewFetcher(constants.PastMeetingChatFetchTimeout, nil)
 
@@ -207,6 +207,9 @@ func run() int {
 	itxPastMeetingService := itxservice.NewPastMeetingService(itxClient.PastMeetings(), itxClient.Meetings(), idMapper, userMetadataReader)
 	itxPastMeetingSummaryService := itxservice.NewPastMeetingSummaryService(itxClient.PastMeetingSummaries(), userMetadataReader, pastMeetingAuthz)
 	itxPastMeetingChatService := itxservice.NewPastMeetingChatService(recordingRecords, chatFileFetcher, constants.PastMeetingChatMaxBytes)
+	// The transcript route reads the same record and fetches with the same fetcher and bounds.
+	itxPastMeetingTranscriptService := itxservice.NewPastMeetingTranscriptService(recordingRecords, chatFileFetcher,
+		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars)
 	itxPastMeetingParticipantService := itxservice.NewPastMeetingParticipantService(itxClient.Participants(), idMapper, userMetadataReader)
 	itxMeetingAttachmentService := itxservice.NewMeetingAttachmentService(itxClient.MeetingAttachments(), userMetadataReader)
 	itxPastMeetingAttachmentService := itxservice.NewPastMeetingAttachmentService(itxClient.PastMeetingAttachments(), userMetadataReader)
@@ -299,6 +302,7 @@ func run() int {
 		itxPastMeetingService,
 		itxPastMeetingSummaryService,
 		itxPastMeetingChatService,
+		itxPastMeetingTranscriptService,
 		itxPastMeetingParticipantService,
 		itxMeetingAttachmentService,
 		itxPastMeetingAttachmentService,
