@@ -44,12 +44,27 @@ func TestParse(t *testing.T) {
 		}, got)
 	})
 
-	t.Run("BOM, header text, NOTE and STYLE blocks, cue settings, bad timing, short timestamps, empty text", func(t *testing.T) {
+	t.Run("BOM, header text, NOTE and STYLE blocks, cue settings, bad timing, short timestamps, colon-ended text", func(t *testing.T) {
 		got, err := Parse(fixture(t, "odd_blocks.vtt"), false)
 		require.NoError(t, err)
 		assert.Equal(t, []Cue{
 			{Start: "00:00:01", Speaker: "Alice Example", Text: "no identifier line"},
 			{Start: "00:00:05", Speaker: "Bob Fixture", Text: "short timestamp form"},
+			// No ": " separator: the text is kept whole, with no speaker.
+			{Start: "00:00:07", Speaker: "", Text: "Alice Example:"},
+		}, got)
+	})
+
+	t.Run("text ending in a colon is speakerless text, never dropped; a cue with no text is", func(t *testing.T) {
+		body := "WEBVTT\n\n" +
+			"00:00:01.000 --> 00:00:02.000\nAction items:\n\n" +
+			"00:00:03.000 --> 00:00:04.000\nBob Fixture: Action items: one, two\n\n" +
+			"00:00:05.000 --> 00:00:06.000\n   \n"
+		got, err := Parse([]byte(body), false)
+		require.NoError(t, err)
+		assert.Equal(t, []Cue{
+			{Start: "00:00:01", Speaker: "", Text: "Action items:"},
+			{Start: "00:00:03", Speaker: "Bob Fixture", Text: "Action items: one, two"},
 		}, got)
 	})
 

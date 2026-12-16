@@ -88,7 +88,7 @@ The transcript file is WebVTT (`internal/webvtt`):
 
 - The file must open with `WEBVTT` (after an optional UTF-8 byte-order mark), alone on its line or followed by a space or a tab. Anything else is not a transcript and fails the request with `503`.
 - Blocks are separated by blank lines. A cue is an optional identifier line, a timing line `start --> end` (start as `HH:MM:SS.mmm`, hours of two or more digits, or `MM:SS.mmm`; cue settings after the end time are ignored), then its text lines. The header block, and `NOTE`, `STYLE` and `REGION` blocks (recognised by their first line: the keyword alone, or followed by a space or a tab), are skipped whatever follows. Any other block without a timing line in its first two lines, or whose start time does not parse, is not a cue and is skipped too.
-- The cue text is `Speaker: text` (the provider's layout): the speaker is what comes before the first `": "`. A cue without that prefix has an empty speaker. A cue whose text is empty after the prefix is skipped.
+- The cue text is `Speaker: text` (the provider's layout): the speaker is what comes before the first `": "`. A cue without that prefix (text that only ends in a colon included) keeps its whole text and has an empty speaker. A cue with no text is skipped.
 - Windows line endings and lone carriage returns are tolerated. A file with only the header is a session with `turn_count: 0`.
 - When the byte cap cuts a file, the block after its last blank line is dropped, so a cue is never returned with part of its text missing, and the response is `truncated: true`.
 

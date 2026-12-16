@@ -56,8 +56,8 @@ type Turn struct {
 // ErrNotWebVTT. Blocks are separated by blank lines. A block whose timing line
 // ("start --> end") is missing or whose start time does not parse is not a cue
 // and is skipped, as are the header block and NOTE, STYLE and REGION blocks
-// (recognised by their first line, whatever follows). A cue whose text is empty
-// is skipped too.
+// (recognised by their first line, whatever follows). A cue with no text is
+// skipped too.
 func Parse(data []byte, truncated bool) ([]Cue, error) {
 	data = bytes.TrimPrefix(data, []byte("\xEF\xBB\xBF"))
 	text := strings.ReplaceAll(string(data), "\r\n", "\n")
@@ -142,13 +142,11 @@ func isMetadataBlock(first string) bool {
 }
 
 // splitSpeaker splits the provider's "Speaker: text" layout at the first ": ".
-// Text with no such separator, or with nothing before it, has no speaker. A cue
-// that is only "Speaker:" has a speaker and no text.
+// Text with no such separator, or with nothing before it, has no speaker and is
+// kept whole: text that only ends in a colon ("Action items:") is never taken
+// for a speaker with nothing said.
 func splitSpeaker(body string) (speaker, text string) {
 	name, said, found := strings.Cut(body, ": ")
-	if !found && strings.HasSuffix(body, ":") {
-		name, said, found = strings.TrimSuffix(body, ":"), "", true
-	}
 	name = strings.TrimSpace(name)
 	if !found || name == "" {
 		return "", body
