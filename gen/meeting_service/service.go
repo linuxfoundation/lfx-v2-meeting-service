@@ -1739,7 +1739,8 @@ type PastMeetingTranscriptSession struct {
 }
 
 // A run of consecutive transcript cues by one speaker within one recording
-// session, split before it would reach 40,000 characters
+// session, split at a cue boundary before it would reach 40,000 characters; a
+// single cue that alone reaches that bound is a turn of its own
 type PastMeetingTranscriptTurn struct {
 	// Index of the turn's recording session in sessions
 	Session int

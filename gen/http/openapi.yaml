@@ -7971,7 +7971,7 @@ definitions:
                 type: string
                 description: The turn's text, verbatim apart from whitespace collapsed to single spaces
                 example: Let's start with the agenda.
-        description: A run of consecutive transcript cues by one speaker within one recording session, split before it would reach 40,000 characters
+        description: A run of consecutive transcript cues by one speaker within one recording session, split at a cue boundary before it would reach 40,000 characters; a single cue that alone reaches that bound is a turn of its own
         example:
             offset: "00:12:34"
             session: 0
