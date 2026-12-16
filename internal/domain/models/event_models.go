@@ -211,6 +211,10 @@ type MeetingEventData struct {
 	// empty once the meeting has ended. Empty when no future occurrence exists.
 	NextOccurrenceStartTime string `json:"next_occurrence_start_time,omitempty"`
 
+	// ResponseResets lists schedule changes after which invite responses recorded before ResetAt
+	// no longer apply to the occurrences each one covers.
+	ResponseResets []MeetingResponseReset `json:"response_resets,omitempty"`
+
 	// Timezone is the timezone of the meeting.
 	// The value should be from the IANA Timezone Database (e.g. "America/Los_Angeles").
 	Timezone string `json:"timezone"`
@@ -1548,4 +1552,16 @@ func (a *PastMeetingAttachmentEventData) ParentRefs() []string {
 		}
 	}
 	return refs
+}
+
+// MeetingResponseReset marks a schedule change after which invite responses recorded before
+// ResetAt no longer apply to the occurrences it covers.
+type MeetingResponseReset struct {
+	// FromOccurrenceID is the first occurrence covered, as Unix seconds.
+	FromOccurrenceID string `json:"from_occurrence_id"`
+	// SingleOccurrence limits the reset to FromOccurrenceID only; otherwise it covers that
+	// occurrence and every later one.
+	SingleOccurrence bool `json:"single_occurrence,omitempty"`
+	// ResetAt is the RFC3339 time the reset was recorded.
+	ResetAt string `json:"reset_at"`
 }

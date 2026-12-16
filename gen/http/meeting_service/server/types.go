@@ -663,6 +663,8 @@ type CreateItxMeetingResponseBody struct {
 	Occurrences []*ITXOccurrenceResponseBody `form:"occurrences,omitempty" json:"occurrences,omitempty" xml:"occurrences,omitempty"`
 	// Number of registrants
 	RegistrantCount *int `form:"registrant_count,omitempty" json:"registrant_count,omitempty" xml:"registrant_count,omitempty"`
+	// Schedule changes after which earlier invite responses no longer apply
+	ResponseResets []*ITXResponseResetResponseBody `form:"response_resets,omitempty" json:"response_resets,omitempty" xml:"response_resets,omitempty"`
 }
 
 // GetItxMeetingResponseBody is the type of the "Meeting Service" service
@@ -4438,6 +4440,17 @@ type ITXOccurrenceResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 }
 
+// ITXResponseResetResponseBody is used to define fields on response body types.
+type ITXResponseResetResponseBody struct {
+	// First occurrence covered, as a Unix timestamp in seconds
+	FromOccurrenceID string `form:"from_occurrence_id" json:"from_occurrence_id" xml:"from_occurrence_id"`
+	// When true the reset covers only from_occurrence_id; otherwise it covers that
+	// occurrence and all later ones
+	SingleOccurrence *bool `form:"single_occurrence,omitempty" json:"single_occurrence,omitempty" xml:"single_occurrence,omitempty"`
+	// RFC3339 time the reset was recorded
+	ResetAt string `form:"reset_at" json:"reset_at" xml:"reset_at"`
+}
+
 // ITXZoomMeetingResponseResponseBody is used to define fields on response body
 // types.
 type ITXZoomMeetingResponseResponseBody struct {
@@ -4526,6 +4539,8 @@ type ITXZoomMeetingResponseResponseBody struct {
 	Occurrences []*ITXOccurrenceResponseBody `form:"occurrences,omitempty" json:"occurrences,omitempty" xml:"occurrences,omitempty"`
 	// Number of registrants
 	RegistrantCount *int `form:"registrant_count,omitempty" json:"registrant_count,omitempty" xml:"registrant_count,omitempty"`
+	// Schedule changes after which earlier invite responses no longer apply
+	ResponseResets []*ITXResponseResetResponseBody `form:"response_resets,omitempty" json:"response_resets,omitempty" xml:"response_resets,omitempty"`
 }
 
 // ITXZoomMeetingRegistrantResponseBody is used to define fields on response
@@ -5069,6 +5084,16 @@ func NewCreateItxMeetingResponseBody(res *meetingservice.ITXZoomMeetingResponse)
 			body.Occurrences[i] = marshalMeetingserviceITXOccurrenceToITXOccurrenceResponseBody(val)
 		}
 	}
+	if res.ResponseResets != nil {
+		body.ResponseResets = make([]*ITXResponseResetResponseBody, len(res.ResponseResets))
+		for i, val := range res.ResponseResets {
+			if val == nil {
+				body.ResponseResets[i] = nil
+				continue
+			}
+			body.ResponseResets[i] = marshalMeetingserviceITXResponseResetToITXResponseResetResponseBody(val)
+		}
+	}
 	return body
 }
 
@@ -5138,6 +5163,16 @@ func NewGetItxMeetingResponseBody(res *meetingservice.GetItxMeetingResult) *GetI
 				continue
 			}
 			body.Occurrences[i] = marshalMeetingserviceITXOccurrenceToITXOccurrenceResponseBody(val)
+		}
+	}
+	if res.Meeting.ResponseResets != nil {
+		body.ResponseResets = make([]*ITXResponseResetResponseBody, len(res.Meeting.ResponseResets))
+		for i, val := range res.Meeting.ResponseResets {
+			if val == nil {
+				body.ResponseResets[i] = nil
+				continue
+			}
+			body.ResponseResets[i] = marshalMeetingserviceITXResponseResetToITXResponseResetResponseBody(val)
 		}
 	}
 	return body

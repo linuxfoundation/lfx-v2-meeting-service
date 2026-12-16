@@ -8268,6 +8268,19 @@ func marshalMeetingserviceITXOccurrenceToITXOccurrenceResponseBody(v *meetingser
 	return res
 }
 
+// marshalMeetingserviceITXResponseResetToITXResponseResetResponseBody builds a
+// value of type *ITXResponseResetResponseBody from a value of type
+// *meetingservice.ITXResponseReset.
+func marshalMeetingserviceITXResponseResetToITXResponseResetResponseBody(v *meetingservice.ITXResponseReset) *ITXResponseResetResponseBody {
+	res := &ITXResponseResetResponseBody{
+		FromOccurrenceID: v.FromOccurrenceID,
+		SingleOccurrence: v.SingleOccurrence,
+		ResetAt:          v.ResetAt,
+	}
+
+	return res
+}
+
 // marshalMeetingservicePastMeetingSummaryZoomConfigToPastMeetingSummaryZoomConfigResponseBody
 // builds a value of type *PastMeetingSummaryZoomConfigResponseBody from a
 // value of type *meetingservice.PastMeetingSummaryZoomConfig.

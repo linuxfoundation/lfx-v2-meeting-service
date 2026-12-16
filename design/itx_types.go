@@ -284,6 +284,21 @@ var ITXZoomMeetingResponse = Type("ITXZoomMeetingResponse", func() {
 	})
 	Attribute("occurrences", ArrayOf(ITXOccurrence), "Meeting occurrences (for recurring)")
 	Attribute("registrant_count", Int, "Number of registrants")
+	Attribute("response_resets", ArrayOf(ITXResponseReset), "Schedule changes after which earlier invite responses no longer apply")
+})
+
+// ITXResponseReset marks a schedule change after which earlier invite responses no longer apply
+var ITXResponseReset = Type("ITXResponseReset", func() {
+	Description("Schedule change after which invite responses recorded before reset_at no longer apply to the occurrences it covers")
+	Attribute("from_occurrence_id", String, "First occurrence covered, as a Unix timestamp in seconds", func() {
+		Example("1797552000")
+	})
+	Attribute("single_occurrence", Boolean, "When true the reset covers only from_occurrence_id; otherwise it covers that occurrence and all later ones")
+	Attribute("reset_at", String, "RFC3339 time the reset was recorded", func() {
+		Example("2026-12-16T00:10:40Z")
+		Format(FormatDateTime)
+	})
+	Required("from_occurrence_id", "reset_at")
 })
 
 // ITXOccurrence represents a single occurrence from ITX response
