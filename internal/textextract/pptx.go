@@ -30,8 +30,8 @@ var slidePartName = regexp.MustCompile(`^ppt/slides/slide([0-9]+)\.xml$`)
 // extractPPTX writes each slide, in presentation order, preceded by a line
 // "[slide N]": its text in shape order (a table row as one line of cells joined
 // by " | "), then its speaker notes after "Notes: ". It returns the slide count.
-func extractPPTX(data []byte, limits Limits, out *textBuffer) (int, error) {
-	pkg, err := openOOXML(data, limits)
+func extractPPTX(r io.ReaderAt, size int64, limits Limits, out *textBuffer) (int, error) {
+	pkg, err := openOOXML(r, size, limits)
 	if err != nil {
 		return 0, err
 	}

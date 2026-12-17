@@ -24,7 +24,22 @@ func PDF(pages ...string) []byte {
 	for i, text := range pages {
 		contents[i] = []byte("BT /F1 12 Tf 72 720 Td (" + text + ") Tj ET")
 	}
-	return buildPDF(contents, false)
+	return buildPDF(contents, false, "")
+}
+
+// EncryptedPDF returns a one-page PDF encrypted with the standard handler (RC4,
+// 40-bit) under a user password that is not empty, so it does not open without it.
+func EncryptedPDF() []byte {
+	content := [][]byte{[]byte("BT /F1 12 Tf 72 720 Td (Secret) Tj ET")}
+	o := strings.Repeat("\\101", 32) // 32 bytes, escaped
+	u := strings.Repeat("\\102", 32)
+	return buildPDF(content, false, " /Encrypt << /Filter /Standard /V 1 /R 2 /Length 40 /P -4 /O ("+o+") /U ("+u+") >> /ID [(0123456789abcdef) (0123456789abcdef)]")
+}
+
+// EncryptedOffice returns the start of an encrypted .docx or .pptx: an OLE
+// compound file (its signature, then filler), which is not a zip archive.
+func EncryptedOffice() []byte {
+	return append([]byte{0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1}, bytes.Repeat([]byte{0}, 504)...)
 }
 
 // FlateBombPDF returns a PDF of one page whose content stream is Flate-compressed
@@ -38,7 +53,7 @@ func FlateBombPDF(expandedBytes int64) []byte {
 	_, _ = io.CopyN(zw, repeatReader('A'), expandedBytes)
 	_, _ = zw.Write([]byte(") Tj ET"))
 	_ = zw.Close()
-	return buildPDF([][]byte{buf.Bytes()}, true)
+	return buildPDF([][]byte{buf.Bytes()}, true, "")
 }
 
 type repeatReader byte
@@ -52,7 +67,8 @@ func (r repeatReader) Read(p []byte) (int, error) {
 
 // buildPDF lays out the catalog, the page tree, one font and one page and
 // content stream per entry, with a correct cross-reference table.
-func buildPDF(contents [][]byte, flateEncoded bool) []byte {
+// buildPDF writes the PDF; trailerExtra is appended inside the trailer dictionary.
+func buildPDF(contents [][]byte, flateEncoded bool, trailerExtra string) []byte {
 	var b bytes.Buffer
 	var offsets []int
 	obj := func(body string) {
@@ -87,7 +103,7 @@ func buildPDF(contents [][]byte, flateEncoded bool) []byte {
 	for _, off := range offsets {
 		fmt.Fprintf(&b, "%010d 00000 n \n", off)
 	}
-	fmt.Fprintf(&b, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(offsets)+1, xref)
+	fmt.Fprintf(&b, "trailer\n<< /Size %d /Root 1 0 R%s >>\nstartxref\n%d\n%%%%EOF\n", len(offsets)+1, trailerExtra, xref)
 	return b.Bytes()
 }
 

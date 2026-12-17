@@ -6,15 +6,28 @@ package textextract
 import (
 	"errors"
 	"fmt"
+	"io"
 	"strings"
 	"unicode"
 	"unicode/utf8"
 )
 
-// ErrNoText means the file holds no text this package can read: a scanned PDF,
-// an encrypted or damaged file, an empty document. The error carries nothing of
-// the file.
+// ErrNoText means the file parsed but holds no text: a scanned or image-only
+// PDF, an empty document. The errors of this package carry nothing of the file.
 var ErrNoText = errors.New("no text could be extracted from the file")
+
+// ErrEncrypted means the file is password-protected: a PDF that does not open
+// with the empty password, or an encrypted Office document (which is an OLE
+// compound file, not a zip archive).
+var ErrEncrypted = errors.New("file is password-protected")
+
+// ErrDamaged means the file does not parse as the format it was read as: it is
+// damaged, or it is not the type its record claims.
+var ErrDamaged = errors.New("file is damaged or not the type it claims")
+
+// ErrTooComplex means the file is beyond the limits this package reads under: an
+// archive with more than Limits.MaxZipEntries entries.
+var ErrTooComplex = errors.New("file is too complex to read within the limits")
 
 // ErrUnsupported means the format is not one Extract reads.
 var ErrUnsupported = errors.New("file format cannot be read as text")
@@ -25,7 +38,7 @@ type Limits struct {
 	// beyond it the text is cut and Result.Truncated is true.
 	MaxChars int
 	// MaxZipEntries caps the entries of a .docx or .pptx archive. An archive with
-	// more is refused (ErrNoText).
+	// more is refused (ErrTooComplex).
 	MaxZipEntries int
 	// MaxZipBytes caps the bytes decompressed from a .docx or .pptx archive, over
 	// all the parts read. Reading stops at the cap and the text read so far is
@@ -44,28 +57,34 @@ type Result struct {
 	Truncated bool
 }
 
-// Extract returns the text of data, read as format. It returns ErrUnsupported
-// for FormatUnknown and ErrNoText when the file yields no text, including when
-// it does not parse. A panic in a parser (the PDF library panics on some
-// malformed input) is recovered and reported as ErrNoText.
-func Extract(format Format, data []byte, limits Limits) (result Result, err error) {
+// Extract returns the text of the size bytes of r, read as format. The PDF and
+// archive readers read r at random, so a file on disk is never copied whole into
+// memory for them. It returns ErrUnsupported for FormatUnknown, ErrEncrypted,
+// ErrDamaged or ErrTooComplex for a file it cannot read, and ErrNoText for one
+// that parses but holds no text. A panic in a parser (the PDF library panics on
+// some malformed input) is recovered and reported as ErrDamaged.
+func Extract(format Format, r io.ReaderAt, size int64, limits Limits) (result Result, err error) {
 	defer func() {
-		if r := recover(); r != nil {
+		if rec := recover(); rec != nil {
 			// The panic value may quote the file: it is dropped.
-			result, err = Result{}, fmt.Errorf("%w: parser panicked", ErrNoText)
+			result, err = Result{}, fmt.Errorf("%w: parser panicked", ErrDamaged)
 		}
 	}()
 
 	out := newTextBuffer(limits.MaxChars)
 	switch format {
 	case FormatPlain:
+		data, readErr := io.ReadAll(io.NewSectionReader(r, 0, size))
+		if readErr != nil {
+			return Result{}, fmt.Errorf("%w: unreadable", ErrDamaged)
+		}
 		out.WriteString(strings.ToValidUTF8(string(data), "�"))
 	case FormatPDF:
-		result.PageCount, err = extractPDF(data, out)
+		result.PageCount, err = extractPDF(r, size, out)
 	case FormatDOCX:
-		err = extractDOCX(data, limits, out)
+		err = extractDOCX(r, size, limits, out)
 	case FormatPPTX:
-		result.PageCount, err = extractPPTX(data, limits, out)
+		result.PageCount, err = extractPPTX(r, size, limits, out)
 	default:
 		return Result{}, ErrUnsupported
 	}

@@ -33,7 +33,7 @@ import (
 // extraction child, exactly as main does for the service binary.
 func TestMain(m *testing.M) {
 	if extractproc.IsChild(os.Args) {
-		os.Exit(extractproc.ChildMain(os.Args[2:], os.Stdin, os.Stdout))
+		os.Exit(extractproc.ChildMain(os.Args[2:], os.Stdout))
 	}
 	os.Exit(m.Run())
 }

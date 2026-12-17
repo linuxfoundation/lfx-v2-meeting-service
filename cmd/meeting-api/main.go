@@ -51,7 +51,7 @@ func main() {
 	// binary (internal/extractproc). That mode is checked first: it reads one file from
 	// stdin, writes its text to stdout and exits, and starts nothing else.
 	if extractproc.IsChild(os.Args) {
-		os.Exit(extractproc.ChildMain(os.Args[2:], os.Stdin, os.Stdout))
+		os.Exit(extractproc.ChildMain(os.Args[2:], os.Stdout))
 	}
 	os.Exit(run())
 }

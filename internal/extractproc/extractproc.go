@@ -5,22 +5,24 @@
 // the service's own binary, so that a hostile file cannot take the service down
 // or hold its capacity.
 //
-// The parent (Runner) starts the binary again in a hidden mode (ChildArg), with
-// an empty environment, writes the file to the child's stdin and reads one JSON
-// result from its stdout. The child (ChildMain) sets a hard limit on its own
-// memory and lowers its CPU priority before it reads a byte of the file. The
+// The parent (Runner) writes the fetched file to a temporary file on local disk,
+// starts the binary again in a hidden mode (ChildArg) with an empty environment
+// and the file's path, and reads one JSON result from its stdout. The child
+// (ChildMain) sets a hard limit on its own memory and lowers its CPU priority
+// before it opens the file, which it reads at random, so it never needs the whole
+// file in memory. The temporary file is removed when the extraction ends, however
+// it ends, and leftovers of an earlier process are removed when a Runner starts. The
 // parent kills it when the time budget is spent; past its memory limit the
 // child dies by itself. Either way the request gets an answer, and the slot the
 // extraction held comes back once the process has been reaped: a slot is never
 // held past the budget plus the time the kernel takes to reap a killed process.
 //
 // At most Concurrency extractions run at once, each from the fetch of its file to
-// the reaping of its child, so the parent never holds more than Concurrency files;
-// a request that finds no free slot within SlotWait gets ErrBusy.
+// the reaping of its child, so there are never more than Concurrency temporary
+// files; a request that finds no free slot within SlotWait gets ErrBusy.
 package extractproc
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -28,6 +30,8 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textextract"
@@ -35,6 +39,10 @@ import (
 
 // ChildArg is the first argument that starts the binary in extraction mode.
 const ChildArg = "__extract-text"
+
+// tempPrefix starts the name of every temporary file a Runner writes, so that a
+// starting Runner removes only its own leftovers.
+const tempPrefix = "extract-"
 
 // ErrBusy means no extraction slot came free within the slot wait.
 var ErrBusy = errors.New("no text extraction slot free")
@@ -69,6 +77,10 @@ type Config struct {
 	MemoryLimitBytes int64
 	// Limits bound the extraction inside the child.
 	Limits textextract.Limits
+	// TempDir holds the temporary files, one per running extraction (default
+	// attachment-text under the system's temporary directory). It is created when
+	// missing, and New removes the files an earlier process left there.
+	TempDir string
 }
 
 // Runner runs extractions in child processes. It is safe for concurrent use.
@@ -98,12 +110,39 @@ func New(cfg Config) (*Runner, error) {
 	if cfg.MemoryLimitBytes <= 0 {
 		cfg.MemoryLimitBytes = 128 << 20
 	}
+	if cfg.TempDir == "" {
+		cfg.TempDir = filepath.Join(os.TempDir(), "attachment-text")
+	}
+	if err := os.MkdirAll(cfg.TempDir, 0o700); err != nil {
+		return nil, fmt.Errorf("create the text extraction directory: %w", err)
+	}
+	if err := clearLeftovers(cfg.TempDir); err != nil {
+		return nil, fmt.Errorf("clear the text extraction directory: %w", err)
+	}
 	return &Runner{cfg: cfg, slots: make(chan struct{}, cfg.Concurrency)}, nil
+}
+
+// clearLeftovers removes the temporary files a process that ended without
+// cleaning up (a crash, a kill) left in dir.
+func clearLeftovers(dir string) error {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if e.Type().IsRegular() && strings.HasPrefix(e.Name(), tempPrefix) {
+			if err := os.Remove(filepath.Join(dir, e.Name())); err != nil && !errors.Is(err, os.ErrNotExist) {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // childRequest is the configuration the parent passes to the child, as its
 // second argument.
 type childRequest struct {
+	File             string             `json:"file"`
 	Format           textextract.Format `json:"format"`
 	MemoryLimitBytes int64              `json:"memory_limit_bytes"`
 	Limits           textextract.Limits `json:"limits"`
@@ -114,51 +153,80 @@ type childResult struct {
 	Text      string `json:"text"`
 	PageCount int    `json:"page_count"`
 	Truncated bool   `json:"truncated"`
-	// Error is "" on success, errNoText or errUnsupported.
+	// Error is "" on success, else one of the child error codes below.
 	Error string `json:"error,omitempty"`
 }
 
+// The child's error codes, one per textextract error.
 const (
 	errNoText      = "no_text"
 	errUnsupported = "unsupported"
+	errEncrypted   = "encrypted"
+	errDamaged     = "damaged"
+	errTooComplex  = "too_complex"
 )
 
-// FetchFunc fetches the file to extract. Its errors are returned as they are.
-type FetchFunc func(ctx context.Context) ([]byte, error)
+// childErrors maps each child error code to its textextract error.
+var childErrors = map[string]error{
+	errNoText:      textextract.ErrNoText,
+	errUnsupported: textextract.ErrUnsupported,
+	errEncrypted:   textextract.ErrEncrypted,
+	errDamaged:     textextract.ErrDamaged,
+	errTooComplex:  textextract.ErrTooComplex,
+}
 
-// Extract takes a slot, fetches the file with fetch and extracts its text, read as
-// format, in a child process. The slot covers the fetch, so the files held in
-// memory are bounded by the slots; fetch bounds its own time. Extract returns
-// fetch's error, textextract.ErrNoText or textextract.ErrUnsupported as the child
-// reports them, ErrBusy when no slot came free, and ErrFailed when the child did
-// not finish within the budget. ctx bounds the wait for a slot, the fetch and the
-// extraction: cancelling it kills the child.
+// FetchFunc writes the file to extract to dst. Its errors are returned as they are.
+type FetchFunc func(ctx context.Context, dst io.Writer) error
+
+// Extract takes a slot, fetches the file with fetch into a temporary file and
+// extracts its text, read as format, in a child process. The slot covers the
+// fetch, so the temporary files are bounded by the slots; fetch bounds its own
+// time and size. The temporary file is removed before Extract returns, whatever
+// the outcome. Extract returns fetch's error; the textextract error the child
+// reports (ErrNoText, ErrUnsupported, ErrEncrypted, ErrDamaged, ErrTooComplex);
+// ErrBusy when no slot came free; ErrFailed when the child did not finish within
+// its budget or died at its memory limit; and ErrUnavailable when the extraction
+// could not run. ctx bounds the wait for a slot, the fetch and the extraction:
+// cancelling it kills the child.
 func (r *Runner) Extract(ctx context.Context, format textextract.Format, fetch FetchFunc) (textextract.Result, error) {
 	if err := r.acquire(ctx); err != nil {
 		return textextract.Result{}, err
 	}
 	defer r.release()
 
-	data, err := fetch(ctx)
+	file, err := os.CreateTemp(r.cfg.TempDir, tempPrefix+"*")
 	if err != nil {
-		return textextract.Result{}, err
+		return textextract.Result{}, fmt.Errorf("%w: temporary file: %v", ErrUnavailable, err)
 	}
-	return r.run(ctx, format, data)
+	path := file.Name()
+	// Removed once the child has been reaped (run waits for it), on every path.
+	defer func() { _ = os.Remove(path) }()
+
+	fetchErr := fetch(ctx, file)
+	closeErr := file.Close()
+	if fetchErr != nil {
+		return textextract.Result{}, fetchErr
+	}
+	if closeErr != nil {
+		return textextract.Result{}, fmt.Errorf("%w: temporary file: %v", ErrUnavailable, closeErr)
+	}
+	return r.run(ctx, format, path)
 }
 
-// run extracts data in a child process, under the time budget.
-func (r *Runner) run(ctx context.Context, format textextract.Format, data []byte) (textextract.Result, error) {
+// run extracts the file at path in a child process, under the time budget, and
+// returns once the child has been reaped.
+func (r *Runner) run(ctx context.Context, format textextract.Format, path string) (textextract.Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, r.cfg.Budget)
 	defer cancel()
 
-	req, err := json.Marshal(childRequest{Format: format, MemoryLimitBytes: r.cfg.MemoryLimitBytes, Limits: r.cfg.Limits})
+	req, err := json.Marshal(childRequest{File: path, Format: format, MemoryLimitBytes: r.cfg.MemoryLimitBytes, Limits: r.cfg.Limits})
 	if err != nil {
 		return textextract.Result{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	cmd := exec.CommandContext(ctx, r.cfg.Executable, ChildArg, string(req)) // #nosec G204 -- own binary, fixed arguments
 	// A non-nil Env replaces the parent's environment: empty unless a test sets a marker.
 	cmd.Env = append([]string{}, r.cfg.Env...)
-	cmd.Stdin = bytes.NewReader(data)
+	cmd.Stdin = nil
 	cmd.Stderr = nil // discarded: a crash message may quote the file
 	// After a kill, stop waiting for output after a second.
 	cmd.WaitDelay = time.Second
@@ -189,16 +257,13 @@ func (r *Runner) run(ctx context.Context, format textextract.Format, data []byte
 	case decodeErr != nil:
 		return textextract.Result{}, fmt.Errorf("%w: unreadable child output", ErrFailed)
 	}
-	switch res.Error {
-	case "":
+	if res.Error == "" {
 		return textextract.Result{Text: res.Text, PageCount: res.PageCount, Truncated: res.Truncated}, nil
-	case errNoText:
-		return textextract.Result{}, textextract.ErrNoText
-	case errUnsupported:
-		return textextract.Result{}, textextract.ErrUnsupported
-	default:
-		return textextract.Result{}, fmt.Errorf("%w: unknown child error", ErrFailed)
 	}
+	if known, ok := childErrors[res.Error]; ok {
+		return textextract.Result{}, known
+	}
+	return textextract.Result{}, fmt.Errorf("%w: unknown child error", ErrUnavailable)
 }
 
 // maxOutputBytes bounds what the parent reads from a child: the JSON escaping
@@ -239,7 +304,6 @@ func ctxReason(ctx context.Context) string {
 	return "cancelled"
 }
 
-// exitReason names how the child ended, without its output.
 // childRefused reports whether the child exited with one of its own failure
 // statuses (see RunChild) rather than dying or being killed.
 func childRefused(err error) bool {
@@ -254,6 +318,7 @@ func childRefused(err error) bool {
 	return false
 }
 
+// exitReason names how the child ended, without its output.
 func exitReason(err error) string {
 	var exitErr *exec.ExitError
 	if errors.As(err, &exitErr) {
