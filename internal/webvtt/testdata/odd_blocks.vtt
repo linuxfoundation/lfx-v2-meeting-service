@@ -1,0 +1,22 @@
+﻿WEBVTT - Zoom transcript
+
+NOTE written by the provider
+spanning two lines
+
+STYLE
+::cue { color: lime }
+
+00:00:01.000 --> 00:00:02.000 align:start
+Alice Example: no identifier line
+
+bad-cue
+00:00:xx.000 --> 00:00:03.000
+Bob Fixture: bad start time is skipped
+
+3
+00:05.250 --> 00:06.000
+Bob Fixture: short timestamp form
+
+4
+00:00:07.000 --> 00:00:08.000
+Alice Example:

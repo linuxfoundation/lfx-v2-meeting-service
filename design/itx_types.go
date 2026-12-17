@@ -636,6 +636,76 @@ var PastMeetingChat = Type("PastMeetingChat", func() {
 	Required("meeting_and_occurrence_id", "sessions")
 })
 
+// PastMeetingTranscriptTurn is one speaker turn of a transcript. The text is data as
+// the provider wrote it; it is never interpreted by the service.
+var PastMeetingTranscriptTurn = Type("PastMeetingTranscriptTurn", func() {
+	Description("A run of consecutive transcript cues by one speaker within one recording session, split at a cue boundary before it would reach 40,000 characters; " +
+		"a single cue that alone reaches that bound is a turn of its own")
+	Attribute("session", Int, "Index of the turn's recording session in sessions", func() {
+		Minimum(0)
+		Example(0)
+	})
+	Attribute("offset", String, "Start of the turn's first cue, elapsed since the session's recording started (HH:MM:SS)", func() {
+		Example("00:12:34")
+	})
+	Attribute("speaker", String, "Display name of the speaker as written in the transcript; empty when the cues name none", func() {
+		Example("A. Person")
+	})
+	Attribute("text", String, "The turn's text, verbatim apart from whitespace collapsed to single spaces", func() {
+		Example("Let's start with the agenda.")
+	})
+	Required("session", "offset", "speaker", "text")
+})
+
+// PastMeetingTranscriptSession is one recording session of a transcript.
+var PastMeetingTranscriptSession = Type("PastMeetingTranscriptSession", func() {
+	Description("One recording session (one transcript file) of a past meeting")
+	Attribute("recording_start", String, "Start of the recording session (RFC3339); omitted when the recording record carries no parsable value", func() {
+		Format(FormatDateTime)
+		Example("2026-10-01T15:00:00Z")
+	})
+	Attribute("recording_end", String, "End of the recording session (RFC3339); omitted when the recording record carries no parsable value", func() {
+		Format(FormatDateTime)
+		Example("2026-10-01T16:02:11Z")
+	})
+	Attribute("turn_count", Int, "Number of turns in the session", func() {
+		Minimum(0)
+		Example(412)
+	})
+	Required("turn_count")
+})
+
+// PastMeetingTranscript is one page of a past meeting's transcript. By contract it
+// carries no link (download, play or share URL), no password or passcode, no file id
+// or size, no session uuid and no host identifier.
+var PastMeetingTranscript = Type("PastMeetingTranscript", func() {
+	Description("One page of the transcript saved with the recording of a past meeting, in speaker turns over all sessions in recording order")
+	Attribute("meeting_and_occurrence_id", String, "The past meeting identifier", func() {
+		Example("96365872728-1630560600000")
+	})
+	Attribute("total_turns", Int, "Number of turns in the whole transcript", func() {
+		Minimum(0)
+		Example(412)
+	})
+	Attribute("offset", Int, "The requested offset", func() {
+		Minimum(0)
+		Example(0)
+	})
+	Attribute("next_offset", Int, "Offset of the first turn not returned; omitted when the page reaches the end", func() {
+		Minimum(0)
+		Example(180)
+	})
+	Attribute("truncated", Boolean, "True when a transcript file exceeded the byte cap and was cut at its last complete cue", func() {
+		Example(false)
+	})
+	Attribute("speakers", ArrayOf(String), "Distinct speakers of the whole transcript, in order of first appearance", func() {
+		Example([]string{"A. Person", "B. Person"})
+	})
+	Attribute("sessions", ArrayOf(PastMeetingTranscriptSession), "Recording sessions that saved a transcript, ordered by recording_start")
+	Attribute("turns", ArrayOf(PastMeetingTranscriptTurn), "The page of turns; empty, not omitted, past the end")
+	Required("meeting_and_occurrence_id", "total_turns", "offset", "truncated", "speakers", "sessions", "turns")
+})
+
 // ParticipantSession represents a single join/leave session
 var ParticipantSession = Type("ParticipantSession", func() {
 	Description("A single join/leave session of a participant in a meeting")

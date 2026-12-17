@@ -1,0 +1,229 @@
+// Copyright The Linux Foundation and each contributor to LFX.
+// SPDX-License-Identifier: MIT
+
+package itx
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/http"
+	"unicode/utf8"
+
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain/models"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/ratelimit"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/webvtt"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/models/itx"
+)
+
+// Client-facing messages of the transcript route. They name no URL, host or file.
+const (
+	msgNoTranscript              = "no transcript for this past meeting"
+	msgTranscriptGone            = "transcript is no longer available from the recording provider"
+	msgTranscriptFetchFailed     = "transcript could not be retrieved; please retry"
+	msgTranscriptRecordUndecoded = "transcript record could not be decoded"
+)
+
+// PastMeetingTranscriptWindow is the turn window of a transcript request, over the
+// turns of all sessions in order.
+type PastMeetingTranscriptWindow struct {
+	Limit  int
+	Offset int
+}
+
+// transcriptSession is one TRANSCRIPT file, fetched and compacted into turns.
+type transcriptSession struct {
+	file      models.RecordingFile
+	turns     []webvtt.Turn
+	truncated bool
+}
+
+// PastMeetingTranscriptService serves the transcript saved with a past meeting's
+// recording, compacted into speaker turns.
+//
+// Like the saved-chat route it is not an ITX proxy: the recording record (read from
+// the v1-objects KV bucket) names the TRANSCRIPT files, the service fetches them from
+// the provider for the authorized caller and returns them parsed and paged. Nothing
+// is cached, stored or indexed. Authorization is Heimdall's transcript_viewer check
+// on v1_past_meeting:{id} at the edge; the route parameter is the record key itself,
+// so there is no child object to re-check here.
+type PastMeetingTranscriptService struct {
+	records      domain.RecordingRecordReader // nil when NATS is not configured
+	fetcher      domain.RecordingFileFetcher
+	maxBytes     int64
+	maxPageChars int
+	limiter      *ratelimit.Limiter // per-caller fetch limit; nil sets none
+}
+
+// NewPastMeetingTranscriptService creates a PastMeetingTranscriptService. records may
+// be nil when NATS is not configured; GetPastMeetingTranscript then answers 503.
+// maxBytes caps the bytes read from each TRANSCRIPT file and maxPageChars the
+// characters of one page and of one turn (a longer run of one speaker is split) (constants.PastMeetingTranscriptMaxBytes and
+// constants.PastMeetingTranscriptMaxPageChars in production; tests pass small values).
+func NewPastMeetingTranscriptService(records domain.RecordingRecordReader, fetcher domain.RecordingFileFetcher, maxBytes int64, maxPageChars int) *PastMeetingTranscriptService {
+	return &PastMeetingTranscriptService{records: records, fetcher: fetcher, maxBytes: maxBytes, maxPageChars: maxPageChars}
+}
+
+// WithFetchLimit sets the per-caller limit on requests that fetch the transcript
+// files; nil (the default) sets none. It returns s.
+func (s *PastMeetingTranscriptService) WithFetchLimit(limiter *ratelimit.Limiter) *PastMeetingTranscriptService {
+	s.limiter = limiter
+	return s
+}
+
+// GetPastMeetingTranscript returns one page of a past meeting's transcript: the turns
+// [offset, offset+limit) over all sessions, cut short so the page's speakers and
+// texts stay under maxPageChars characters, never empty while turns remain.
+//
+// Outcomes: an ID outside [0-9A-Za-z:_-] or a window out of range is a validation
+// error (400). No recording record, a soft-deleted one, a transcript tombstone
+// (transcript_deleted_at) or no TRANSCRIPT file is not found (404), and the route
+// never says whether the past meeting itself exists. A transcript file the provider
+// answers 403, 404 or 410 for, or answers with an HTML page, is gone (410). A nil
+// reader, a KV read failure, or any other failure to fetch a file as WebVTT is
+// unavailable (503), and a record that does not decode is internal (500). One failing file fails the whole request, so a
+// partial transcript is never returned.
+func (s *PastMeetingTranscriptService) GetPastMeetingTranscript(ctx context.Context, pastMeetingID string, window PastMeetingTranscriptWindow) (*itx.PastMeetingTranscriptResponse, error) {
+	if err := validateRecordingFileRequest(pastMeetingID, window.Limit, window.Offset, constants.PastMeetingTranscriptMaxLimit); err != nil {
+		return nil, err
+	}
+	if s.records == nil {
+		slog.WarnContext(ctx, "past meeting transcript requested but no recording record reader is configured",
+			"meeting_and_occurrence_id", pastMeetingID)
+		return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
+	}
+
+	sessions, err := s.fetchTranscript(ctx, pastMeetingID)
+	if err != nil {
+		return nil, err
+	}
+	return buildTranscriptPage(pastMeetingID, sessions, window, s.maxPageChars), nil
+}
+
+// fetchTranscript reads the recording record and fetches and parses every
+// TRANSCRIPT file of it, in session order. It is the one source step of the route:
+// a cache or another source would go here, under the same contract.
+func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, pastMeetingID string) ([]transcriptSession, error) {
+	record, err := s.records.GetRecordingRecord(ctx, pastMeetingID)
+	if err != nil {
+		switch {
+		case errors.Is(err, domain.ErrRecordingRecordNotFound):
+			return nil, domain.NewNotFoundError(msgNoTranscript)
+		case domain.GetErrorType(err) == domain.ErrorTypeInternal:
+			// The reader's own message names the saved chat; this route has its own.
+			// The reader has already logged the failure.
+			return nil, domain.NewInternalError(msgTranscriptRecordUndecoded)
+		default:
+			// Unavailable, classified and logged by the reader.
+			return nil, err
+		}
+	}
+	if record.TranscriptDeletedAt != "" {
+		// A tombstone: ITX deleted the transcript, whatever file entries remain.
+		return nil, domain.NewNotFoundError(msgNoTranscript)
+	}
+
+	files := selectRecordingFiles(record.RecordingFiles, constants.RecordingFileTypeTranscript)
+	if len(files) == 0 {
+		return nil, domain.NewNotFoundError(msgNoTranscript)
+	}
+	// Only a request that goes on to fetch counts against the caller's limit.
+	if err := allowFetch(ctx, s.limiter); err != nil {
+		return nil, err
+	}
+
+	sessions := make([]transcriptSession, 0, len(files))
+	for i, file := range files {
+		// Fetched sequentially, each under its own timeout. The fetcher's errors carry
+		// no URL, so they are safe to log; the client gets a fixed message.
+		data, capped, err := s.fetcher.FetchText(ctx, file.DownloadURL, s.maxBytes)
+		if err != nil {
+			slog.With(logging.ErrKey, err).WarnContext(ctx, "failed to fetch transcript file",
+				"meeting_and_occurrence_id", pastMeetingID, "session_index", i, "session_count", len(files))
+			if providerNoLongerServes(err) {
+				return nil, domain.NewGoneError(msgTranscriptGone)
+			}
+			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
+		}
+		cues, err := webvtt.Parse(data, capped)
+		if err != nil {
+			// Not a WebVTT document: the error carries nothing of the body.
+			slog.With(logging.ErrKey, err).WarnContext(ctx, "transcript file is not WebVTT",
+				"meeting_and_occurrence_id", pastMeetingID, "session_index", i, "session_count", len(files))
+			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
+		}
+		sessions = append(sessions, transcriptSession{file: file, turns: webvtt.Turns(cues, s.maxPageChars), truncated: capped})
+	}
+	return sessions, nil
+}
+
+// providerNoLongerServes reports whether a fetch error says the link itself no
+// longer serves the file, which a retry does not fix: the provider refused it (403,
+// 404 or 410), or answered it with an HTML page instead of the file (how the
+// provider answers an expired link: a 200 error page). Every other failure (a
+// timeout, a connection failure, any other status, another wrong media type) is
+// treated as transient.
+func providerNoLongerServes(err error) bool {
+	if errors.Is(err, domain.ErrRecordingFileHTML) {
+		return true
+	}
+	status, ok := domain.RecordingFileHTTPStatus(err)
+	return ok && (status == http.StatusForbidden || status == http.StatusNotFound || status == http.StatusGone)
+}
+
+// buildTranscriptPage numbers the turns of all sessions in order and applies the
+// window and the page's character bound. The sessions copy only timestamps from the
+// file entries: no link, size or identifier.
+func buildTranscriptPage(pastMeetingID string, sessions []transcriptSession, window PastMeetingTranscriptWindow, maxPageChars int) *itx.PastMeetingTranscriptResponse {
+	resp := &itx.PastMeetingTranscriptResponse{
+		MeetingAndOccurrenceID: pastMeetingID,
+		Offset:                 window.Offset,
+		Speakers:               []string{},
+		Sessions:               make([]itx.PastMeetingTranscriptSession, 0, len(sessions)),
+		Turns:                  []itx.PastMeetingTranscriptTurn{},
+	}
+
+	seen := map[string]bool{}
+	pageChars := 0
+	index := 0 // position of the current turn over all sessions
+	full := false
+	for si, session := range sessions {
+		resp.Truncated = resp.Truncated || session.truncated
+		resp.Sessions = append(resp.Sessions, itx.PastMeetingTranscriptSession{
+			RecordingStart: session.file.RecordingStart,
+			RecordingEnd:   session.file.RecordingEnd,
+			TurnCount:      len(session.turns),
+		})
+		for _, turn := range session.turns {
+			if turn.Speaker != "" && !seen[turn.Speaker] {
+				seen[turn.Speaker] = true
+				resp.Speakers = append(resp.Speakers, turn.Speaker)
+			}
+			if index >= window.Offset && !full {
+				chars := utf8.RuneCountInString(turn.Speaker) + utf8.RuneCountInString(turn.Text)
+				inLimit := len(resp.Turns) < window.Limit
+				// The first turn of a page is always returned, whatever its size.
+				fits := len(resp.Turns) == 0 || pageChars+chars < maxPageChars
+				if inLimit && fits {
+					resp.Turns = append(resp.Turns, itx.PastMeetingTranscriptTurn{
+						Session: si,
+						Offset:  turn.Start,
+						Speaker: turn.Speaker,
+						Text:    turn.Text,
+					})
+					pageChars += chars
+				} else {
+					next := index
+					resp.NextOffset = &next
+					full = true
+				}
+			}
+			index++
+		}
+	}
+	resp.TotalTurns = index
+	return resp
+}

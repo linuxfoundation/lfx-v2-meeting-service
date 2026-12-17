@@ -4087,6 +4087,113 @@ paths:
             security:
                 - jwt_header_Authorization: []
     /itx/past_meetings/{past_meeting_id}/transcript:
+        get:
+            tags:
+                - Meeting Service
+            summary: get-itx-past-meeting-transcript Meeting Service
+            description: Get the transcript saved with a past meeting's recording, compacted into speaker turns and paged. The response carries no provider link and no password. limit and offset count turns over all sessions; a page also stops before its speakers and texts reach 40,000 characters; a run of one speaker is split into turns before it would reach that bound, so only a single cue that alone reaches it can exceed it.
+            operationId: Meeting Service#get-itx-past-meeting-transcript
+            parameters:
+                - name: v
+                  in: query
+                  description: Version of the API
+                  required: false
+                  type: string
+                  enum:
+                    - "1"
+                - name: limit
+                  in: query
+                  description: Maximum number of turns returned
+                  required: false
+                  type: integer
+                  default: 500
+                  maximum: 2000
+                  minimum: 1
+                - name: offset
+                  in: query
+                  description: Number of turns skipped, over all sessions, before the window starts
+                  required: false
+                  type: integer
+                  default: 0
+                  minimum: 0
+                - name: past_meeting_id
+                  in: path
+                  description: Past meeting ID (meeting_id-occurrence_id, the meeting_and_occurrence_id of the recording record)
+                  required: true
+                  type: string
+            responses:
+                "200":
+                    description: OK response.
+                    schema:
+                        $ref: '#/definitions/PastMeetingTranscript'
+                        required:
+                            - meeting_and_occurrence_id
+                            - total_turns
+                            - offset
+                            - truncated
+                            - speakers
+                            - sessions
+                            - turns
+                "400":
+                    description: 'BadRequest: Bad request'
+                    schema:
+                        $ref: '#/definitions/BadRequestError'
+                        required:
+                            - code
+                            - message
+                "401":
+                    description: 'Unauthorized: Unauthorized'
+                    schema:
+                        $ref: '#/definitions/UnauthorizedError'
+                        required:
+                            - code
+                            - message
+                "403":
+                    description: 'Forbidden: Forbidden'
+                    schema:
+                        $ref: '#/definitions/ForbiddenError'
+                        required:
+                            - code
+                            - message
+                "404":
+                    description: 'NotFound: No transcript for this past meeting'
+                    schema:
+                        $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "410":
+                    description: 'Gone: The recording provider no longer serves the transcript'
+                    schema:
+                        $ref: '#/definitions/GoneError'
+                        required:
+                            - code
+                            - message
+                "429":
+                    description: 'TooManyRequests: The caller fetched too many files in the last minute'
+                    schema:
+                        $ref: '#/definitions/TooManyRequestsError'
+                        required:
+                            - code
+                            - message
+                "500":
+                    description: 'InternalServerError: Internal server error'
+                    schema:
+                        $ref: '#/definitions/InternalServerError'
+                        required:
+                            - code
+                            - message
+                "503":
+                    description: 'ServiceUnavailable: Service unavailable'
+                    schema:
+                        $ref: '#/definitions/ServiceUnavailableError'
+                        required:
+                            - code
+                            - message
+            schemes:
+                - http
+            security:
+                - jwt_header_Authorization: []
         delete:
             tags:
                 - Meeting Service
@@ -4315,6 +4422,24 @@ definitions:
         example:
             code: "403"
             message: Access forbidden.
+        required:
+            - code
+            - message
+    GoneError:
+        title: GoneError
+        type: object
+        properties:
+            code:
+                type: string
+                description: HTTP status code
+                example: "410"
+            message:
+                type: string
+                description: Error message
+                example: The resource is no longer available.
+        example:
+            code: "410"
+            message: The resource is no longer available.
         required:
             - code
             - message
@@ -8001,6 +8126,165 @@ definitions:
         example:
             meeting_id: "12343245463"
             meeting_uuid: aDYlohsHRtCd4ii1uC2+hA==
+    PastMeetingTranscript:
+        title: PastMeetingTranscript
+        type: object
+        properties:
+            meeting_and_occurrence_id:
+                type: string
+                description: The past meeting identifier
+                example: 96365872728-1630560600000
+            next_offset:
+                type: integer
+                description: Offset of the first turn not returned; omitted when the page reaches the end
+                example: 180
+                format: int64
+                minimum: 0
+            offset:
+                type: integer
+                description: The requested offset
+                example: 0
+                format: int64
+                minimum: 0
+            sessions:
+                type: array
+                items:
+                    $ref: '#/definitions/PastMeetingTranscriptSession'
+                description: Recording sessions that saved a transcript, ordered by recording_start
+                example:
+                    - recording_end: "2026-10-01T16:02:11Z"
+                      recording_start: "2026-10-01T15:00:00Z"
+                      turn_count: 412
+                    - recording_end: "2026-10-01T16:02:11Z"
+                      recording_start: "2026-10-01T15:00:00Z"
+                      turn_count: 412
+            speakers:
+                type: array
+                items:
+                    type: string
+                    example: Ut facilis dolorem nesciunt expedita.
+                description: Distinct speakers of the whole transcript, in order of first appearance
+                example:
+                    - A. Person
+                    - B. Person
+            total_turns:
+                type: integer
+                description: Number of turns in the whole transcript
+                example: 412
+                format: int64
+                minimum: 0
+            truncated:
+                type: boolean
+                description: True when a transcript file exceeded the byte cap and was cut at its last complete cue
+                example: false
+            turns:
+                type: array
+                items:
+                    $ref: '#/definitions/PastMeetingTranscriptTurn'
+                description: The page of turns; empty, not omitted, past the end
+                example:
+                    - offset: "00:12:34"
+                      session: 0
+                      speaker: A. Person
+                      text: Let's start with the agenda.
+                    - offset: "00:12:34"
+                      session: 0
+                      speaker: A. Person
+                      text: Let's start with the agenda.
+        description: One page of the transcript saved with the recording of a past meeting, in speaker turns over all sessions in recording order
+        example:
+            meeting_and_occurrence_id: 96365872728-1630560600000
+            next_offset: 180
+            offset: 0
+            sessions:
+                - recording_end: "2026-10-01T16:02:11Z"
+                  recording_start: "2026-10-01T15:00:00Z"
+                  turn_count: 412
+                - recording_end: "2026-10-01T16:02:11Z"
+                  recording_start: "2026-10-01T15:00:00Z"
+                  turn_count: 412
+            speakers:
+                - A. Person
+                - B. Person
+            total_turns: 412
+            truncated: false
+            turns:
+                - offset: "00:12:34"
+                  session: 0
+                  speaker: A. Person
+                  text: Let's start with the agenda.
+                - offset: "00:12:34"
+                  session: 0
+                  speaker: A. Person
+                  text: Let's start with the agenda.
+        required:
+            - meeting_and_occurrence_id
+            - total_turns
+            - offset
+            - truncated
+            - speakers
+            - sessions
+            - turns
+    PastMeetingTranscriptSession:
+        title: PastMeetingTranscriptSession
+        type: object
+        properties:
+            recording_end:
+                type: string
+                description: End of the recording session (RFC3339); omitted when the recording record carries no parsable value
+                example: "2026-10-01T16:02:11Z"
+                format: date-time
+            recording_start:
+                type: string
+                description: Start of the recording session (RFC3339); omitted when the recording record carries no parsable value
+                example: "2026-10-01T15:00:00Z"
+                format: date-time
+            turn_count:
+                type: integer
+                description: Number of turns in the session
+                example: 412
+                format: int64
+                minimum: 0
+        description: One recording session (one transcript file) of a past meeting
+        example:
+            recording_end: "2026-10-01T16:02:11Z"
+            recording_start: "2026-10-01T15:00:00Z"
+            turn_count: 412
+        required:
+            - turn_count
+    PastMeetingTranscriptTurn:
+        title: PastMeetingTranscriptTurn
+        type: object
+        properties:
+            offset:
+                type: string
+                description: Start of the turn's first cue, elapsed since the session's recording started (HH:MM:SS)
+                example: "00:12:34"
+            session:
+                type: integer
+                description: Index of the turn's recording session in sessions
+                example: 0
+                format: int64
+                minimum: 0
+            speaker:
+                type: string
+                description: Display name of the speaker as written in the transcript; empty when the cues name none
+                example: A. Person
+            text:
+                type: string
+                description: The turn's text, verbatim apart from whitespace collapsed to single spaces
+                example: Let's start with the agenda.
+        description: A run of consecutive transcript cues by one speaker within one recording session, split at a cue boundary before it would reach 40,000 characters; a single cue that alone reaches that bound is a turn of its own
+        example:
+            offset: "00:12:34"
+            session: 0
+            speaker: A. Person
+            text: Let's start with the agenda.
+        required:
+            - session
+            - offset
+            - speaker
+            - text
     PreconditionFailedError:
         title: PreconditionFailedError
         type: object
@@ -8171,6 +8455,24 @@ definitions:
         required:
             - start_time
             - end_time
+    TooManyRequestsError:
+        title: TooManyRequestsError
+        type: object
+        properties:
+            code:
+                type: string
+                description: HTTP status code
+                example: "429"
+            message:
+                type: string
+                description: Error message
+                example: too many requests; please try again shortly
+        example:
+            code: "429"
+            message: too many requests; please try again shortly
+        required:
+            - code
+            - message
     UnauthorizedError:
         title: UnauthorizedError
         type: object

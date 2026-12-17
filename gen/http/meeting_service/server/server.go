@@ -54,6 +54,7 @@ type Server struct {
 	GetItxPastMeetingSummary              http.Handler
 	UpdateItxPastMeetingSummary           http.Handler
 	GetItxPastMeetingChat                 http.Handler
+	GetItxPastMeetingTranscript           http.Handler
 	CreateItxPastMeetingParticipant       http.Handler
 	GetItxPastMeetingParticipant          http.Handler
 	UpdateItxPastMeetingParticipant       http.Handler
@@ -160,6 +161,7 @@ func New(
 			{"GetItxPastMeetingSummary", "GET", "/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}"},
 			{"UpdateItxPastMeetingSummary", "PUT", "/itx/past_meetings/{past_meeting_id}/summaries/{summary_uid}"},
 			{"GetItxPastMeetingChat", "GET", "/itx/past_meetings/{meeting_and_occurrence_id}/chat"},
+			{"GetItxPastMeetingTranscript", "GET", "/itx/past_meetings/{past_meeting_id}/transcript"},
 			{"CreateItxPastMeetingParticipant", "POST", "/itx/past_meetings/{past_meeting_id}/participants"},
 			{"GetItxPastMeetingParticipant", "GET", "/itx/past_meetings/{past_meeting_id}/participants/{participant_id}"},
 			{"UpdateItxPastMeetingParticipant", "PUT", "/itx/past_meetings/{past_meeting_id}/participants/{participant_id}"},
@@ -218,6 +220,7 @@ func New(
 		GetItxPastMeetingSummary:              NewGetItxPastMeetingSummaryHandler(e.GetItxPastMeetingSummary, mux, decoder, encoder, errhandler, formatter),
 		UpdateItxPastMeetingSummary:           NewUpdateItxPastMeetingSummaryHandler(e.UpdateItxPastMeetingSummary, mux, decoder, encoder, errhandler, formatter),
 		GetItxPastMeetingChat:                 NewGetItxPastMeetingChatHandler(e.GetItxPastMeetingChat, mux, decoder, encoder, errhandler, formatter),
+		GetItxPastMeetingTranscript:           NewGetItxPastMeetingTranscriptHandler(e.GetItxPastMeetingTranscript, mux, decoder, encoder, errhandler, formatter),
 		CreateItxPastMeetingParticipant:       NewCreateItxPastMeetingParticipantHandler(e.CreateItxPastMeetingParticipant, mux, decoder, encoder, errhandler, formatter),
 		GetItxPastMeetingParticipant:          NewGetItxPastMeetingParticipantHandler(e.GetItxPastMeetingParticipant, mux, decoder, encoder, errhandler, formatter),
 		UpdateItxPastMeetingParticipant:       NewUpdateItxPastMeetingParticipantHandler(e.UpdateItxPastMeetingParticipant, mux, decoder, encoder, errhandler, formatter),
@@ -283,6 +286,7 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.GetItxPastMeetingSummary = m(s.GetItxPastMeetingSummary)
 	s.UpdateItxPastMeetingSummary = m(s.UpdateItxPastMeetingSummary)
 	s.GetItxPastMeetingChat = m(s.GetItxPastMeetingChat)
+	s.GetItxPastMeetingTranscript = m(s.GetItxPastMeetingTranscript)
 	s.CreateItxPastMeetingParticipant = m(s.CreateItxPastMeetingParticipant)
 	s.GetItxPastMeetingParticipant = m(s.GetItxPastMeetingParticipant)
 	s.UpdateItxPastMeetingParticipant = m(s.UpdateItxPastMeetingParticipant)
@@ -343,6 +347,7 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountGetItxPastMeetingSummaryHandler(mux, h.GetItxPastMeetingSummary)
 	MountUpdateItxPastMeetingSummaryHandler(mux, h.UpdateItxPastMeetingSummary)
 	MountGetItxPastMeetingChatHandler(mux, h.GetItxPastMeetingChat)
+	MountGetItxPastMeetingTranscriptHandler(mux, h.GetItxPastMeetingTranscript)
 	MountCreateItxPastMeetingParticipantHandler(mux, h.CreateItxPastMeetingParticipant)
 	MountGetItxPastMeetingParticipantHandler(mux, h.GetItxPastMeetingParticipant)
 	MountUpdateItxPastMeetingParticipantHandler(mux, h.UpdateItxPastMeetingParticipant)
@@ -2171,6 +2176,60 @@ func NewGetItxPastMeetingChatHandler(
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
 		ctx = context.WithValue(ctx, goa.MethodKey, "get-itx-past-meeting-chat")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "Meeting Service")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountGetItxPastMeetingTranscriptHandler configures the mux to serve the
+// "Meeting Service" service "get-itx-past-meeting-transcript" endpoint.
+func MountGetItxPastMeetingTranscriptHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("GET", "/itx/past_meetings/{past_meeting_id}/transcript", f)
+}
+
+// NewGetItxPastMeetingTranscriptHandler creates a HTTP handler which loads the
+// HTTP request and calls the "Meeting Service" service
+// "get-itx-past-meeting-transcript" endpoint.
+func NewGetItxPastMeetingTranscriptHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeGetItxPastMeetingTranscriptRequest(mux, decoder)
+		encodeResponse = EncodeGetItxPastMeetingTranscriptResponse(encoder)
+		encodeError    = EncodeGetItxPastMeetingTranscriptError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "get-itx-past-meeting-transcript")
 		ctx = context.WithValue(ctx, goa.ServiceKey, "Meeting Service")
 		payload, err := decodeRequest(r)
 		if err != nil {

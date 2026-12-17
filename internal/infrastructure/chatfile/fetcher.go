@@ -9,8 +9,8 @@
 // fetcher therefore treats the URL as a secret: it is never logged, never put on
 // a span (the client is deliberately not instrumented with otelhttp, whose spans
 // carry the full URL) and never part of an error. Every error this package
-// returns is one of the sentinels below, optionally annotated with an HTTP status,
-// so callers can log them freely.
+// returns is one of the sentinels below, or a *StatusError (which matches ErrStatus
+// and carries only the HTTP status), so callers can log them freely.
 package chatfile
 
 import (
@@ -36,16 +36,58 @@ var (
 	ErrTimeout = errors.New("recording file fetch timed out")
 	// ErrTransport means the connection or the transfer failed.
 	ErrTransport = errors.New("recording file fetch failed")
-	// ErrStatus means the provider answered with a non-2xx status.
+	// ErrStatus means the provider answered with a non-2xx status. The error
+	// returned is a *StatusError, which matches ErrStatus with errors.Is.
 	ErrStatus = errors.New("recording file fetch returned a non-success status")
 	// ErrNotText means the provider answered with a content type the fetcher does
-	// not accept (see isAcceptableContentType), or with a body that is an HTML
-	// document (ErrHTMLBody wraps it).
+	// not accept (see isAcceptableContentType), or with an HTML page (ErrHTMLType
+	// and ErrHTMLBody match it).
 	ErrNotText = errors.New("recording file is not served as text")
+	// ErrHTMLType means the provider labelled its answer text/html: a sign-in or
+	// error page, not the file. It matches ErrNotText and
+	// domain.ErrRecordingFileHTML with errors.Is.
+	ErrHTMLType error = &htmlPageError{detail: "served as text/html"}
 	// ErrHTMLBody means the body is an HTML document, whatever its content type: a
-	// sign-in or error page, not the file. It matches ErrNotText with errors.Is.
-	ErrHTMLBody = fmt.Errorf("%w: body is an html document", ErrNotText)
+	// sign-in or error page, not the file. It matches ErrNotText and
+	// domain.ErrRecordingFileHTML with errors.Is.
+	ErrHTMLBody error = &htmlPageError{detail: "body is an html document"}
 )
+
+// htmlPageError is the error for an answer that is an HTML page. It matches both
+// ErrNotText (the chat route treats it as any other non-text answer) and
+// domain.ErrRecordingFileHTML (the transcript route reads it as an expired link).
+type htmlPageError struct {
+	detail string
+}
+
+func (e *htmlPageError) Error() string { return ErrNotText.Error() + ": " + e.detail }
+
+// Unwrap makes an htmlPageError match ErrNotText and domain.ErrRecordingFileHTML.
+func (e *htmlPageError) Unwrap() []error {
+	return []error{ErrNotText, domain.ErrRecordingFileHTML}
+}
+
+// StatusError is the error for a non-2xx response. It matches ErrStatus with
+// errors.Is and carries the status code alone (nothing of the URL or the body), so
+// a caller can tell a link the provider no longer serves (403, 404, 410) from a
+// provider failure; domain.RecordingFileHTTPStatus reads it.
+type StatusError struct {
+	StatusCode int
+}
+
+func (e *StatusError) Error() string {
+	return fmt.Sprintf("%s: HTTP %d", ErrStatus.Error(), e.StatusCode)
+}
+
+// Unwrap makes a StatusError match ErrStatus.
+func (e *StatusError) Unwrap() error { return ErrStatus }
+
+// HTTPStatus returns the provider's status code.
+func (e *StatusError) HTTPStatus() int { return e.StatusCode }
+
+// htmlSniffBytes bounds what is read of an answer with a refused label to tell an
+// HTML page from any other wrong media type.
+const htmlSniffBytes = 4096
 
 // maxRedirects bounds the redirect chain the provider may send the fetch through
 // (a download link commonly redirects once to a storage URL).
@@ -104,8 +146,10 @@ func NewFetcher(timeout time.Duration, transport http.RoundTripper) *Fetcher {
 // is text whatever its label). The label alone is not trusted: after the body is
 // read, isHTMLDocument refuses an HTML document under any label, since a sign-in
 // or error page served on a redirect can arrive as text/plain or octet-stream as
-// well as text/html. The body is streamed and counted, so a missing or understated
-// Content-Length cannot defeat the cap; the sniff reads only the bytes within it.
+// well as text/html; an answer under any other refused label is sniffed the same
+// way, so an HTML page is reported as one whatever its label. The body is
+// streamed and counted, so a missing or understated Content-Length cannot defeat
+// the cap; the sniff reads only the bytes within it.
 func (f *Fetcher) FetchText(ctx context.Context, downloadURL string, maxBytes int64) ([]byte, bool, error) {
 	if !isHTTPSLink(downloadURL) {
 		return nil, false, ErrInvalidLink
@@ -130,9 +174,20 @@ func (f *Fetcher) FetchText(ctx context.Context, downloadURL string, maxBytes in
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return nil, false, fmt.Errorf("%w: HTTP %d", ErrStatus, resp.StatusCode)
+		return nil, false, &StatusError{StatusCode: resp.StatusCode}
 	}
-	if !isAcceptableContentType(resp.Header.Get("Content-Type")) {
+	contentType := resp.Header.Get("Content-Type")
+	if isHTMLContentType(contentType) {
+		return nil, false, ErrHTMLType
+	}
+	if !isAcceptableContentType(contentType) {
+		// Any other label is refused, but an HTML page under it (an error page
+		// mislabelled as JSON, say) is still reported as one: the first bytes are
+		// sniffed, bounded by htmlSniffBytes and the cap.
+		sniff, err := io.ReadAll(io.LimitReader(resp.Body, min(htmlSniffBytes, maxBytes)))
+		if err == nil && isHTMLDocument(sniff) {
+			return nil, false, ErrHTMLBody
+		}
 		return nil, false, ErrNotText
 	}
 
@@ -174,6 +229,13 @@ func isAcceptableContentType(header string) bool {
 		return true
 	}
 	return strings.HasPrefix(mediaType, "text/") && mediaType != "text/html"
+}
+
+// isHTMLContentType reports whether header names the text/html media type
+// (parameters such as charset ignored).
+func isHTMLContentType(header string) bool {
+	mediaType, _, err := mime.ParseMediaType(header)
+	return err == nil && mediaType == "text/html"
 }
 
 // isHTMLDocument reports whether body opens like an HTML document: after an

@@ -151,6 +151,10 @@ type Client struct {
 	// get-itx-past-meeting-chat endpoint.
 	GetItxPastMeetingChatDoer goahttp.Doer
 
+	// GetItxPastMeetingTranscript Doer is the HTTP client used to make requests to
+	// the get-itx-past-meeting-transcript endpoint.
+	GetItxPastMeetingTranscriptDoer goahttp.Doer
+
 	// CreateItxPastMeetingParticipant Doer is the HTTP client used to make
 	// requests to the create-itx-past-meeting-participant endpoint.
 	CreateItxPastMeetingParticipantDoer goahttp.Doer
@@ -282,6 +286,7 @@ func NewClient(
 		GetItxPastMeetingSummaryDoer:              doer,
 		UpdateItxPastMeetingSummaryDoer:           doer,
 		GetItxPastMeetingChatDoer:                 doer,
+		GetItxPastMeetingTranscriptDoer:           doer,
 		CreateItxPastMeetingParticipantDoer:       doer,
 		GetItxPastMeetingParticipantDoer:          doer,
 		UpdateItxPastMeetingParticipantDoer:       doer,
@@ -1111,6 +1116,30 @@ func (c *Client) GetItxPastMeetingChat() goa.Endpoint {
 		resp, err := c.GetItxPastMeetingChatDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("Meeting Service", "get-itx-past-meeting-chat", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// GetItxPastMeetingTranscript returns an endpoint that makes HTTP requests to
+// the Meeting Service service get-itx-past-meeting-transcript server.
+func (c *Client) GetItxPastMeetingTranscript() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeGetItxPastMeetingTranscriptRequest(c.encoder)
+		decodeResponse = DecodeGetItxPastMeetingTranscriptResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildGetItxPastMeetingTranscriptRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.GetItxPastMeetingTranscriptDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("Meeting Service", "get-itx-past-meeting-transcript", err)
 		}
 		return decodeResponse(resp)
 	}

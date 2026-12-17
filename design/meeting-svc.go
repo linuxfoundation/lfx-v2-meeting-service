@@ -1511,6 +1511,69 @@ var _ = Service("Meeting Service", func() {
 		})
 	})
 
+	// Past Meeting Transcript Endpoint. Like the chat endpoint, the transcript is not
+	// proxied from ITX: the service reads the recording record, fetches the TRANSCRIPT
+	// file(s) from the provider server side, and returns them compacted into speaker
+	// turns. Nothing is cached or stored. The path parameter keeps the name of the
+	// DELETE and restore routes on the same path. Authorization is Heimdall's
+	// transcript_viewer check on v1_past_meeting:{past_meeting_id} (see the chart's ruleset).
+	Method("get-itx-past-meeting-transcript", func() {
+		Description("Get the transcript saved with a past meeting's recording, compacted into speaker turns and paged. " +
+			"The response carries no provider link and no password. limit and offset count turns over all sessions; " +
+			"a page also stops before its speakers and texts reach 40,000 characters; a run of one speaker is split into turns " +
+			"before it would reach that bound, so only a single cue that alone reaches it can exceed it.")
+
+		Security(JWTAuth)
+
+		Payload(func() {
+			BearerTokenAttribute()
+			VersionAttribute()
+			Attribute("past_meeting_id", String, "Past meeting ID (meeting_id-occurrence_id, the meeting_and_occurrence_id of the recording record)", func() {
+				Example("96365872728-1630560600000")
+			})
+			Attribute("limit", Int, "Maximum number of turns returned", func() {
+				Default(500)
+				Minimum(1)
+				Maximum(2000)
+				Example(500)
+			})
+			Attribute("offset", Int, "Number of turns skipped, over all sessions, before the window starts", func() {
+				Default(0)
+				Minimum(0)
+				Example(0)
+			})
+			Required("past_meeting_id")
+		})
+
+		Result(PastMeetingTranscript)
+
+		Error("BadRequest", BadRequestError, "Bad request")
+		Error("Unauthorized", UnauthorizedError, "Unauthorized")
+		Error("Forbidden", ForbiddenError, "Forbidden")
+		Error("NotFound", NotFoundError, "No transcript for this past meeting")
+		Error("Gone", GoneError, "The recording provider no longer serves the transcript")
+		Error("TooManyRequests", TooManyRequestsError, "The caller fetched too many files in the last minute")
+		Error("InternalServerError", InternalServerError, "Internal server error")
+		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
+
+		HTTP(func() {
+			GET("/itx/past_meetings/{past_meeting_id}/transcript")
+			Param("version:v")
+			Param("limit")
+			Param("offset")
+			Header("bearer_token:Authorization")
+			Response(StatusOK)
+			Response("BadRequest", StatusBadRequest)
+			Response("Unauthorized", StatusUnauthorized)
+			Response("Forbidden", StatusForbidden)
+			Response("NotFound", StatusNotFound)
+			Response("Gone", StatusGone)
+			Response("TooManyRequests", StatusTooManyRequests)
+			Response("InternalServerError", StatusInternalServerError)
+			Response("ServiceUnavailable", StatusServiceUnavailable)
+		})
+	})
+
 	// Past Meeting Participant Endpoints (unified invitee/attendee interface)
 	Method("create-itx-past-meeting-participant", func() {
 		Description("Create a past meeting participant through ITX API proxy - routes to invitee and/or attendee endpoints based on flags")

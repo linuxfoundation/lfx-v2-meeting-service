@@ -31,6 +31,7 @@ import (
 	natsinfra "github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/nats"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/userservice"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/ratelimit"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/service"
 	itxservice "github.com/linuxfoundation/lfx-v2-meeting-service/internal/service/itx"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textcache"
@@ -207,7 +208,7 @@ func run() int {
 	if committeeAuthzNatsConn != nil {
 		recordingRecords = natsinfra.NewLazyRecordingRecordReader(v1ObjectsBucketBinder(committeeAuthzNatsConn), slog.Default())
 	} else {
-		slog.WarnContext(ctx, "NATS_URL not set; past meeting chat retrieval unavailable")
+		slog.WarnContext(ctx, "NATS_URL not set; past meeting chat and transcript retrieval unavailable")
 	}
 	chatFileFetcher := chatfile.NewFetcher(constants.PastMeetingChatFetchTimeout, nil)
 
@@ -216,6 +217,11 @@ func run() int {
 	itxPastMeetingService := itxservice.NewPastMeetingService(itxClient.PastMeetings(), itxClient.Meetings(), idMapper, userMetadataReader)
 	itxPastMeetingSummaryService := itxservice.NewPastMeetingSummaryService(itxClient.PastMeetingSummaries(), userMetadataReader, pastMeetingAuthz)
 	itxPastMeetingChatService := itxservice.NewPastMeetingChatService(recordingRecords, chatFileFetcher, constants.PastMeetingChatMaxBytes)
+	// The transcript route reads the same record and fetches with the same fetcher and bounds.
+	// One per-caller budget for every route that fetches a file to read as text.
+	textFetchLimiter := ratelimit.New(parseTextFetchRateLimit(), constants.TextFetchRateWindow)
+	itxPastMeetingTranscriptService := itxservice.NewPastMeetingTranscriptService(recordingRecords, chatFileFetcher,
+		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars).WithFetchLimit(textFetchLimiter)
 	itxPastMeetingParticipantService := itxservice.NewPastMeetingParticipantService(itxClient.Participants(), idMapper, userMetadataReader)
 	itxMeetingAttachmentService := itxservice.NewMeetingAttachmentService(itxClient.MeetingAttachments(), userMetadataReader)
 	itxPastMeetingAttachmentService := itxservice.NewPastMeetingAttachmentService(itxClient.PastMeetingAttachments(), userMetadataReader)
@@ -313,6 +319,7 @@ func run() int {
 		itxPastMeetingService,
 		itxPastMeetingSummaryService,
 		itxPastMeetingChatService,
+		itxPastMeetingTranscriptService,
 		itxPastMeetingParticipantService,
 		itxMeetingAttachmentService,
 		itxPastMeetingAttachmentService,

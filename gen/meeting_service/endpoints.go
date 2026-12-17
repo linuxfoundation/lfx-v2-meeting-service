@@ -51,6 +51,7 @@ type Endpoints struct {
 	GetItxPastMeetingSummary              goa.Endpoint
 	UpdateItxPastMeetingSummary           goa.Endpoint
 	GetItxPastMeetingChat                 goa.Endpoint
+	GetItxPastMeetingTranscript           goa.Endpoint
 	CreateItxPastMeetingParticipant       goa.Endpoint
 	GetItxPastMeetingParticipant          goa.Endpoint
 	UpdateItxPastMeetingParticipant       goa.Endpoint
@@ -130,6 +131,7 @@ func NewEndpoints(s Service) *Endpoints {
 		GetItxPastMeetingSummary:              NewGetItxPastMeetingSummaryEndpoint(s, a.JWTAuth),
 		UpdateItxPastMeetingSummary:           NewUpdateItxPastMeetingSummaryEndpoint(s, a.JWTAuth),
 		GetItxPastMeetingChat:                 NewGetItxPastMeetingChatEndpoint(s, a.JWTAuth),
+		GetItxPastMeetingTranscript:           NewGetItxPastMeetingTranscriptEndpoint(s, a.JWTAuth),
 		CreateItxPastMeetingParticipant:       NewCreateItxPastMeetingParticipantEndpoint(s, a.JWTAuth),
 		GetItxPastMeetingParticipant:          NewGetItxPastMeetingParticipantEndpoint(s, a.JWTAuth),
 		UpdateItxPastMeetingParticipant:       NewUpdateItxPastMeetingParticipantEndpoint(s, a.JWTAuth),
@@ -189,6 +191,7 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.GetItxPastMeetingSummary = m(e.GetItxPastMeetingSummary)
 	e.UpdateItxPastMeetingSummary = m(e.UpdateItxPastMeetingSummary)
 	e.GetItxPastMeetingChat = m(e.GetItxPastMeetingChat)
+	e.GetItxPastMeetingTranscript = m(e.GetItxPastMeetingTranscript)
 	e.CreateItxPastMeetingParticipant = m(e.CreateItxPastMeetingParticipant)
 	e.GetItxPastMeetingParticipant = m(e.GetItxPastMeetingParticipant)
 	e.UpdateItxPastMeetingParticipant = m(e.UpdateItxPastMeetingParticipant)
@@ -969,6 +972,30 @@ func NewGetItxPastMeetingChatEndpoint(s Service, authJWTFn security.AuthJWTFunc)
 			return nil, err
 		}
 		return s.GetItxPastMeetingChat(ctx, p)
+	}
+}
+
+// NewGetItxPastMeetingTranscriptEndpoint returns an endpoint function that
+// calls the method "get-itx-past-meeting-transcript" of service "Meeting
+// Service".
+func NewGetItxPastMeetingTranscriptEndpoint(s Service, authJWTFn security.AuthJWTFunc) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*GetItxPastMeetingTranscriptPayload)
+		var err error
+		sc := security.JWTScheme{
+			Name:           "jwt",
+			Scopes:         []string{},
+			RequiredScopes: []string{},
+		}
+		var token string
+		if p.BearerToken != nil {
+			token = string(*p.BearerToken)
+		}
+		ctx, err = authJWTFn(ctx, token, &sc)
+		if err != nil {
+			return nil, err
+		}
+		return s.GetItxPastMeetingTranscript(ctx, p)
 	}
 }
 

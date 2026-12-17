@@ -910,6 +910,28 @@ type GetItxPastMeetingChatResponseBody struct {
 	Sessions []*PastMeetingChatSessionResponseBody `form:"sessions" json:"sessions" xml:"sessions"`
 }
 
+// GetItxPastMeetingTranscriptResponseBody is the type of the "Meeting Service"
+// service "get-itx-past-meeting-transcript" endpoint HTTP response body.
+type GetItxPastMeetingTranscriptResponseBody struct {
+	// The past meeting identifier
+	MeetingAndOccurrenceID string `form:"meeting_and_occurrence_id" json:"meeting_and_occurrence_id" xml:"meeting_and_occurrence_id"`
+	// Number of turns in the whole transcript
+	TotalTurns int `form:"total_turns" json:"total_turns" xml:"total_turns"`
+	// The requested offset
+	Offset int `form:"offset" json:"offset" xml:"offset"`
+	// Offset of the first turn not returned; omitted when the page reaches the end
+	NextOffset *int `form:"next_offset,omitempty" json:"next_offset,omitempty" xml:"next_offset,omitempty"`
+	// True when a transcript file exceeded the byte cap and was cut at its last
+	// complete cue
+	Truncated bool `form:"truncated" json:"truncated" xml:"truncated"`
+	// Distinct speakers of the whole transcript, in order of first appearance
+	Speakers []string `form:"speakers" json:"speakers" xml:"speakers"`
+	// Recording sessions that saved a transcript, ordered by recording_start
+	Sessions []*PastMeetingTranscriptSessionResponseBody `form:"sessions" json:"sessions" xml:"sessions"`
+	// The page of turns; empty, not omitted, past the end
+	Turns []*PastMeetingTranscriptTurnResponseBody `form:"turns" json:"turns" xml:"turns"`
+}
+
 // CreateItxPastMeetingParticipantResponseBody is the type of the "Meeting
 // Service" service "create-itx-past-meeting-participant" endpoint HTTP
 // response body.
@@ -3380,6 +3402,86 @@ type GetItxPastMeetingChatUnauthorizedResponseBody struct {
 	Message string `form:"message" json:"message" xml:"message"`
 }
 
+// GetItxPastMeetingTranscriptBadRequestResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "BadRequest" error.
+type GetItxPastMeetingTranscriptBadRequestResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingTranscriptForbiddenResponseBody is the type of the "Meeting
+// Service" service "get-itx-past-meeting-transcript" endpoint HTTP response
+// body for the "Forbidden" error.
+type GetItxPastMeetingTranscriptForbiddenResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingTranscriptGoneResponseBody is the type of the "Meeting
+// Service" service "get-itx-past-meeting-transcript" endpoint HTTP response
+// body for the "Gone" error.
+type GetItxPastMeetingTranscriptGoneResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingTranscriptInternalServerErrorResponseBody is the type of
+// the "Meeting Service" service "get-itx-past-meeting-transcript" endpoint
+// HTTP response body for the "InternalServerError" error.
+type GetItxPastMeetingTranscriptInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingTranscriptNotFoundResponseBody is the type of the "Meeting
+// Service" service "get-itx-past-meeting-transcript" endpoint HTTP response
+// body for the "NotFound" error.
+type GetItxPastMeetingTranscriptNotFoundResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingTranscriptServiceUnavailableResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "ServiceUnavailable" error.
+type GetItxPastMeetingTranscriptServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingTranscriptTooManyRequestsResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "TooManyRequests" error.
+type GetItxPastMeetingTranscriptTooManyRequestsResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingTranscriptUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "Unauthorized" error.
+type GetItxPastMeetingTranscriptUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
 // CreateItxPastMeetingParticipantBadRequestResponseBody is the type of the
 // "Meeting Service" service "create-itx-past-meeting-participant" endpoint
 // HTTP response body for the "BadRequest" error.
@@ -4933,6 +5035,34 @@ type PastMeetingChatMessageResponseBody struct {
 	Text string `form:"text" json:"text" xml:"text"`
 }
 
+// PastMeetingTranscriptSessionResponseBody is used to define fields on
+// response body types.
+type PastMeetingTranscriptSessionResponseBody struct {
+	// Start of the recording session (RFC3339); omitted when the recording record
+	// carries no parsable value
+	RecordingStart *string `form:"recording_start,omitempty" json:"recording_start,omitempty" xml:"recording_start,omitempty"`
+	// End of the recording session (RFC3339); omitted when the recording record
+	// carries no parsable value
+	RecordingEnd *string `form:"recording_end,omitempty" json:"recording_end,omitempty" xml:"recording_end,omitempty"`
+	// Number of turns in the session
+	TurnCount int `form:"turn_count" json:"turn_count" xml:"turn_count"`
+}
+
+// PastMeetingTranscriptTurnResponseBody is used to define fields on response
+// body types.
+type PastMeetingTranscriptTurnResponseBody struct {
+	// Index of the turn's recording session in sessions
+	Session int `form:"session" json:"session" xml:"session"`
+	// Start of the turn's first cue, elapsed since the session's recording started
+	// (HH:MM:SS)
+	Offset string `form:"offset" json:"offset" xml:"offset"`
+	// Display name of the speaker as written in the transcript; empty when the
+	// cues name none
+	Speaker string `form:"speaker" json:"speaker" xml:"speaker"`
+	// The turn's text, verbatim apart from whitespace collapsed to single spaces
+	Text string `form:"text" json:"text" xml:"text"`
+}
+
 // ParticipantSessionResponseBody is used to define fields on response body
 // types.
 type ParticipantSessionResponseBody struct {
@@ -5646,6 +5776,52 @@ func NewGetItxPastMeetingChatResponseBody(res *meetingservice.PastMeetingChat) *
 		}
 	} else {
 		body.Sessions = []*PastMeetingChatSessionResponseBody{}
+	}
+	return body
+}
+
+// NewGetItxPastMeetingTranscriptResponseBody builds the HTTP response body
+// from the result of the "get-itx-past-meeting-transcript" endpoint of the
+// "Meeting Service" service.
+func NewGetItxPastMeetingTranscriptResponseBody(res *meetingservice.PastMeetingTranscript) *GetItxPastMeetingTranscriptResponseBody {
+	body := &GetItxPastMeetingTranscriptResponseBody{
+		MeetingAndOccurrenceID: res.MeetingAndOccurrenceID,
+		TotalTurns:             res.TotalTurns,
+		Offset:                 res.Offset,
+		NextOffset:             res.NextOffset,
+		Truncated:              res.Truncated,
+	}
+	if res.Speakers != nil {
+		body.Speakers = make([]string, len(res.Speakers))
+		for i, val := range res.Speakers {
+			body.Speakers[i] = val
+		}
+	} else {
+		body.Speakers = []string{}
+	}
+	if res.Sessions != nil {
+		body.Sessions = make([]*PastMeetingTranscriptSessionResponseBody, len(res.Sessions))
+		for i, val := range res.Sessions {
+			if val == nil {
+				body.Sessions[i] = nil
+				continue
+			}
+			body.Sessions[i] = marshalMeetingservicePastMeetingTranscriptSessionToPastMeetingTranscriptSessionResponseBody(val)
+		}
+	} else {
+		body.Sessions = []*PastMeetingTranscriptSessionResponseBody{}
+	}
+	if res.Turns != nil {
+		body.Turns = make([]*PastMeetingTranscriptTurnResponseBody, len(res.Turns))
+		for i, val := range res.Turns {
+			if val == nil {
+				body.Turns[i] = nil
+				continue
+			}
+			body.Turns[i] = marshalMeetingservicePastMeetingTranscriptTurnToPastMeetingTranscriptTurnResponseBody(val)
+		}
+	} else {
+		body.Turns = []*PastMeetingTranscriptTurnResponseBody{}
 	}
 	return body
 }
@@ -8361,6 +8537,94 @@ func NewGetItxPastMeetingChatUnauthorizedResponseBody(res *meetingservice.Unauth
 	return body
 }
 
+// NewGetItxPastMeetingTranscriptBadRequestResponseBody builds the HTTP
+// response body from the result of the "get-itx-past-meeting-transcript"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingTranscriptBadRequestResponseBody(res *meetingservice.BadRequestError) *GetItxPastMeetingTranscriptBadRequestResponseBody {
+	body := &GetItxPastMeetingTranscriptBadRequestResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingTranscriptForbiddenResponseBody builds the HTTP response
+// body from the result of the "get-itx-past-meeting-transcript" endpoint of
+// the "Meeting Service" service.
+func NewGetItxPastMeetingTranscriptForbiddenResponseBody(res *meetingservice.ForbiddenError) *GetItxPastMeetingTranscriptForbiddenResponseBody {
+	body := &GetItxPastMeetingTranscriptForbiddenResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingTranscriptGoneResponseBody builds the HTTP response body
+// from the result of the "get-itx-past-meeting-transcript" endpoint of the
+// "Meeting Service" service.
+func NewGetItxPastMeetingTranscriptGoneResponseBody(res *meetingservice.GoneError) *GetItxPastMeetingTranscriptGoneResponseBody {
+	body := &GetItxPastMeetingTranscriptGoneResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingTranscriptInternalServerErrorResponseBody builds the
+// HTTP response body from the result of the "get-itx-past-meeting-transcript"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingTranscriptInternalServerErrorResponseBody(res *meetingservice.InternalServerError) *GetItxPastMeetingTranscriptInternalServerErrorResponseBody {
+	body := &GetItxPastMeetingTranscriptInternalServerErrorResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingTranscriptNotFoundResponseBody builds the HTTP response
+// body from the result of the "get-itx-past-meeting-transcript" endpoint of
+// the "Meeting Service" service.
+func NewGetItxPastMeetingTranscriptNotFoundResponseBody(res *meetingservice.NotFoundError) *GetItxPastMeetingTranscriptNotFoundResponseBody {
+	body := &GetItxPastMeetingTranscriptNotFoundResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingTranscriptServiceUnavailableResponseBody builds the HTTP
+// response body from the result of the "get-itx-past-meeting-transcript"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingTranscriptServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *GetItxPastMeetingTranscriptServiceUnavailableResponseBody {
+	body := &GetItxPastMeetingTranscriptServiceUnavailableResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingTranscriptTooManyRequestsResponseBody builds the HTTP
+// response body from the result of the "get-itx-past-meeting-transcript"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingTranscriptTooManyRequestsResponseBody(res *meetingservice.TooManyRequestsError) *GetItxPastMeetingTranscriptTooManyRequestsResponseBody {
+	body := &GetItxPastMeetingTranscriptTooManyRequestsResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingTranscriptUnauthorizedResponseBody builds the HTTP
+// response body from the result of the "get-itx-past-meeting-transcript"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingTranscriptUnauthorizedResponseBody(res *meetingservice.UnauthorizedError) *GetItxPastMeetingTranscriptUnauthorizedResponseBody {
+	body := &GetItxPastMeetingTranscriptUnauthorizedResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
 // NewCreateItxPastMeetingParticipantBadRequestResponseBody builds the HTTP
 // response body from the result of the "create-itx-past-meeting-participant"
 // endpoint of the "Meeting Service" service.
@@ -10303,6 +10567,19 @@ func NewUpdateItxPastMeetingSummaryPayload(body *UpdateItxPastMeetingSummaryRequ
 func NewGetItxPastMeetingChatPayload(meetingAndOccurrenceID string, version *string, limit int, offset int, bearerToken *string) *meetingservice.GetItxPastMeetingChatPayload {
 	v := &meetingservice.GetItxPastMeetingChatPayload{}
 	v.MeetingAndOccurrenceID = meetingAndOccurrenceID
+	v.Version = version
+	v.Limit = limit
+	v.Offset = offset
+	v.BearerToken = bearerToken
+
+	return v
+}
+
+// NewGetItxPastMeetingTranscriptPayload builds a Meeting Service service
+// get-itx-past-meeting-transcript endpoint payload.
+func NewGetItxPastMeetingTranscriptPayload(pastMeetingID string, version *string, limit int, offset int, bearerToken *string) *meetingservice.GetItxPastMeetingTranscriptPayload {
+	v := &meetingservice.GetItxPastMeetingTranscriptPayload{}
+	v.PastMeetingID = pastMeetingID
 	v.Version = version
 	v.Limit = limit
 	v.Offset = offset

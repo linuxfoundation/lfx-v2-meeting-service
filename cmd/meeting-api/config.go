@@ -160,6 +160,23 @@ func parseNATSRespondersEnabled() bool {
 	return os.Getenv("NATS_RESPONDERS_ENABLED") != "false" // Default: true
 }
 
+// parseTextFetchRateLimit parses TEXT_FETCH_RATE_LIMIT, the fetching requests a
+// caller may make per minute on the transcript and attachment text routes. Unset
+// gives the default; 0 turns the limit off; a negative or unparsable value is
+// logged and gives the default.
+func parseTextFetchRateLimit() int {
+	raw := os.Getenv("TEXT_FETCH_RATE_LIMIT")
+	if raw == "" {
+		return constants.TextFetchRateLimit
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 0 {
+		slog.Warn("invalid TEXT_FETCH_RATE_LIMIT, using the default", "value", raw, "default", constants.TextFetchRateLimit)
+		return constants.TextFetchRateLimit
+	}
+	return n
+}
+
 // normalizeLFXEnvironment maps raw LFX_ENVIRONMENT values to dev|staging|prod.
 func normalizeLFXEnvironment(raw string) string {
 	switch raw {

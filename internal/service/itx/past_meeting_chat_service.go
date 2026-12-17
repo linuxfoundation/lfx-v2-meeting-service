@@ -6,6 +6,7 @@ package itx
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"regexp"
 	"sort"
@@ -121,36 +122,48 @@ func (s *PastMeetingChatService) GetPastMeetingChat(ctx context.Context, meeting
 // validateChatRequest rejects obvious garbage before any read without revealing
 // anything, and enforces the window bounds even when the caller bypasses Goa.
 func validateChatRequest(meetingAndOccurrenceID string, window PastMeetingChatWindow) error {
+	return validateRecordingFileRequest(meetingAndOccurrenceID, window.Limit, window.Offset, constants.PastMeetingChatMaxLimit)
+}
+
+// validateRecordingFileRequest checks the past meeting ID and the window of a route
+// that serves a recording file (the saved chat, the transcript).
+func validateRecordingFileRequest(meetingAndOccurrenceID string, limit, offset, maxLimit int) error {
 	if meetingAndOccurrenceID == "" || len(meetingAndOccurrenceID) > constants.PastMeetingChatMaxIDLength ||
 		!meetingAndOccurrenceIDPattern.MatchString(meetingAndOccurrenceID) {
 		return domain.NewValidationError(msgInvalidPastMeetingID)
 	}
-	if window.Limit < 1 || window.Limit > constants.PastMeetingChatMaxLimit {
-		return domain.NewValidationError("limit must be between 1 and 2000")
+	if limit < 1 || limit > maxLimit {
+		return domain.NewValidationError(fmt.Sprintf("limit must be between 1 and %d", maxLimit))
 	}
-	if window.Offset < 0 {
+	if offset < 0 {
 		return domain.NewValidationError("offset must be 0 or greater")
 	}
 	return nil
 }
 
 // selectChatFiles returns the CHAT entries of a recording record ordered by
-// recording start (then end), one per session. The order is stable so two files
-// with equal timestamps keep the record's order.
+// recording start (then end), one per session.
 func selectChatFiles(files []models.RecordingFile) []models.RecordingFile {
-	var chat []models.RecordingFile
+	return selectRecordingFiles(files, chatFileType)
+}
+
+// selectRecordingFiles returns the entries of fileType in a recording record ordered
+// by recording start (then end), one per session. The order is stable so two files
+// with equal timestamps keep the record's order.
+func selectRecordingFiles(files []models.RecordingFile, fileType string) []models.RecordingFile {
+	var selected []models.RecordingFile
 	for _, f := range files {
-		if f.FileType == chatFileType {
-			chat = append(chat, f)
+		if f.FileType == fileType {
+			selected = append(selected, f)
 		}
 	}
-	sort.SliceStable(chat, func(i, j int) bool {
-		if !chat[i].RecordingStart.Equal(chat[j].RecordingStart) {
-			return chat[i].RecordingStart.Before(chat[j].RecordingStart)
+	sort.SliceStable(selected, func(i, j int) bool {
+		if !selected[i].RecordingStart.Equal(selected[j].RecordingStart) {
+			return selected[i].RecordingStart.Before(selected[j].RecordingStart)
 		}
-		return chat[i].RecordingEnd.Before(chat[j].RecordingEnd)
+		return selected[i].RecordingEnd.Before(selected[j].RecordingEnd)
 	})
-	return chat
+	return selected
 }
 
 // buildChatSession applies the window to the public messages of one file. The
