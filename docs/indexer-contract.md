@@ -608,7 +608,7 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 
 **Deleted recording:** when a user deletes the recording (`DELETE /itx/past_meetings/{id}/recording`), ITX removes the recording files and clears the share URLs on the record and sets `recording_deleted_at` and `recording_deleted_by`. The record is indexed as usual, so the document stays: `recording_files` is empty, every session's share URL is empty, and `deleted_at` and `deleted_by` carry the deletion. The `public` flag and access relation are unchanged. A `deleted_at` that does not parse falls back to `updated_at`, so a deleted recording is never indexed as live. When a user restores the recording (`POST /itx/past_meetings/{id}/recording/restore`) ITX lists the files again and clears `recording_deleted_at` and `recording_deleted_by`, so the next index of the record has its files and share URLs and no `deleted_at` or `deleted_by`.
 
-**File split:** each entry in the record's `recording_files` goes to exactly one document, by its Zoom `file_type`:
+**File split:** each entry in the record's `recording_files` goes to at most one document, by its Zoom `file_type`:
 
 | `file_type` | Document |
 |---|---|
@@ -634,7 +634,7 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 | `title` | string | Meeting topic (from the record's `topic`) |
 | `transcript_access` | string (optional) | Sourced from the **parent past meeting record** (authoritative); falls back to `"meeting_hosts"` when empty and the record has transcript files. Omitted when empty. The recording record's own snapshot is overridden at index time |
 | `transcript_enabled` | bool | `true` when the record has at least one `TRANSCRIPT` or `TIMELINE` file. Derived from the files, not copied from the record's `transcript_enabled` |
-| `visibility` | string | The parent past meeting's `visibility` (not the recording record's own snapshot); empty when the parent is not found. The `public` flag is `true` only when it is `"public"` |
+| `visibility` | string | The parent past meeting's `visibility` (not the recording record's own snapshot); empty when the parent is not found or is soft-deleted. The `public` flag is `true` only when it is `"public"` |
 | `recording_count` | int | The record's `recording_count`, copied as is. It counts the source files before the split, so it can be larger than the length of `recording_files` |
 | `recording_files` | []object | Non-transcript files only (see **File split** above and the [Recording File schema](#recording-file-schema)); `null` when the record has none |
 | `sessions` | []object | Recording sessions (see [Recording Session schema](#recording-session-schema)) |
@@ -750,7 +750,7 @@ The `public` flag is derived from the parent past meeting's `visibility` and `re
 | `platform` | string | Meeting platform (always `"Zoom"`) |
 | `transcript_access` | string | Sourced from the **parent past meeting record** (authoritative); falls back to `"meeting_hosts"` when empty. The recording record's own snapshot is overridden at index time |
 | `title` | string | Meeting topic (from the record's `topic`) |
-| `visibility` | string | The parent past meeting's `visibility` (not the recording record's own snapshot); empty when the parent is not found. The `public` flag is `true` only when it is `"public"` |
+| `visibility` | string | The parent past meeting's `visibility` (not the recording record's own snapshot); empty when the parent is not found or is soft-deleted. The `public` flag is `true` only when it is `"public"` |
 | `recording_files` | []object | The record's `TRANSCRIPT` and `TIMELINE` files only (see [Recording File schema](#recording-file-schema)); never empty for a live transcript, and `null` on a deleted transcript (tombstone) |
 | `sessions` | []object | Recording sessions, the same list as on the recording document (see [Recording Session schema](#recording-session-schema)), except that every `share_url` is empty when the transcript or the recording was deleted by a user: the share URLs play the whole recording |
 | `start_time` | string (RFC3339) | Recording start time |
@@ -844,7 +844,7 @@ The `public` flag is derived from the parent past meeting's `visibility` and `tr
 | `platform` | string | Meeting platform (always `"Zoom"`) |
 | `zoom_config` | object | Zoom identifiers (has `meeting_id` string and `meeting_uuid` string) |
 | `email_sent` | bool | Whether a summary notification email has been sent |
-| `visibility` | string | The parent past meeting's `visibility`; empty when the record does not carry one. The `public` flag is `true` only when it is `"public"` |
+| `visibility` | string | The parent past meeting's `visibility`; empty when the record does not carry one or is soft-deleted. The `public` flag is `true` only when it is `"public"` |
 | `committees` | []object (optional) | Associated committees sourced from the parent past meeting (see [Committee schema](#committee-schema)) |
 | `created_at` | string (RFC3339) | Creation time |
 | `updated_at` | string (RFC3339) | Last update time |
@@ -885,7 +885,7 @@ The history check uses `summary_approver` while a summary awaits approval becaus
 
 Every summary publish carries the full config, so approving a summary (or revoking an approval) re-indexes the document with the matching relation. Every past meeting update also republishes the summaries recorded under that past meeting, so a change to its `visibility` or `ai_summary_access` re-indexes them with the matching `public` flag (see [Artifact visibility on the past meeting](event-processing.md#fga-sync-service)). Documents indexed before these rules keep their previous access fields until they are republished, and summaries last processed before the summary-to-past-meeting record existed are not republished by a past meeting update; run `go run ./scripts/reindex_meetings/ -types v1_past_meeting_summary -reindex` once to apply both to all of them.
 
-Recording, transcript and summary documents indexed before the `public` flag required a public past meeting, and recording documents indexed before saved chat (`CHAT`) files were left out, keep their earlier `public` flag and file entries until they are republished. Run `go run ./scripts/reindex_meetings/ -types v1_past_meeting_recording,v1_past_meeting_summary -reindex` once after deploying that change; re-putting a recording record republishes both its recording and its transcript document.
+Recording, transcript and summary documents indexed before the `public` flag required a public past meeting, and recording documents indexed before saved chat (`CHAT`) files were left out, keep their earlier `public` flag and file entries until they are republished. Run `go run ./scripts/reindex_meetings/ -types v1_past_meeting_recording,v1_past_meeting_summary -reindex` once after deploying that change; re-putting a recording record republishes both its recording and its transcript document. The reindex does not change three kinds of documents: a summary whose past meeting record is missing (the summary handler skips it, so its document keeps its earlier `public` flag), a document whose source record is no longer in the `v1-objects` bucket (the script counts it as not found), and earlier versions of a document kept in index history.
 
 ### Search Behavior
 

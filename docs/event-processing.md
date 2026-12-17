@@ -308,11 +308,12 @@ One v1 recording record produces the recording document and, when it has transcr
 | `proj_id` | `project_uid` | Map SFID → UUID via IDMapper; the record is skipped when `proj_id` is empty or has no mapping |
 | `project_slug` | `project_slug` | Direct copy |
 | `topic` | `title` | Direct copy |
-| `host_email`, `host_id`, `meeting_id`, `occurrence_id`, `visibility` | same names | Direct copy |
+| `host_email`, `host_id`, `meeting_id`, `occurrence_id` | same names | Direct copy |
+| `visibility` | `visibility` | Not copied from the recording record: taken from the parent past meeting record; empty when that record is missing or soft-deleted |
 | `recording_access` | `recording_access` | Recording document only; defaults to `"meeting_hosts"` when empty |
 | `transcript_access` | `transcript_access` | Defaults to `"meeting_hosts"` when empty and the record has transcript files |
 | `transcript_enabled` | - | Ignored; `transcript_enabled` on the recording document is `true` when the record has a `TRANSCRIPT` or `TIMELINE` file |
-| `recording_files` | `recording_files` | Split by `file_type`: `TRANSCRIPT` and `TIMELINE` files go to the transcript document, all others to the recording document |
+| `recording_files` | `recording_files` | Split by `file_type`: `TRANSCRIPT` and `TIMELINE` files go to the transcript document, `CHAT` files to neither, all others to the recording document |
 | `recording_count` | `recording_count` | Recording document only; direct copy (counts the files before the split) |
 | `sessions` | `sessions` | Copied without the session `password` |
 | `start_time`, `created_at` | same names | Parse to time |
@@ -725,6 +726,9 @@ aiSummaryAccess := ""
 if access, ok := pastMeetingData["ai_summary_access"].(string); ok {
     aiSummaryAccess = access
 }
+// The summary is public only when the past meeting is public; a soft-deleted
+// past meeting record gives an empty visibility
+summaryData.Visibility = pastMeetingVisibility(pastMeetingData)
 
 // Pass to publisher
 publisher.PublishPastMeetingSummaryEvent(ctx, action, summaryData, aiSummaryAccess)

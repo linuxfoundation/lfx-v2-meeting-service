@@ -1012,7 +1012,8 @@ type ParticipantSession struct {
 }
 
 // RecordingEventData represents a recording artifact event. RecordingFiles holds every file of the
-// v1 recording record except TRANSCRIPT and TIMELINE files, which go to TranscriptEventData.
+// v1 recording record except TRANSCRIPT and TIMELINE files, which go to TranscriptEventData, and
+// CHAT files, which are not indexed. Visibility is the parent past meeting's, not the record's.
 type RecordingEventData struct {
 	ID                     string             `json:"id"`
 	MeetingAndOccurrenceID string             `json:"meeting_and_occurrence_id"`

@@ -336,6 +336,19 @@ func TestHandlePastMeetingRecordingUpdate_ParentVisibility(t *testing.T) {
 		assert.Empty(t, pub.recordingData.Visibility)
 		assert.Empty(t, pub.transcriptData.Visibility)
 	})
+
+	t.Run("a soft-deleted public past meeting leaves no visibility", func(t *testing.T) {
+		pub := run(t, "public", map[string]any{
+			"meeting_and_occurrence_id": meetingAndOccID,
+			"proj_id":                   "proj-sfid",
+			"visibility":                "public",
+			"recording_access":          "public",
+			"transcript_access":         "public",
+			"_sdc_deleted_at":           "2026-01-02T00:00:00Z",
+		})
+		assert.Empty(t, pub.recordingData.Visibility)
+		assert.Empty(t, pub.transcriptData.Visibility)
+	})
 }
 
 // TestConvertMapToRecordingData_LeavesOutChatFiles verifies that the saved chat file of a

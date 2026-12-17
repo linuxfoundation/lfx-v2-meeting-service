@@ -458,7 +458,8 @@ func (p *NATSPublisher) PublishPastMeetingParticipantEvent(ctx context.Context, 
 // pastMeetingArtifactIsPublic reports whether a recording, transcript or summary is indexed
 // as public: only when its past meeting is public and the artifact's own access setting
 // (recording_access, transcript_access or ai_summary_access, read from the past meeting) is
-// "public". A public artifact of a private meeting stays behind the access check.
+// "public". It sets only the index document's public flag. The FGA viewer tuples written by
+// PublishPastMeetingEvent still follow the access setting alone.
 func pastMeetingArtifactIsPublic(pastMeetingVisibility, access string) bool {
 	return pastMeetingVisibility == "public" && access == "public"
 }

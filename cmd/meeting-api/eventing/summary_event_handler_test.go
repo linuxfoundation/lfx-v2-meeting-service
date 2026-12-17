@@ -181,6 +181,35 @@ func TestHandlePastMeetingSummaryUpdate_PrivatePastMeeting(t *testing.T) {
 	assert.Equal(t, "ai_summary_viewer", cfg.AccessCheckRelation)
 }
 
+// TestHandlePastMeetingSummaryUpdate_SoftDeletedPastMeeting verifies that a past meeting
+// record kept in the bucket as a soft delete never makes its summary public, whatever
+// visibility and access it last carried.
+func TestHandlePastMeetingSummaryUpdate_SoftDeletedPastMeeting(t *testing.T) {
+	h, publisher := newSummaryTestHandlers(t, "public", "public")
+	objectsKV := &mockKeyValue{}
+	objectsKV.On("Get", mock.Anything, testPastMeetingKey).Return(mockKeyValueEntry{
+		key: testPastMeetingKey,
+		value: mustMarshalJSON(t, map[string]any{
+			"meeting_and_occurrence_id": testSummaryMeetOcc,
+			"proj_id":                   "proj-sfid",
+			"visibility":                "public",
+			"ai_summary_access":         "public",
+			"_sdc_deleted_at":           "2026-01-02T00:00:00Z",
+		}),
+	}, nil)
+	h.v1ObjectsKV = objectsKV
+
+	retry := handleKVPut(context.Background(), testSummaryKVKey, summaryV1Record(t, false, false), h)
+	require.False(t, retry)
+	require.Len(t, publisher.published, 1)
+
+	got := publisher.published[0]
+	assert.Empty(t, got.data.Visibility)
+	cfg := eventing.PastMeetingSummaryIndexingConfig(got.data, got.access)
+	require.NotNil(t, cfg.Public)
+	assert.False(t, *cfg.Public)
+}
+
 // TestHandlePastMeetingSummaryUpdate_DropsWebhookPayload verifies that a v1 record
 // carrying the provider webhook payload still decodes, and that the payload does
 // not reach the index document.
