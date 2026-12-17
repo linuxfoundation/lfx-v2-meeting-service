@@ -190,13 +190,14 @@ func TestAttachmentTextService_Get(t *testing.T) {
 		assert.Equal(t, 1, h.extractor.calls)
 	})
 
-	t.Run("a replaced file is a new key: updated_at, file_uploaded_at or file_size changing reads it again", func(t *testing.T) {
+	t.Run("a replaced file is a new key: updated_at, file_uploaded_at, file_size or the format changing reads it again", func(t *testing.T) {
 		h := newTextHarness()
 		_, _ = h.svc.GetMeetingAttachmentText(ctx, textMeetingID, textAttachmentID, defaultTextWindow)
 		changes := []func(r *itx.MeetingAttachment){
 			func(r *itx.MeetingAttachment) { r.UpdatedAt = "2026-12-03T10:00:00Z" },
 			func(r *itx.MeetingAttachment) { r.FileUploadedAt = "2026-12-03T11:00:00Z" },
 			func(r *itx.MeetingAttachment) { r.FileSize = 4321 },
+			func(r *itx.MeetingAttachment) { r.FileContentType = "text/plain" },
 		}
 		for i, change := range changes {
 			change(h.meetings.record)

@@ -49,8 +49,9 @@ const (
 	// slot before it answers 503 (environment: ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT).
 	AttachmentTextExtractSlotWait = 5 * time.Second
 
-	// AttachmentTextExtractMemoryBytes is the hard memory limit of one extraction
-	// child process (environment: ATTACHMENT_TEXT_EXTRACT_MEMORY_MB, in MiB).
+	// AttachmentTextExtractMemoryBytes is the memory one extraction child process
+	// may add beyond its starting data segment, a hard limit (environment:
+	// ATTACHMENT_TEXT_EXTRACT_MEMORY_MB, in MiB).
 	AttachmentTextExtractMemoryBytes int64 = 128 * 1024 * 1024
 
 	// TextCacheTTL is how long a cached text lives from its load; reads do not renew it.

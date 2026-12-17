@@ -4,7 +4,9 @@
 package textextract
 
 import (
+	"encoding/xml"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 
@@ -114,6 +116,32 @@ func TestExtract(t *testing.T) {
 		assert.Contains(t, res.Text, "Anchor")
 	})
 
+	t.Run("text that looks like a marker is text", func(t *testing.T) {
+		res, err := Extract(FormatDOCX, textextracttest.DOCX(textextracttest.Para("[page 1]")), testLimits)
+		require.NoError(t, err)
+		assert.Equal(t, "[page 1]", res.Text)
+	})
+
+	t.Run("speaker notes cut at the text bound are truncated", func(t *testing.T) {
+		limits := Limits{MaxChars: 1000, MaxZipEntries: 5000, MaxZipBytes: 100 << 20}
+		notes := "A" + strings.Repeat(" ", 2<<20) + "Z"
+		res, err := Extract(FormatPPTX, textextracttest.PPTX(textextracttest.Slide{Texts: []string{"Roadmap"}, Notes: notes}), limits)
+		require.NoError(t, err)
+		assert.True(t, res.Truncated)
+		assert.Contains(t, res.Text, "Notes: A")
+		assert.NotContains(t, res.Text, "Z")
+	})
+
+	t.Run("speaker notes read before the archive budget ends are kept", func(t *testing.T) {
+		limits := Limits{MaxChars: 10_000_000, MaxZipEntries: 5000, MaxZipBytes: 1 << 20}
+		notes := "Opening " + strings.Repeat("x", 2<<20)
+		res, err := Extract(FormatPPTX, textextracttest.PPTX(textextracttest.Slide{Texts: []string{"Roadmap"}, Notes: notes}), limits)
+		require.NoError(t, err)
+		assert.True(t, res.Truncated)
+		assert.Contains(t, res.Text, "Roadmap")
+		assert.Contains(t, res.Text, "Notes: Opening x")
+	})
+
 	t.Run("pptx slides in presentation order with notes, without slide furniture", func(t *testing.T) {
 		data := textextracttest.PPTX(
 			textextracttest.Slide{Texts: []string{"Title slide", "Subtitle"}, Notes: "Welcome everyone"},
@@ -163,3 +191,26 @@ func TestExtract(t *testing.T) {
 		assert.True(t, errors.Is(err, ErrUnsupported))
 	})
 }
+
+func TestWalkParagraphs(t *testing.T) {
+	t.Run("a DrawingML break between runs ends a line", func(t *testing.T) {
+		out := newTextBuffer(1000)
+		d := xml.NewDecoder(strings.NewReader(`<a:p><a:r><a:t>First</a:t></a:r><a:br/><a:r><a:t>Second</a:t></a:r></a:p>`))
+		require.NoError(t, walkParagraphs(d, out))
+		assert.Equal(t, "First\nSecond\n", out.String())
+	})
+
+	t.Run("a cut at the archive budget keeps the open table row and paragraph", func(t *testing.T) {
+		out := newTextBuffer(1000)
+		xmlText := `<w:tbl><w:tr><w:tc><w:p><w:r><w:t>A</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>B`
+		d := xml.NewDecoder(io.MultiReader(strings.NewReader(xmlText), budgetErrReader{}))
+		err := walkParagraphs(d, out)
+		require.ErrorIs(t, err, errBudget)
+		assert.Equal(t, "A | B\n", out.String())
+	})
+}
+
+// budgetErrReader fails as the archive budget does when it is spent.
+type budgetErrReader struct{}
+
+func (budgetErrReader) Read([]byte) (int, error) { return 0, errBudget }

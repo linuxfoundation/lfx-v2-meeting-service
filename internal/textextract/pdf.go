@@ -23,7 +23,7 @@ func extractPDF(data []byte, out *textBuffer) (int, error) {
 	}
 	pages := reader.NumPage()
 	for n := 1; n <= pages && !out.full(); n++ {
-		out.WriteString("[page " + strconv.Itoa(n) + "]\n")
+		out.marker("[page " + strconv.Itoa(n) + "]\n")
 		page := reader.Page(n)
 		if page.V.IsNull() {
 			continue

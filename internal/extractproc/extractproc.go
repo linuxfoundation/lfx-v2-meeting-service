@@ -59,7 +59,8 @@ type Config struct {
 	// Budget is the wall-clock time an extraction may take, process start to exit
 	// (default 20 s).
 	Budget time.Duration
-	// MemoryLimitBytes is the hard limit of the child's memory (default 128 MiB).
+	// MemoryLimitBytes is the memory the child may add beyond its starting data
+	// segment, a hard limit on Linux (default 128 MiB).
 	MemoryLimitBytes int64
 	// Limits bound the extraction inside the child.
 	Limits textextract.Limits

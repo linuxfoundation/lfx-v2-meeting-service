@@ -199,7 +199,7 @@ func (s *AttachmentTextService) getText(ctx context.Context, src attachmentSourc
 		return nil, domain.NewUnprocessableError(msgFileTooLarge)
 	}
 
-	value, err := s.cache.GetOrLoad(ctx, attachmentCacheKey(src, attachmentID, file), func(loadCtx context.Context) (any, int64, error) {
+	value, err := s.cache.GetOrLoad(ctx, attachmentCacheKey(src, attachmentID, file, format), func(loadCtx context.Context) (any, int64, error) {
 		res, err := s.load(loadCtx, src, format)
 		if err != nil {
 			return nil, 0, err
@@ -255,9 +255,9 @@ func mapTextLoadError(err error) error {
 
 // attachmentCacheKey identifies the material and its file: a replaced or restored
 // file changes updated_at, file_uploaded_at or file_size, so it is a new key.
-func attachmentCacheKey(src attachmentSource, attachmentID string, f attachmentFile) string {
+func attachmentCacheKey(src attachmentSource, attachmentID string, f attachmentFile, format textextract.Format) string {
 	return "attachment:" + src.kind + ":" + src.parentID + ":" + attachmentID + "|" +
-		f.updatedAt + "|" + f.fileUploadedAt + "|" + strconv.FormatInt(f.fileSize, 10)
+		f.updatedAt + "|" + f.fileUploadedAt + "|" + strconv.FormatInt(f.fileSize, 10) + "|" + string(format)
 }
 
 // buildAttachmentTextPage applies the window to the text. The response copies the

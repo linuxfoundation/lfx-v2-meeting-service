@@ -48,22 +48,27 @@ func extractPPTX(data []byte, limits Limits, out *textBuffer) (int, error) {
 		if out.full() {
 			break
 		}
-		out.WriteString("[slide " + strconv.Itoa(i+1) + "]\n")
+		out.marker("[slide " + strconv.Itoa(i+1) + "]\n")
 		if err := pkg.writeShapes(slide, out); err != nil {
 			if errors.Is(err, errBudget) {
 				break
 			}
 			return 0, err
 		}
-		notes, err := pkg.notesOf(slide, out)
-		if err != nil {
-			if errors.Is(err, errBudget) {
-				break
-			}
+		// Notes read before a cut at the archive budget are kept.
+		notes, notesCut, err := pkg.notesOf(slide, out)
+		if err != nil && !errors.Is(err, errBudget) {
 			return 0, err
 		}
 		if notes != "" {
 			out.WriteString("Notes: " + notes + "\n")
+		}
+		if notesCut {
+			// Normalizing the notes may have shrunk them below the bound they hit.
+			out.overflow = true
+		}
+		if err != nil {
+			break
 		}
 		out.WriteString("\n")
 	}
@@ -165,6 +170,9 @@ func (p *ooxmlPackage) writeShapes(part string, out *textBuffer) error {
 			return nil
 		}
 		if err != nil {
+			if errors.Is(err, errBudget) {
+				w.finish()
+			}
 			return partError(err)
 		}
 		switch t := tok.(type) {
@@ -197,21 +205,24 @@ func (p *ooxmlPackage) writeShapes(part string, out *textBuffer) error {
 	return nil
 }
 
-// notesOf returns the speaker notes of a slide as text, "" when it has none.
-func (p *ooxmlPackage) notesOf(slide string, out *textBuffer) (string, error) {
+// notesOf returns the speaker notes of a slide as text, "" when it has none,
+// and whether they were cut at the text bound. On a cut at the archive budget
+// it returns the notes read so far with the error.
+func (p *ooxmlPackage) notesOf(slide string, out *textBuffer) (string, bool, error) {
 	rels, err := p.relationships(relsOf(slide), partDir(slide))
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
 	for _, rel := range rels {
 		if !strings.HasSuffix(rel.typ, relTypeNotesSlide) || !p.has(rel.target) {
 			continue
 		}
 		notes := &textBuffer{maxBytes: out.maxBytes}
-		if err := p.writeShapes(rel.target, notes); err != nil {
-			return "", err
+		err := p.writeShapes(rel.target, notes)
+		if err != nil && !errors.Is(err, errBudget) {
+			return "", false, err
 		}
-		return strings.TrimSpace(Normalize(notes.String())), nil
+		return strings.TrimSpace(Normalize(notes.String())), notes.overflow, err
 	}
-	return "", nil
+	return "", false, nil
 }

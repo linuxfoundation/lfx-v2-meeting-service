@@ -106,7 +106,7 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 1. The attachment's record is read from ITX on **every** request. Its type, upload status, media type and size decide the `404`, `415` and the size `422` before anything else, and before the cache.
 2. The text is looked up in the in-memory cache (below).
 3. On a miss, the request takes an extraction slot (at most 2 per pod; a request that waits more than 5 seconds for one answers `503`). Under the slot, the service asks ITX for the presigned link and fetches the file: `https` only, at most 5 redirects, each `https`, with the `Referer` header removed, 30 seconds for the whole exchange, and the body counted on the stream against the 25 MiB cap. The fetch client is a plain `net/http` client, deliberately not instrumented with `otelhttp`, whose spans would carry the full link.
-4. Still under the slot, the service starts its own binary again in a hidden extraction mode, with an empty environment, writes the file to the child's standard input and reads the text from its standard output. Before it reads the file, the child limits itself to one CPU, lowers the CPU priority of its threads and sets a hard limit on its own memory (`RLIMIT_DATA`, 128 MiB). The parent kills the child at 20 seconds; past its memory limit the child dies by itself. Either way the request answers `422 no text could be extracted from this file`, and the slot is released once the process has been reaped.
+4. Still under the slot, the service starts its own binary again in a hidden extraction mode, with an empty environment, writes the file to the child's standard input and reads the text from its standard output. Before it reads the file, the child limits itself to one CPU, lowers the CPU priority of its threads and sets a hard limit on the memory it may add (`RLIMIT_DATA` at its starting data segment plus 128 MiB; a Go binary starts with tens of MiB of writable mappings that are mostly reserved, not resident). The parent kills the child at 20 seconds; past its memory limit the child dies by itself. Either way the request answers `422 no text could be extracted from this file`, and the slot is released once the process has been reaped.
 
 A slot is held at most for the ITX link request, the 30-second fetch, the 20-second extraction and the reaping of the child: a fixed time, whatever the file. Concurrent requests for the same file while it is being read wait for that one read. A failed read is not cached, so a file that cannot be read is tried again by the next request, under the same bounds.
 
@@ -117,7 +117,7 @@ One in-memory cache per pod, built to be shared with the past meeting transcript
 - An entry lives 15 minutes from its read; reading it does not renew it.
 - The total is bounded at 32 MiB, the least recently used entry going first. A text over 10 MiB is served but not kept.
 - It is consulted only after Heimdall has authorized the request and after the attachment's record has been read, so a deleted, link or not-uploaded attachment is answered without it.
-- The key is the parent, the attachment ID and the file's identity in the record (`updated_at`, `file_uploaded_at`, `file_size`): a replaced or restored file is a new key and is read again.
+- The key is the parent, the attachment ID, the file's identity in the record (`updated_at`, `file_uploaded_at`, `file_size`) and the format read from the record: a replaced or restored file, or one whose recorded type changes, is a new key and is read again.
 
 ## Bounds
 
@@ -126,7 +126,7 @@ One in-memory cache per pod, built to be shared with the past meeting transcript
 | File size, recorded and streamed | 25 MiB (26 214 400 bytes) | `constants.AttachmentTextMaxFileBytes` |
 | Fetch timeout, body included | 30 s | `constants.AttachmentTextFetchTimeout` |
 | Extraction time budget | 20 s | `ATTACHMENT_TEXT_EXTRACT_BUDGET` |
-| Child memory limit | 128 MiB | `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` |
+| Memory a child may add beyond its start | 128 MiB | `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` |
 | Extraction slots per pod | 2 | `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY` |
 | Wait for a slot | 5 s | `ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT` |
 | Extracted text | 2,000,000 characters | `constants.AttachmentTextMaxChars` |
@@ -136,16 +136,16 @@ One in-memory cache per pod, built to be shared with the past meeting transcript
 
 ### Memory budget
 
-The extraction children run in the service's container, so their memory counts against the pod's limit. With the defaults, the most these routes add to a pod is:
+The extraction children run in the service's container, so their memory counts against the pod's limit. With the defaults, this is an estimate of what these routes add to a pod at their peak, not a guaranteed maximum. A child's limit (`RLIMIT_DATA`) caps the private writable memory it adds, which is where the Go heap and stacks live. It does not cover the binary's code pages, which the child shares with the service's own, or the kernel's memory for the process.
 
-| Part | At most |
+| Part | Estimate |
 |---|---|
-| 2 extraction children, 128 MiB each | 256 MiB |
+| 2 extraction children: 128 MiB each that the extraction may add, plus about 3 MiB resident at start | 262 MiB |
 | In the service, per slot: the fetched file (25 MiB), the child's output being decoded (up to 12 MiB) and the decoded text (up to 8 MiB); 2 slots | 90 MiB |
 | The cache | 32 MiB |
-| **Total** | **378 MiB** |
+| **Total** | **about 384 MiB** |
 
-The chart's default limit is 512 MiB, which leaves about 134 MiB for the rest of the service. A deployment with a lower limit lowers `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY`, `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` or `TEXT_CACHE_MAX_MB`, or raises its limit; a deployment whose limit is below one child's limit cannot run these routes.
+The chart's default limit is 512 MiB, which leaves about 128 MiB for the rest of the service. A deployment with a lower limit lowers `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY`, `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` or `TEXT_CACHE_MAX_MB`, or raises its limit; a deployment whose limit is below one child's limit cannot run these routes.
 
 ### What remains after these bounds
 

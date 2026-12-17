@@ -74,8 +74,7 @@ func walkParagraphs(d *xml.Decoder, out *textBuffer) error {
 		}
 		if err != nil {
 			if errors.Is(err, errBudget) {
-				// Keep the paragraph the cut fell in, as far as it was read.
-				w.endParagraph()
+				w.finish()
 			}
 			return partError(err)
 		}
@@ -127,9 +126,9 @@ func (w *paragraphWriter) token(tok xml.Token) {
 				w.para.WriteByte('\t')
 			}
 		case "br", "cr":
-			if w.runs > 0 {
-				w.para.WriteByte('\n')
-			}
+			// WordprocessingML puts a break inside a run, DrawingML (a:br)
+			// between the runs of a paragraph.
+			w.para.WriteByte('\n')
 		case "tr":
 			w.cells = append(w.cells, &tableRow{})
 		case "tc":
@@ -200,6 +199,22 @@ func (w *paragraphWriter) endParagraph() {
 	}
 	w.out.WriteString(text)
 	w.out.WriteString("\n")
+}
+
+// finish writes what a part cut at the archive budget left open: the paragraph
+// the cut fell in, as far as it was read, and the open table rows with their
+// cells, so text read before the cut is kept.
+func (w *paragraphWriter) finish() {
+	if w.para.Len() > 0 {
+		w.endParagraph()
+	}
+	for row := w.row(); row != nil; row = w.row() {
+		if len(row.cell) > 0 {
+			row.cells = append(row.cells, strings.Join(row.cell, " "))
+			row.cell = nil
+		}
+		w.endRow()
+	}
 }
 
 // endRow ends a table row: a nested row becomes text of the enclosing cell, an

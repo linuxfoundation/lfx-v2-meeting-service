@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"runtime"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -29,11 +30,22 @@ const formatSpin textextract.Format = "spin"
 // formatEnv makes the test child return its environment as the text.
 const formatEnv textextract.Format = "env"
 
+// formatAlloc makes the test child allocate and touch as many MiB as the file
+// holds bytes, then return.
+const formatAlloc textextract.Format = "alloc"
+
 // TestMain runs the test binary as the extraction child when the parent started
 // it so, with the real extraction for every format but formatSpin.
 func TestMain(m *testing.M) {
 	if os.Getenv("EXTRACTPROC_TEST_CHILD") == "1" && IsChild(os.Args) {
 		os.Exit(RunChild(os.Args[2:], os.Stdin, os.Stdout, func(f textextract.Format, data []byte, l textextract.Limits) (textextract.Result, error) {
+			if f == formatAlloc {
+				block := make([]byte, len(data)<<20)
+				for i := 0; i < len(block); i += 4096 {
+					block[i] = 1
+				}
+				return textextract.Result{Text: strconv.Itoa(len(block) >> 20)}, nil
+			}
 			if f == formatEnv {
 				return textextract.Result{Text: strings.Join(os.Environ(), "\n")}, nil
 			}
@@ -77,6 +89,21 @@ func TestRunner_Extract(t *testing.T) {
 		assert.Contains(t, res.Text, "[page 1]")
 		assert.Contains(t, res.Text, "Hello from page one")
 		assert.Equal(t, 1, res.PageCount)
+	})
+
+	t.Run("the memory limit counts from the child's start: it may add up to the limit", func(t *testing.T) {
+		if runtime.GOOS != "linux" || raceEnabled {
+			t.Skip("the hard limit applies on Linux, without the race detector")
+		}
+		// A Go binary starts with tens of MiB of writable mappings, so 64 MiB more
+		// fits under a 96 MiB allowance only when the allowance counts from there.
+		r := newTestRunner(t, Config{MemoryLimitBytes: 96 << 20})
+		res, err := r.Extract(context.Background(), formatAlloc, bytesOf(make([]byte, 64)))
+		require.NoError(t, err)
+		assert.Equal(t, "64", res.Text)
+
+		_, err = r.Extract(context.Background(), formatAlloc, bytesOf(make([]byte, 160)))
+		assert.ErrorIs(t, err, ErrFailed, "160 MiB more is past the allowance")
 	})
 
 	t.Run("the child gets none of the parent's environment", func(t *testing.T) {

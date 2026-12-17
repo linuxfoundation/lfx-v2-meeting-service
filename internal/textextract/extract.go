@@ -74,36 +74,13 @@ func Extract(format Format, data []byte, limits Limits) (result Result, err erro
 	}
 
 	text, cut := capChars(Normalize(out.String()), limits.MaxChars)
-	if strings.TrimSpace(stripMarkers(text)) == "" && format != FormatPlain {
+	if !out.content && format != FormatPlain {
 		// Page or slide markers alone are no text (a scanned PDF).
 		return Result{}, ErrNoText
 	}
 	result.Text = text
 	result.Truncated = cut || out.overflow || out.zipCut
 	return result, nil
-}
-
-// stripMarkers removes the page and slide marker lines Extract adds, to decide
-// whether any text was found.
-func stripMarkers(text string) string {
-	var b strings.Builder
-	for _, line := range strings.Split(text, "\n") {
-		if isMarker(line) {
-			continue
-		}
-		b.WriteString(line)
-		b.WriteByte('\n')
-	}
-	return b.String()
-}
-
-func isMarker(line string) bool {
-	for _, prefix := range []string{"[page ", "[slide "} {
-		if strings.HasPrefix(line, prefix) && strings.HasSuffix(line, "]") {
-			return true
-		}
-	}
-	return false
 }
 
 // Normalize trims trailing whitespace from every line, turns CRLF and CR line
@@ -162,6 +139,7 @@ type textBuffer struct {
 	maxBytes int
 	overflow bool // text was dropped at the bound
 	zipCut   bool // an archive was cut at MaxZipBytes
+	content  bool // text other than whitespace and markers was written
 }
 
 func newTextBuffer(maxChars int) *textBuffer {
@@ -177,6 +155,21 @@ func (t *textBuffer) WriteString(s string) {
 	if t.overflow {
 		return
 	}
+	if !t.content && strings.TrimSpace(s) != "" {
+		t.content = true
+	}
+	t.write(s)
+}
+
+// marker appends a page or slide marker line, which on its own is no text.
+func (t *textBuffer) marker(s string) {
+	if t.overflow {
+		return
+	}
+	t.write(s)
+}
+
+func (t *textBuffer) write(s string) {
 	if t.maxBytes > 0 && t.b.Len()+len(s) > t.maxBytes {
 		s = strings.ToValidUTF8(s[:t.maxBytes-t.b.Len()], "")
 		t.overflow = true

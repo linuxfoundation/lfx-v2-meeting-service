@@ -499,12 +499,12 @@ Copy `.env.example` to `.env` for local development. All variables can also be e
 
 ### Attachment Text Configuration (Optional)
 
-The extraction child processes run in the service's container: their memory counts against the pod's limit. The defaults add at most about 378 MiB (see [Memory budget](docs/api-contracts/itx-attachment-text-api.md#memory-budget)).
+The extraction child processes run in the service's container: their memory counts against the pod's limit. With the defaults they add an estimated 384 MiB at their peak; each child's hard limit caps the private writable memory it adds beyond its start (see [Memory budget](docs/api-contracts/itx-attachment-text-api.md#memory-budget)).
 
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY` | Extraction child processes a pod runs at once | `2` |
-| `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` | Hard memory limit of one extraction child, in MiB | `128` |
+| `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` | Memory one extraction child may add beyond its start (hard limit), in MiB | `128` |
 | `ATTACHMENT_TEXT_EXTRACT_BUDGET` | Time an extraction child may run before it is killed | `20s` |
 | `ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT` | Time a request waits for a free extraction slot before it answers `503` | `5s` |
 | `TEXT_CACHE_MAX_MB` | Total size of the in-memory text cache, in MiB (`0` keeps nothing) | `32` |
