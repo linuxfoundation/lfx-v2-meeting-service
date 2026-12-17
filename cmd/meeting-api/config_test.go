@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 )
 
 func TestNormalizeLFXEnvironment(t *testing.T) {
@@ -110,3 +112,21 @@ func TestParseNATSRespondersEnabled_SameRuleAsEventProcessingEnabled(t *testing.
 }
 
 func strPtr(s string) *string { return &s }
+
+func TestParseTextFetchRateLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name, value string
+		want        int
+	}{
+		{"unset gives the default", "", constants.TextFetchRateLimit},
+		{"a positive value is the limit", "25", 25},
+		{"zero turns the limit off", "0", 0},
+		{"a negative value gives the default", "-3", constants.TextFetchRateLimit},
+		{"an unparsable value gives the default", "ten", constants.TextFetchRateLimit},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("TEXT_FETCH_RATE_LIMIT", tc.value)
+			assert.Equal(t, tc.want, parseTextFetchRateLimit())
+		})
+	}
+}
