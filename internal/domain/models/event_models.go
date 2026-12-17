@@ -672,23 +672,25 @@ func (r *RegistrantEventData) ParentRefs() []string {
 
 // InviteResponseEventData represents an RSVP event for indexing
 type InviteResponseEventData struct {
-	ID                     string    `json:"id"`
-	MeetingAndOccurrenceID string    `json:"meeting_and_occurrence_id"`
-	MeetingID              string    `json:"meeting_id"`
-	OccurrenceID           string    `json:"occurrence_id,omitempty"`
-	RegistrantID           string    `json:"registrant_id"`
-	ProjectUID             string    `json:"project_uid"`
-	UserID                 string    `json:"user_id"`
-	Username               string    `json:"username,omitempty"`
-	Name                   string    `json:"name,omitempty"`
-	Email                  string    `json:"email"`
-	Org                    string    `json:"org,omitempty"`
-	JobTitle               string    `json:"job_title,omitempty"`
-	ResponseType           string    `json:"response_type"` // accepted, declined, maybe
-	Scope                  string    `json:"scope"`         // all, single, this_and_following
-	IsRecurring            bool      `json:"is_recurring"`
-	CreatedAt              time.Time `json:"created_at"`
-	ModifiedAt             time.Time `json:"modified_at"`
+	ID                     string `json:"id"`
+	MeetingAndOccurrenceID string `json:"meeting_and_occurrence_id"`
+	MeetingID              string `json:"meeting_id"`
+	OccurrenceID           string `json:"occurrence_id,omitempty"`
+	RegistrantID           string `json:"registrant_id"`
+	ProjectUID             string `json:"project_uid"`
+	UserID                 string `json:"user_id"`
+	Username               string `json:"username,omitempty"`
+	Name                   string `json:"name,omitempty"`
+	Email                  string `json:"email"`
+	Org                    string `json:"org,omitempty"`
+	JobTitle               string `json:"job_title,omitempty"`
+	ResponseType           string `json:"response_type"` // accepted, declined, maybe
+	Scope                  string `json:"scope"`         // all, single, this_and_following
+	IsRecurring            bool   `json:"is_recurring"`
+	// ICSSequence is the SEQUENCE of the invite the response answers; nil when unknown.
+	ICSSequence *int      `json:"ics_sequence,omitempty"`
+	CreatedAt   time.Time `json:"created_at"`
+	ModifiedAt  time.Time `json:"modified_at"`
 }
 
 // SortName returns the primary sort name for this invite response.
@@ -1562,6 +1564,9 @@ type MeetingResponseReset struct {
 	// SingleOccurrence limits the reset to FromOccurrenceID only; otherwise it covers that
 	// occurrence and every later one.
 	SingleOccurrence bool `json:"single_occurrence,omitempty"`
-	// ResetAt is the RFC3339 time the reset was recorded.
+	// ResetAt is the RFC3339 time the reset was recorded, kept for troubleshooting.
 	ResetAt string `json:"reset_at"`
+	// ICSSequence is the SEQUENCE of the updated invite that asked guests to confirm again. A response
+	// counts only if it answered an invite with at least this SEQUENCE. Zero means it was not recorded.
+	ICSSequence int `json:"ics_sequence,omitempty"`
 }

@@ -822,6 +822,8 @@ type SubmitItxMeetingResponseResponseBody struct {
 	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
 	// Last update timestamp (RFC3339)
 	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// SEQUENCE of the invite the response answers. Absent when unknown
+	IcsSequence *int `form:"ics_sequence,omitempty" json:"ics_sequence,omitempty" xml:"ics_sequence,omitempty"`
 }
 
 // CreateItxPastMeetingResponseBody is the type of the "Meeting Service"
@@ -4443,8 +4445,12 @@ type ITXResponseResetResponseBody struct {
 	// When true the reset covers only from_occurrence_id; otherwise it covers that
 	// occurrence and all later ones
 	SingleOccurrence *bool `form:"single_occurrence,omitempty" json:"single_occurrence,omitempty" xml:"single_occurrence,omitempty"`
-	// RFC3339 time the reset was recorded
+	// RFC3339 time the reset was recorded, kept for troubleshooting
 	ResetAt *string `form:"reset_at,omitempty" json:"reset_at,omitempty" xml:"reset_at,omitempty"`
+	// SEQUENCE of the updated invite that asked guests to confirm again; a
+	// response counts only if it answered an invite with at least this SEQUENCE.
+	// Absent when not recorded
+	IcsSequence *int `form:"ics_sequence,omitempty" json:"ics_sequence,omitempty" xml:"ics_sequence,omitempty"`
 }
 
 // ITXZoomMeetingResponseResponseBody is used to define fields on response body
@@ -7137,6 +7143,7 @@ func NewSubmitItxMeetingResponseITXMeetingResponseResultCreated(body *SubmitItxM
 		OccurrenceID: body.OccurrenceID,
 		CreatedAt:    body.CreatedAt,
 		UpdatedAt:    body.UpdatedAt,
+		IcsSequence:  body.IcsSequence,
 	}
 
 	return v

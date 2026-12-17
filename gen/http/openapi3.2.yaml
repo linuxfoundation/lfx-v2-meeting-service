@@ -264,9 +264,11 @@ paths:
                                 response_count_yes: 5103061784836274462
                                 response_resets:
                                     - from_occurrence_id: "1797552000"
+                                      ics_sequence: 7
                                       reset_at: "2026-12-16T00:10:40Z"
                                       single_occurrence: false
                                     - from_occurrence_id: "1797552000"
+                                      ics_sequence: 7
                                       reset_at: "2026-12-16T00:10:40Z"
                                       single_occurrence: false
                                 restricted: true
@@ -551,9 +553,11 @@ paths:
                                 response_count_yes: 5042009133904624454
                                 response_resets:
                                     - from_occurrence_id: "1797552000"
+                                      ics_sequence: 7
                                       reset_at: "2026-12-16T00:10:40Z"
                                       single_occurrence: false
                                     - from_occurrence_id: "1797552000"
+                                      ics_sequence: 7
                                       reset_at: "2026-12-16T00:10:40Z"
                                       single_occurrence: false
                                 restricted: false
@@ -3495,6 +3499,7 @@ paths:
                             example:
                                 created_at: "2021-01-01T00:00:00Z"
                                 email: john.doe@example.com
+                                ics_sequence: 7
                                 id: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
                                 meeting_id: "1234567890"
                                 occurrence_id: "1640995200"
@@ -7664,6 +7669,11 @@ components:
                     description: Email of the registrant
                     example: john.doe@example.com
                     format: email
+                ics_sequence:
+                    type: integer
+                    description: SEQUENCE of the invite the response answers. Absent when unknown
+                    example: 7
+                    format: int64
                 id:
                     type: string
                     description: Unique identifier for this response record
@@ -7711,6 +7721,7 @@ components:
             example:
                 created_at: "2021-01-01T00:00:00Z"
                 email: john.doe@example.com
+                ics_sequence: 7
                 id: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
                 meeting_id: "1234567890"
                 occurrence_id: "1640995200"
@@ -8381,9 +8392,14 @@ components:
                     type: string
                     description: First occurrence covered, as a Unix timestamp in seconds
                     example: "1797552000"
+                ics_sequence:
+                    type: integer
+                    description: SEQUENCE of the updated invite that asked guests to confirm again; a response counts only if it answered an invite with at least this SEQUENCE. Absent when not recorded
+                    example: 7
+                    format: int64
                 reset_at:
                     type: string
-                    description: RFC3339 time the reset was recorded
+                    description: RFC3339 time the reset was recorded, kept for troubleshooting
                     example: "2026-12-16T00:10:40Z"
                     format: date-time
                 single_occurrence:
@@ -8393,6 +8409,7 @@ components:
             description: Schedule change after which invite responses recorded before reset_at no longer apply to the occurrences it covers
             example:
                 from_occurrence_id: "1797552000"
+                ics_sequence: 7
                 reset_at: "2026-12-16T00:10:40Z"
                 single_occurrence: false
             required:
@@ -8777,9 +8794,11 @@ components:
                     description: Schedule changes after which earlier invite responses no longer apply
                     example:
                         - from_occurrence_id: "1797552000"
+                          ics_sequence: 7
                           reset_at: "2026-12-16T00:10:40Z"
                           single_occurrence: false
                         - from_occurrence_id: "1797552000"
+                          ics_sequence: 7
                           reset_at: "2026-12-16T00:10:40Z"
                           single_occurrence: false
                 restricted:
@@ -8891,9 +8910,11 @@ components:
                 response_count_yes: 5103061784836274462
                 response_resets:
                     - from_occurrence_id: "1797552000"
+                      ics_sequence: 7
                       reset_at: "2026-12-16T00:10:40Z"
                       single_occurrence: false
                     - from_occurrence_id: "1797552000"
+                      ics_sequence: 7
                       reset_at: "2026-12-16T00:10:40Z"
                       single_occurrence: false
                 restricted: true

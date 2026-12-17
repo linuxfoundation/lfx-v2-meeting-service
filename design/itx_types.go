@@ -294,9 +294,12 @@ var ITXResponseReset = Type("ITXResponseReset", func() {
 		Example("1797552000")
 	})
 	Attribute("single_occurrence", Boolean, "When true the reset covers only from_occurrence_id; otherwise it covers that occurrence and all later ones")
-	Attribute("reset_at", String, "RFC3339 time the reset was recorded", func() {
+	Attribute("reset_at", String, "RFC3339 time the reset was recorded, kept for troubleshooting", func() {
 		Example("2026-12-16T00:10:40Z")
 		Format(FormatDateTime)
+	})
+	Attribute("ics_sequence", Int, "SEQUENCE of the updated invite that asked guests to confirm again; a response counts only if it answered an invite with at least this SEQUENCE. Absent when not recorded", func() {
+		Example(7)
 	})
 	Required("from_occurrence_id", "reset_at")
 })
@@ -813,6 +816,9 @@ var ITXMeetingResponseResult = Type("ITXMeetingResponseResult", func() {
 	Attribute("updated_at", String, "Last update timestamp (RFC3339)", func() {
 		Format(FormatDateTime)
 		Example("2021-01-01T00:00:00Z")
+	})
+	Attribute("ics_sequence", Int, "SEQUENCE of the invite the response answers. Absent when unknown", func() {
+		Example(7)
 	})
 	Required("id", "meeting_id", "registrant_id", "response", "scope")
 })

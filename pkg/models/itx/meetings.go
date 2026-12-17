@@ -314,6 +314,8 @@ type MeetingResponseResult struct {
 	OccurrenceID string `json:"occurrence_id,omitempty"` // Specific occurrence ID
 	CreatedAt    string `json:"created_at,omitempty"`    // Creation timestamp (RFC3339)
 	UpdatedAt    string `json:"updated_at,omitempty"`    // Last update timestamp (RFC3339)
+	// ICSSequence is the SEQUENCE of the invite the response answers; nil when unknown.
+	ICSSequence *int `json:"ics_sequence,omitempty"`
 }
 
 // ResponseReset marks a schedule change after which invite responses recorded before ResetAt no
@@ -323,6 +325,9 @@ type ResponseReset struct {
 	FromOccurrenceID string `json:"from_occurrence_id"`
 	// SingleOccurrence limits the reset to FromOccurrenceID only; otherwise it covers that occurrence and all later ones.
 	SingleOccurrence bool `json:"single_occurrence,omitempty"`
-	// ResetAt is the RFC3339 time the reset was recorded.
+	// ResetAt is the RFC3339 time the reset was recorded, kept for troubleshooting.
 	ResetAt string `json:"reset_at"`
+	// ICSSequence is the SEQUENCE of the updated invite that asked guests to confirm again. A response
+	// counts only if it answered an invite with at least this SEQUENCE. Zero means it was not recorded.
+	ICSSequence int `json:"ics_sequence,omitempty"`
 }

@@ -8276,6 +8276,7 @@ func marshalMeetingserviceITXResponseResetToITXResponseResetResponseBody(v *meet
 		FromOccurrenceID: v.FromOccurrenceID,
 		SingleOccurrence: v.SingleOccurrence,
 		ResetAt:          v.ResetAt,
+		IcsSequence:      v.IcsSequence,
 	}
 
 	return res

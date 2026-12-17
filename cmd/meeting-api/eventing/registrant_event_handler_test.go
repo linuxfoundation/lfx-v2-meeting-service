@@ -863,3 +863,27 @@ func TestConvertMapToRegistrantData_Attendance(t *testing.T) {
 		assert.Equal(t, attendance, data.Attendance)
 	}
 }
+
+// The SEQUENCE an invite response answered is what decides whether it still counts after a
+// schedule change, so it must survive the decode, and stay nil when the record has none.
+func TestInviteResponseDBRawICSSequence(t *testing.T) {
+	t.Run("a stored sequence is decoded", func(t *testing.T) {
+		raw, err := decodeV1[inviteResponseDBRaw](map[string]interface{}{"id": "resp-1", "meeting_id": "mtg-1", "ics_sequence": 7})
+		require.NoError(t, err)
+		require.NotNil(t, raw.ICSSequence)
+		assert.Equal(t, 7, *raw.ICSSequence)
+	})
+
+	t.Run("sequence zero is kept distinct from no sequence", func(t *testing.T) {
+		raw, err := decodeV1[inviteResponseDBRaw](map[string]interface{}{"id": "resp-1", "meeting_id": "mtg-1", "ics_sequence": 0})
+		require.NoError(t, err)
+		require.NotNil(t, raw.ICSSequence)
+		assert.Equal(t, 0, *raw.ICSSequence)
+	})
+
+	t.Run("no sequence stays nil", func(t *testing.T) {
+		raw, err := decodeV1[inviteResponseDBRaw](map[string]interface{}{"id": "resp-1", "meeting_id": "mtg-1"})
+		require.NoError(t, err)
+		assert.Nil(t, raw.ICSSequence)
+	})
+}

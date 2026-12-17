@@ -175,6 +175,7 @@ func ConvertITXMeetingResponseToGoa(resp *itx.ZoomMeetingResponse) *meetingservi
 				FromOccurrenceID: reset.FromOccurrenceID,
 				SingleOccurrence: utils.BoolPtrOmitFalse(reset.SingleOccurrence),
 				ResetAt:          reset.ResetAt,
+				IcsSequence:      utils.IntPtrOmitZero(reset.ICSSequence),
 			}
 		}
 	}
@@ -268,6 +269,7 @@ func ConvertITXMeetingResponseResultToGoa(r *itx.MeetingResponseResult) *meeting
 		OccurrenceID: utils.StringPtrOmitEmpty(r.OccurrenceID),
 		CreatedAt:    utils.StringPtrOmitEmpty(r.CreatedAt),
 		UpdatedAt:    utils.StringPtrOmitEmpty(r.UpdatedAt),
+		IcsSequence:  r.ICSSequence,
 	}
 }
 

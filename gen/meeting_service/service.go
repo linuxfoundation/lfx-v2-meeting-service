@@ -1185,6 +1185,8 @@ type ITXMeetingResponseResult struct {
 	CreatedAt *string
 	// Last update timestamp (RFC3339)
 	UpdatedAt *string
+	// SEQUENCE of the invite the response answers. Absent when unknown
+	IcsSequence *int
 }
 
 // Meeting occurrence from ITX
@@ -1412,8 +1414,12 @@ type ITXResponseReset struct {
 	// When true the reset covers only from_occurrence_id; otherwise it covers that
 	// occurrence and all later ones
 	SingleOccurrence *bool
-	// RFC3339 time the reset was recorded
+	// RFC3339 time the reset was recorded, kept for troubleshooting
 	ResetAt string
+	// SEQUENCE of the updated invite that asked guests to confirm again; a
+	// response counts only if it answered an invite with at least this SEQUENCE.
+	// Absent when not recorded
+	IcsSequence *int
 }
 
 // User information from ITX
