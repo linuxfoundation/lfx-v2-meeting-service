@@ -97,8 +97,6 @@ func (c *Cache) GetOrLoad(ctx context.Context, key string, load LoadFunc) (any, 
 	}
 }
 
-// get returns a live entry's value and marks it recently used; an expired entry
-// is dropped.
 // Contains reports whether key holds an entry that has not expired, without
 // touching its place in the eviction order. A caller uses it to tell a request the
 // cache will answer from one that will load.
@@ -109,6 +107,8 @@ func (c *Cache) Contains(key string) bool {
 	return ok && c.now().Before(el.Value.(*entry).expires)
 }
 
+// get returns a live entry's value and marks it recently used; an expired entry
+// is dropped.
 func (c *Cache) get(key string) (any, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
