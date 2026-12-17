@@ -112,7 +112,7 @@ func TestExtract(t *testing.T) {
 		res, err := Extract(FormatDOCX, textextracttest.DOCX(body), testLimits)
 		require.NoError(t, err)
 		assert.Equal(t, 1, strings.Count(res.Text, "Box text"), "text: %q", res.Text)
-		assert.Contains(t, res.Text, "Anchor\nBox text\n", "the box is its own line")
+		assert.Equal(t, "Anchor\nBox text\nMoved", res.Text, "the box is its own line, with no empty line after its anchor")
 		assert.Equal(t, 1, strings.Count(res.Text, "Moved"), "text: %q", res.Text)
 		assert.Contains(t, res.Text, "Anchor")
 	})

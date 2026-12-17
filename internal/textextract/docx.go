@@ -158,12 +158,14 @@ func (w *paragraphWriter) token(tok xml.Token) {
 			if w.depth > 0 {
 				w.depth--
 			}
-			if w.split && w.depth == 0 && w.para.Len() == 0 {
-				// The anchor ended after its text box with nothing more to write.
+			if w.split && w.depth == 0 {
+				// The anchor paragraph closes: with nothing after its text box, it
+				// adds no empty line.
 				w.split = false
-				break
+				if w.para.Len() == 0 {
+					break
+				}
 			}
-			w.split = false
 			w.endParagraph()
 		case "tc":
 			if row := w.row(); row != nil {

@@ -99,7 +99,7 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | `415 Unsupported Media Type` | A format not in the table above | `this file type cannot be read as text` |
 | `422 Unprocessable Entity` | The recorded size, or the downloaded size, is over 25 MiB | `this file is too large to read as text` |
 | `422 Unprocessable Entity` | No text extracted: a scanned PDF, an encrypted or damaged file, an empty document, or an extraction stopped at its time or memory limit | `no text could be extracted from this file` |
-| `503 Service Unavailable` | ITX or the file host unavailable, a timeout, a 5xx, no extraction slot free within 5 seconds, or an extraction child that cannot start or run in the deployment (logged as an error) | `file could not be retrieved; please retry` |
+| `503 Service Unavailable` | ITX or the file host unavailable, a timeout of the ITX request or the file fetch (an extraction past its 20-second budget answers `422` instead), a 5xx, no extraction slot free within 5 seconds, or an extraction child that cannot start or run in the deployment (logged as an error) | `file could not be retrieved; please retry` |
 
 ## How a file is read
 
@@ -147,12 +147,13 @@ The extraction children run in the service's container, so their memory counts a
 
 The total does not count starting writable mappings of a child that become resident during an extraction.
 
-The chart's default limit is 512 MiB, which leaves about 128 MiB for the rest of the service. The pod's limit has to stay above the service's own peak use plus what the children and the cache use at their peak; below that, the container can be killed under load. A deployment with a lower limit lowers `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY`, `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` or `TEXT_CACHE_MAX_MB`, or raises its limit.
+The chart's default limit is 512 MiB. The difference between that limit and the estimate is about 128 MiB; it is not guaranteed headroom for the rest of the service, since the estimate leaves out the resident pages above. The pod's limit has to stay above the service's own peak use plus what the children and the cache use at their peak; below that, the container can be killed under load. A deployment with a lower limit lowers `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY`, `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` or `TEXT_CACHE_MAX_MB`, or raises its limit.
 
 ### What remains after these bounds
 
 - The hard memory limit applies on Linux, where the service runs. A build for another system extracts under the Go runtime's soft limit only.
-- A file that is slow to fetch or to parse holds its slot for up to the fetch timeout plus the 20-second budget, and the next request for it starts the same work again (failures are not cached: a kill at the budget can come from a busy node rather than the file, and a failure kept would hide a fixed deployment or a recovered host until it expired). Repeated requests for such files (one file, or several different ones, which do not share a read) can keep both slots of a pod busy; other text requests then wait up to 5 seconds and answer `503` until a slot frees. This limits these routes only: the slots, the child's memory limit and its lower priority keep the rest of the service's routes and its event processing out of it. There is no per-caller limit.
+- A file that is slow to fetch or to parse holds its slot for up to the fetch timeout plus the 20-second budget, and a request after that work has failed starts it again (failures are not cached: a kill at the budget can come from a busy node rather than the file, and a failure kept would hide a fixed deployment or a recovered host until it expired). Repeated requests for such files (one file, or several different ones, which do not share a read) can keep both slots of a pod busy; other text requests then wait up to 5 seconds and answer `503` until a slot frees. The slots bound how many extractions run, the child's memory limit how far each one grows, and its lower priority its claim on the CPU; the children still share the service's container, so if their memory and the service's together pass the pod's limit, the container is killed with every route in it (see Memory budget). There is no per-caller limit.
+- A request whose client disconnects does not stop the work it started: the fetch and the extraction finish, and a text read is cached. A retry while that work runs joins it rather than starting another.
 - The PDF library decompresses a page's content in memory without a byte cap of its own; the child's memory limit is what bounds it.
 
 The decompression-bomb, never-ending-parse and busy-slot cases are pinned by `internal/extractproc/extractproc_test.go`; the child running in the service binary under the production memory limit by `cmd/meeting-api/api_itx_attachment_text_test.go`.
