@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 // Package chatfile fetches text recording files (such as a saved chat) from the
-// provider links held in a recording record.
+// provider links held in a recording record (FetchText), and whole files of any type
+// (a meeting attachment) from their presigned download links (FetchFile).
 //
 // Those links are bearer links: anyone holding one can download the file. The
 // fetcher therefore treats the URL as a secret: it is never logged, never put on

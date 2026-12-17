@@ -1,0 +1,151 @@
+// Copyright The Linux Foundation and each contributor to LFX.
+// SPDX-License-Identifier: MIT
+
+package textextract
+
+import (
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textextract/textextracttest"
+)
+
+var testLimits = Limits{MaxChars: 2_000_000, MaxZipEntries: 5000, MaxZipBytes: 100 << 20}
+
+func TestDetectFormat(t *testing.T) {
+	for _, tc := range []struct {
+		contentType, fileName string
+		want                  Format
+	}{
+		{"application/pdf", "deck.bin", FormatPDF},
+		{"Application/PDF; name=x", "", FormatPDF},
+		{"text/plain; charset=utf-8", "notes.txt", FormatPlain},
+		{"text/markdown", "README", FormatPlain},
+		{"text/csv", "rows.csv", FormatPlain},
+		{"application/vnd.openxmlformats-officedocument.wordprocessingml.document", "", FormatDOCX},
+		{"application/vnd.openxmlformats-officedocument.presentationml.presentation", "", FormatPPTX},
+		{"application/octet-stream", "Board Deck.PDF", FormatPDF},
+		{"", "minutes.md", FormatPlain},
+		{"binary/octet-stream", "slides.pptx", FormatPPTX},
+		{"application/octet-stream", "sheet.xlsx", FormatUnknown},
+		{"text/html", "page.txt", FormatUnknown},
+		{"application/msword", "old.docx", FormatUnknown},
+		{"image/png", "scan.pdf", FormatUnknown},
+		{"", "", FormatUnknown},
+	} {
+		assert.Equal(t, tc.want, DetectFormat(tc.contentType, tc.fileName), "%q %q", tc.contentType, tc.fileName)
+	}
+}
+
+func TestNormalize(t *testing.T) {
+	t.Run("trims line ends, keeps up to two blank lines, reduces three or more to one", func(t *testing.T) {
+		in := "\n\nA  \r\nB\t\n\nC\n\n\nD\n\n\n\n\nE \n\n"
+		assert.Equal(t, "A\nB\n\nC\n\n\nD\n\nE", Normalize(in))
+	})
+	t.Run("leaves inner whitespace as written", func(t *testing.T) {
+		assert.Equal(t, "a  b\tc", Normalize("a  b\tc"))
+	})
+}
+
+func TestExtract(t *testing.T) {
+	t.Run("plain text as written, invalid UTF-8 replaced", func(t *testing.T) {
+		res, err := Extract(FormatPlain, []byte("col1,col2\r\n1,2\xff\n"), testLimits)
+		require.NoError(t, err)
+		assert.Equal(t, "col1,col2\n1,2�", res.Text)
+		assert.Zero(t, res.PageCount)
+		assert.False(t, res.Truncated)
+	})
+
+	t.Run("an empty plain file is empty text, not an error", func(t *testing.T) {
+		res, err := Extract(FormatPlain, nil, testLimits)
+		require.NoError(t, err)
+		assert.Equal(t, "", res.Text)
+	})
+
+	t.Run("pdf pages in order, each preceded by its marker", func(t *testing.T) {
+		res, err := Extract(FormatPDF, textextracttest.PDF("First page text", "Second page text"), testLimits)
+		require.NoError(t, err)
+		assert.Equal(t, 2, res.PageCount)
+		first := strings.Index(res.Text, "[page 1]")
+		second := strings.Index(res.Text, "[page 2]")
+		require.True(t, first == 0 && second > first, "text: %q", res.Text)
+		assert.Contains(t, res.Text[first:second], "First page text")
+		assert.Contains(t, res.Text[second:], "Second page text")
+	})
+
+	t.Run("a pdf with no text on any page is no text", func(t *testing.T) {
+		_, err := Extract(FormatPDF, textextracttest.PDF("", ""), testLimits)
+		assert.ErrorIs(t, err, ErrNoText)
+	})
+
+	t.Run("bytes that are not a pdf are no text", func(t *testing.T) {
+		_, err := Extract(FormatPDF, []byte("%PDF-1.4 truncated garbage"), testLimits)
+		assert.ErrorIs(t, err, ErrNoText)
+	})
+
+	t.Run("docx paragraphs in order and table rows as cells joined by bars", func(t *testing.T) {
+		body := textextracttest.Para("Agenda") +
+			`<w:p><w:r><w:t>Item</w:t></w:r><w:r><w:tab/><w:t>one</w:t></w:r></w:p>` +
+			`<w:p><w:r><w:delText>removed</w:delText></w:r><w:r><w:instrText>PAGE</w:instrText></w:r></w:p>` +
+			`<w:tbl><w:tr><w:tc>` + textextracttest.Para("Owner") + `</w:tc><w:tc>` + textextracttest.Para("Due") + `</w:tc></w:tr>` +
+			`<w:tr><w:tc>` + textextracttest.Para("Test User") + textextracttest.Para("Bob Fixture") + `</w:tc><w:tc>` + textextracttest.Para("Friday") + `</w:tc></w:tr></w:tbl>` +
+			textextracttest.Para("After the table")
+		res, err := Extract(FormatDOCX, textextracttest.DOCX(body), testLimits)
+		require.NoError(t, err)
+		assert.Equal(t, "Agenda\nItem\tone\n\nOwner | Due\nTest User Bob Fixture | Friday\nAfter the table", res.Text)
+		assert.Zero(t, res.PageCount)
+	})
+
+	t.Run("pptx slides in presentation order with notes, without slide furniture", func(t *testing.T) {
+		data := textextracttest.PPTX(
+			textextracttest.Slide{Texts: []string{"Title slide", "Subtitle"}, Notes: "Welcome everyone"},
+			textextracttest.Slide{Texts: []string{"Second slide"}},
+		)
+		res, err := Extract(FormatPPTX, data, testLimits)
+		require.NoError(t, err)
+		assert.Equal(t, "[slide 1]\nTitle slide\nSubtitle\nNotes: Welcome everyone\n\n[slide 2]\nSecond slide", res.Text)
+		assert.Equal(t, 2, res.PageCount)
+	})
+
+	t.Run("an archive with more entries than the cap is refused", func(t *testing.T) {
+		parts := []string{}
+		for i := 0; i < 10; i++ {
+			parts = append(parts, "x/"+strings.Repeat("a", i+1), "")
+		}
+		_, err := Extract(FormatDOCX, textextracttest.Zip(parts...), Limits{MaxChars: 100, MaxZipEntries: 5, MaxZipBytes: 1 << 20})
+		assert.ErrorIs(t, err, ErrNoText)
+	})
+
+	t.Run("a zip bomb stops at the decompressed-bytes cap and returns what it read, truncated", func(t *testing.T) {
+		data := textextracttest.ZipBombDOCX(64 << 20)
+		require.Less(t, len(data), 1<<20, "the fixture is small on disk")
+		res, err := Extract(FormatDOCX, data, Limits{MaxChars: 10_000_000, MaxZipEntries: 100, MaxZipBytes: 4 << 20})
+		require.NoError(t, err)
+		assert.True(t, res.Truncated)
+		assert.NotEmpty(t, res.Text)
+		assert.Less(t, len(res.Text), 4<<20, "no more text than the decompressed bytes read")
+	})
+
+	t.Run("text over the character cap is cut and truncated", func(t *testing.T) {
+		res, err := Extract(FormatPlain, []byte(strings.Repeat("é", 50)), Limits{MaxChars: 10})
+		require.NoError(t, err)
+		assert.Equal(t, strings.Repeat("é", 10), res.Text)
+		assert.True(t, res.Truncated)
+	})
+
+	t.Run("garbage for a zip format is no text", func(t *testing.T) {
+		for _, f := range []Format{FormatDOCX, FormatPPTX} {
+			_, err := Extract(f, []byte("not a zip"), testLimits)
+			assert.ErrorIs(t, err, ErrNoText, f)
+		}
+	})
+
+	t.Run("an unknown format is unsupported", func(t *testing.T) {
+		_, err := Extract(FormatUnknown, []byte("x"), testLimits)
+		assert.True(t, errors.Is(err, ErrUnsupported))
+	})
+}

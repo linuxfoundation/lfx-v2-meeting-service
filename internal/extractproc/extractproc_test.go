@@ -1,0 +1,177 @@
+// Copyright The Linux Foundation and each contributor to LFX.
+// SPDX-License-Identifier: MIT
+
+package extractproc
+
+import (
+	"context"
+	"errors"
+	"os"
+	"runtime"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textextract"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textextract/textextracttest"
+)
+
+// childEnv marks the test binary started as an extraction child.
+const childEnv = "EXTRACTPROC_TEST_CHILD=1"
+
+// formatSpin stands for a file whose parsing never finishes: the test child
+// spins on the CPU until it is killed.
+const formatSpin textextract.Format = "spin"
+
+// TestMain runs the test binary as the extraction child when the parent started
+// it so, with the real extraction for every format but formatSpin.
+func TestMain(m *testing.M) {
+	if os.Getenv("EXTRACTPROC_TEST_CHILD") == "1" && IsChild(os.Args) {
+		os.Exit(RunChild(os.Args[2:], os.Stdin, os.Stdout, func(f textextract.Format, data []byte, l textextract.Limits) (textextract.Result, error) {
+			if f == formatSpin {
+				for n := 0; ; n++ {
+					_ = n
+				}
+			}
+			return textextract.Extract(f, data, l)
+		}))
+	}
+	os.Exit(m.Run())
+}
+
+var testLimits = textextract.Limits{MaxChars: 2_000_000, MaxZipEntries: 5000, MaxZipBytes: 100 << 20}
+
+// bytesOf is a fetch that returns data.
+func bytesOf(data []byte) FetchFunc {
+	return func(context.Context) ([]byte, error) { return data, nil }
+}
+
+func newTestRunner(t *testing.T, cfg Config) *Runner {
+	t.Helper()
+	exe, err := os.Executable()
+	require.NoError(t, err)
+	cfg.Executable = exe
+	cfg.Env = []string{childEnv}
+	if cfg.Limits == (textextract.Limits{}) {
+		cfg.Limits = testLimits
+	}
+	r, err := New(cfg)
+	require.NoError(t, err)
+	return r
+}
+
+func TestRunner_Extract(t *testing.T) {
+	t.Run("returns the child's text", func(t *testing.T) {
+		r := newTestRunner(t, Config{})
+		res, err := r.Extract(context.Background(), textextract.FormatPDF, bytesOf(textextracttest.PDF("Hello from page one")))
+		require.NoError(t, err)
+		assert.Contains(t, res.Text, "[page 1]")
+		assert.Contains(t, res.Text, "Hello from page one")
+		assert.Equal(t, 1, res.PageCount)
+	})
+
+	t.Run("reports no text and unsupported as the child does", func(t *testing.T) {
+		r := newTestRunner(t, Config{})
+		_, err := r.Extract(context.Background(), textextract.FormatPDF, bytesOf([]byte("not a pdf")))
+		assert.ErrorIs(t, err, textextract.ErrNoText)
+		_, err = r.Extract(context.Background(), textextract.FormatUnknown, bytesOf([]byte("x")))
+		assert.ErrorIs(t, err, textextract.ErrUnsupported)
+	})
+
+	t.Run("a parse that never finishes is killed at the budget and its slot comes back", func(t *testing.T) {
+		// The budget leaves room for a race-detector child to start.
+		r := newTestRunner(t, Config{Concurrency: 1, Budget: 3 * time.Second, SlotWait: 50 * time.Millisecond})
+
+		start := time.Now()
+		_, err := r.Extract(context.Background(), formatSpin, bytesOf([]byte("x")))
+		elapsed := time.Since(start)
+		assert.ErrorIs(t, err, ErrFailed)
+		assert.GreaterOrEqual(t, elapsed, 3*time.Second, "it ran until the budget")
+		assert.Less(t, elapsed, 5*time.Second, "the request answers soon after the budget")
+
+		// With one slot and a 50 ms slot wait, a second extraction succeeds only if
+		// the killed one gave its slot back.
+		res, err := r.Extract(context.Background(), textextract.FormatPlain, bytesOf([]byte("next")))
+		require.NoError(t, err)
+		assert.Equal(t, "next", res.Text)
+	})
+
+	t.Run("a decompression bomb dies at the child's memory limit, the parent stays bounded", func(t *testing.T) {
+		if runtime.GOOS != "linux" {
+			t.Skip("the hard memory limit is Linux's (where the service runs)")
+		}
+		if raceEnabled {
+			t.Skip("a race-detector binary runs the child without the hard limit; CI's go test ./... runs this without -race")
+		}
+		bomb := textextracttest.FlateBombPDF(256 << 20) // 256 MiB of content from a file of a few hundred KiB
+		require.Less(t, len(bomb), 1<<20)
+		r := newTestRunner(t, Config{Concurrency: 1, Budget: 20 * time.Second, MemoryLimitBytes: 96 << 20, SlotWait: 50 * time.Millisecond})
+
+		var before runtime.MemStats
+		runtime.GC()
+		runtime.ReadMemStats(&before)
+
+		start := time.Now()
+		_, err := r.Extract(context.Background(), textextract.FormatPDF, bytesOf(bomb))
+		assert.ErrorIs(t, err, ErrFailed, "the child does not survive expanding 256 MiB under a 96 MiB limit")
+		assert.Less(t, time.Since(start), 20*time.Second, "it dies at the memory limit, before the budget")
+
+		var after runtime.MemStats
+		runtime.ReadMemStats(&after)
+		assert.Less(t, int64(after.HeapAlloc)-int64(before.HeapAlloc), int64(32<<20), "the expansion happened in the child, not here")
+
+		// The same limit leaves an ordinary file readable, so the bomb died of its
+		// expansion, not of the limit itself; and the slot came back.
+		res, err := r.Extract(context.Background(), textextract.FormatPDF, bytesOf(textextracttest.PDF("Ordinary page")))
+		require.NoError(t, err)
+		assert.Contains(t, res.Text, "Ordinary page")
+	})
+
+	t.Run("with every slot taken, a request answers busy after the slot wait", func(t *testing.T) {
+		r := newTestRunner(t, Config{Concurrency: 1, Budget: 2 * time.Second, SlotWait: 100 * time.Millisecond})
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			_, _ = r.Extract(context.Background(), formatSpin, bytesOf([]byte("x")))
+		}()
+		require.Eventually(t, func() bool { return len(r.slots) == 1 }, time.Second, 5*time.Millisecond)
+
+		start := time.Now()
+		_, err := r.Extract(context.Background(), textextract.FormatPlain, bytesOf([]byte("y")))
+		assert.ErrorIs(t, err, ErrBusy)
+		assert.Less(t, time.Since(start), time.Second)
+		<-done
+	})
+
+	t.Run("cancelling the request kills the child", func(t *testing.T) {
+		r := newTestRunner(t, Config{Concurrency: 1, Budget: time.Minute})
+		ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
+		defer cancel()
+		start := time.Now()
+		_, err := r.Extract(ctx, formatSpin, bytesOf([]byte("x")))
+		assert.ErrorIs(t, err, ErrFailed)
+		assert.Less(t, time.Since(start), 3*time.Second)
+		assert.Equal(t, 0, len(r.slots))
+	})
+}
+
+func TestRunner_ExtractFetchesUnderTheSlot(t *testing.T) {
+	t.Run("the fetch runs while the slot is held, and its error is returned", func(t *testing.T) {
+		r := newTestRunner(t, Config{Concurrency: 1})
+		boom := errors.New("fetch failed")
+		_, err := r.Extract(context.Background(), textextract.FormatPlain, func(context.Context) ([]byte, error) {
+			assert.Equal(t, 1, len(r.slots), "the slot is taken before the file is fetched")
+			return nil, boom
+		})
+		assert.ErrorIs(t, err, boom)
+		assert.Equal(t, 0, len(r.slots))
+	})
+}
+
+func TestIsChild(t *testing.T) {
+	assert.True(t, IsChild([]string{"/cmd/meeting-api", ChildArg, "{}"}))
+	assert.False(t, IsChild([]string{"/cmd/meeting-api"}))
+	assert.False(t, IsChild([]string{"/cmd/meeting-api", "-p", "8080"}))
+}

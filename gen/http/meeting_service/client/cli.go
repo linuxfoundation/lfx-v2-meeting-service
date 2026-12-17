@@ -2712,6 +2712,90 @@ func BuildGetItxMeetingAttachmentDownloadPayload(meetingServiceGetItxMeetingAtta
 	return v, nil
 }
 
+// BuildGetItxMeetingAttachmentTextPayload builds the payload for the Meeting
+// Service get-itx-meeting-attachment-text endpoint from CLI flags.
+func BuildGetItxMeetingAttachmentTextPayload(meetingServiceGetItxMeetingAttachmentTextMeetingID *string, meetingServiceGetItxMeetingAttachmentTextAttachmentID *string, meetingServiceGetItxMeetingAttachmentTextVersion *string, meetingServiceGetItxMeetingAttachmentTextOffset string, meetingServiceGetItxMeetingAttachmentTextLimit string, meetingServiceGetItxMeetingAttachmentTextBearerToken *string) (*meetingservice.GetItxMeetingAttachmentTextPayload, error) {
+	var err error
+	var meetingID string
+	{
+		if meetingServiceGetItxMeetingAttachmentTextMeetingID == nil {
+			return nil, fmt.Errorf("missing required flag --meeting-id")
+		}
+		meetingID = *meetingServiceGetItxMeetingAttachmentTextMeetingID
+	}
+	var attachmentID string
+	{
+		if meetingServiceGetItxMeetingAttachmentTextAttachmentID == nil {
+			return nil, fmt.Errorf("missing required flag --attachment-id")
+		}
+		attachmentID = *meetingServiceGetItxMeetingAttachmentTextAttachmentID
+		err = goa.MergeErrors(err, goa.ValidateFormat("attachment_id", attachmentID, goa.FormatUUID))
+		if err != nil {
+			return nil, err
+		}
+	}
+	var version *string
+	{
+		if meetingServiceGetItxMeetingAttachmentTextVersion != nil {
+			version = meetingServiceGetItxMeetingAttachmentTextVersion
+			if !(*meetingServiceGetItxMeetingAttachmentTextVersion == "1") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("version", *meetingServiceGetItxMeetingAttachmentTextVersion, []any{"1"}))
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	var offset int
+	{
+		var v int64
+		v, err = strconv.ParseInt(meetingServiceGetItxMeetingAttachmentTextOffset, 10, strconv.IntSize)
+		offset = int(v)
+		if err != nil {
+			return nil, fmt.Errorf("invalid value for offset, must be INT")
+		}
+		if offset < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("offset", offset, 0, true))
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	var limit int
+	{
+		var v int64
+		v, err = strconv.ParseInt(meetingServiceGetItxMeetingAttachmentTextLimit, 10, strconv.IntSize)
+		limit = int(v)
+		if err != nil {
+			return nil, fmt.Errorf("invalid value for limit, must be INT")
+		}
+		if limit < 1000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 1000, true))
+		}
+		if limit > 36000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 36000, false))
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	var bearerToken *string
+	{
+		if meetingServiceGetItxMeetingAttachmentTextBearerToken != nil {
+			bearerToken = meetingServiceGetItxMeetingAttachmentTextBearerToken
+		}
+	}
+	v := &meetingservice.GetItxMeetingAttachmentTextPayload{}
+	v.MeetingID = meetingID
+	v.AttachmentID = attachmentID
+	v.Version = version
+	v.Offset = offset
+	v.Limit = limit
+	v.BearerToken = bearerToken
+
+	return v, nil
+}
+
 // BuildCreateItxPastMeetingAttachmentPayload builds the payload for the
 // Meeting Service create-itx-past-meeting-attachment endpoint from CLI flags.
 func BuildCreateItxPastMeetingAttachmentPayload(meetingServiceCreateItxPastMeetingAttachmentBody *string, meetingServiceCreateItxPastMeetingAttachmentMeetingAndOccurrenceID *string, meetingServiceCreateItxPastMeetingAttachmentVersion *string, meetingServiceCreateItxPastMeetingAttachmentBearerToken *string) (*meetingservice.CreateItxPastMeetingAttachmentPayload, error) {
@@ -3063,6 +3147,90 @@ func BuildGetItxPastMeetingAttachmentDownloadPayload(meetingServiceGetItxPastMee
 	v.MeetingAndOccurrenceID = meetingAndOccurrenceID
 	v.AttachmentID = attachmentID
 	v.Version = version
+	v.BearerToken = bearerToken
+
+	return v, nil
+}
+
+// BuildGetItxPastMeetingAttachmentTextPayload builds the payload for the
+// Meeting Service get-itx-past-meeting-attachment-text endpoint from CLI flags.
+func BuildGetItxPastMeetingAttachmentTextPayload(meetingServiceGetItxPastMeetingAttachmentTextMeetingAndOccurrenceID *string, meetingServiceGetItxPastMeetingAttachmentTextAttachmentID *string, meetingServiceGetItxPastMeetingAttachmentTextVersion *string, meetingServiceGetItxPastMeetingAttachmentTextOffset string, meetingServiceGetItxPastMeetingAttachmentTextLimit string, meetingServiceGetItxPastMeetingAttachmentTextBearerToken *string) (*meetingservice.GetItxPastMeetingAttachmentTextPayload, error) {
+	var err error
+	var meetingAndOccurrenceID string
+	{
+		if meetingServiceGetItxPastMeetingAttachmentTextMeetingAndOccurrenceID == nil {
+			return nil, fmt.Errorf("missing required flag --meeting-and-occurrence-id")
+		}
+		meetingAndOccurrenceID = *meetingServiceGetItxPastMeetingAttachmentTextMeetingAndOccurrenceID
+	}
+	var attachmentID string
+	{
+		if meetingServiceGetItxPastMeetingAttachmentTextAttachmentID == nil {
+			return nil, fmt.Errorf("missing required flag --attachment-id")
+		}
+		attachmentID = *meetingServiceGetItxPastMeetingAttachmentTextAttachmentID
+		err = goa.MergeErrors(err, goa.ValidateFormat("attachment_id", attachmentID, goa.FormatUUID))
+		if err != nil {
+			return nil, err
+		}
+	}
+	var version *string
+	{
+		if meetingServiceGetItxPastMeetingAttachmentTextVersion != nil {
+			version = meetingServiceGetItxPastMeetingAttachmentTextVersion
+			if !(*meetingServiceGetItxPastMeetingAttachmentTextVersion == "1") {
+				err = goa.MergeErrors(err, goa.InvalidEnumValueError("version", *meetingServiceGetItxPastMeetingAttachmentTextVersion, []any{"1"}))
+			}
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+	var offset int
+	{
+		var v int64
+		v, err = strconv.ParseInt(meetingServiceGetItxPastMeetingAttachmentTextOffset, 10, strconv.IntSize)
+		offset = int(v)
+		if err != nil {
+			return nil, fmt.Errorf("invalid value for offset, must be INT")
+		}
+		if offset < 0 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("offset", offset, 0, true))
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	var limit int
+	{
+		var v int64
+		v, err = strconv.ParseInt(meetingServiceGetItxPastMeetingAttachmentTextLimit, 10, strconv.IntSize)
+		limit = int(v)
+		if err != nil {
+			return nil, fmt.Errorf("invalid value for limit, must be INT")
+		}
+		if limit < 1000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 1000, true))
+		}
+		if limit > 36000 {
+			err = goa.MergeErrors(err, goa.InvalidRangeError("limit", limit, 36000, false))
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	var bearerToken *string
+	{
+		if meetingServiceGetItxPastMeetingAttachmentTextBearerToken != nil {
+			bearerToken = meetingServiceGetItxPastMeetingAttachmentTextBearerToken
+		}
+	}
+	v := &meetingservice.GetItxPastMeetingAttachmentTextPayload{}
+	v.MeetingAndOccurrenceID = meetingAndOccurrenceID
+	v.AttachmentID = attachmentID
+	v.Version = version
+	v.Offset = offset
+	v.Limit = limit
 	v.BearerToken = bearerToken
 
 	return v, nil

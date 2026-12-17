@@ -1632,6 +1632,162 @@ paths:
                                 message: The service is unavailable.
             security:
                 - jwt_header_Authorization: []
+    /itx/meetings/{meeting_id}/attachments/{attachment_id}/text:
+        get:
+            tags:
+                - Meeting Service
+            summary: get-itx-meeting-attachment-text Meeting Service
+            description: 'Get one page of the text of a meeting attachment''s file, extracted on request. Readable formats: PDF (pages marked [page N]), plain text, Markdown, CSV, Word (.docx) and PowerPoint (.pptx, slides marked [slide N], speaker notes after Notes:). offset and limit count characters (Unicode code points) of the extracted text; a page ends at a line break, else a space, in its last 2,000 characters. The text is kept in memory for 15 minutes, keyed by the file''s identity, so a replaced file is read again. The response carries no file link, storage key or uploader identity.'
+            operationId: Meeting Service#get-itx-meeting-attachment-text
+            parameters:
+                - name: v
+                  in: query
+                  description: Version of the API
+                  allowEmptyValue: true
+                  schema:
+                    type: string
+                    description: Version of the API
+                    example: "1"
+                    enum:
+                        - "1"
+                  example: "1"
+                - name: meeting_id
+                  in: path
+                  description: Meeting ID
+                  required: true
+                  schema:
+                    type: string
+                    description: Meeting ID
+                    example: "96365872728"
+                  example: "96365872728"
+                - name: attachment_id
+                  in: path
+                  description: Attachment ID
+                  required: true
+                  schema:
+                    type: string
+                    description: Attachment ID
+                    example: d3111e3f-5932-4dc8-9cf5-5d832fda19ee
+                    format: uuid
+                  example: d3111e3f-5932-4dc8-9cf5-5d832fda19ee
+                - name: offset
+                  in: query
+                  description: Character offset of the first character returned
+                  allowEmptyValue: true
+                  schema:
+                    type: integer
+                    description: Character offset of the first character returned
+                    default: 0
+                    example: 0
+                    format: int64
+                    minimum: 0
+                  example: 0
+                - name: limit
+                  in: query
+                  description: Maximum number of characters returned
+                  allowEmptyValue: true
+                  schema:
+                    type: integer
+                    description: Maximum number of characters returned
+                    default: 30000
+                    example: 30000
+                    format: int64
+                    minimum: 1000
+                    maximum: 36000
+                  example: 30000
+            responses:
+                "200":
+                    description: OK response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ITXAttachmentText'
+                            example:
+                                attachment_id: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+                                file_content_type: application/pdf
+                                name: Board deck Q4.pdf
+                                next_offset: 29871
+                                offset: 0
+                                page_count: 24
+                                text: |-
+                                    [page 1]
+                                    Agenda
+                                total_chars: 61234
+                                truncated: false
+                "400":
+                    description: 'BadRequest: Bad request'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BadRequestError'
+                            example:
+                                code: "400"
+                                message: The request was invalid.
+                "401":
+                    description: 'Unauthorized: Unauthorized'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UnauthorizedError'
+                            example:
+                                code: "401"
+                                message: Unauthorized request.
+                "403":
+                    description: 'Forbidden: Forbidden'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ForbiddenError'
+                            example:
+                                code: "403"
+                                message: Access forbidden.
+                "404":
+                    description: 'NotFound: No readable file for this attachment: no such attachment, a link attachment, or an upload not completed'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/NotFoundError'
+                            example:
+                                code: "404"
+                                message: The resource was not found.
+                "415":
+                    description: 'UnsupportedMediaType: The file type cannot be read as text'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UnsupportedMediaTypeError'
+                            example:
+                                code: "415"
+                                message: this file type cannot be read as text
+                "422":
+                    description: 'UnprocessableEntity: The file is too large to read, or no text could be extracted from it'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UnprocessableEntityError'
+                            example:
+                                code: "422"
+                                message: no text could be extracted from this file
+                "500":
+                    description: 'InternalServerError: Internal server error'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/InternalServerError'
+                            example:
+                                code: "500"
+                                message: An internal server error occurred.
+                "503":
+                    description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved; retry'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ServiceUnavailableError'
+                            example:
+                                code: "503"
+                                message: The service is unavailable.
+            security:
+                - jwt_header_Authorization: []
     /itx/meetings/{meeting_id}/attachments/presign:
         post:
             tags:
@@ -4305,6 +4461,162 @@ paths:
                                 message: An internal server error occurred.
                 "503":
                     description: 'ServiceUnavailable: Service unavailable'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ServiceUnavailableError'
+                            example:
+                                code: "503"
+                                message: The service is unavailable.
+            security:
+                - jwt_header_Authorization: []
+    /itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}/text:
+        get:
+            tags:
+                - Meeting Service
+            summary: get-itx-past-meeting-attachment-text Meeting Service
+            description: 'Get one page of the text of a past meeting attachment''s file, extracted on request. Readable formats: PDF (pages marked [page N]), plain text, Markdown, CSV, Word (.docx) and PowerPoint (.pptx, slides marked [slide N], speaker notes after Notes:). offset and limit count characters (Unicode code points) of the extracted text; a page ends at a line break, else a space, in its last 2,000 characters. The text is kept in memory for 15 minutes, keyed by the file''s identity, so a replaced file is read again. The response carries no file link, storage key or uploader identity.'
+            operationId: Meeting Service#get-itx-past-meeting-attachment-text
+            parameters:
+                - name: v
+                  in: query
+                  description: Version of the API
+                  allowEmptyValue: true
+                  schema:
+                    type: string
+                    description: Version of the API
+                    example: "1"
+                    enum:
+                        - "1"
+                  example: "1"
+                - name: meeting_and_occurrence_id
+                  in: path
+                  description: Past meeting and occurrence ID
+                  required: true
+                  schema:
+                    type: string
+                    description: Past meeting and occurrence ID
+                    example: 96365872728-1630560600000
+                  example: 96365872728-1630560600000
+                - name: attachment_id
+                  in: path
+                  description: Attachment ID
+                  required: true
+                  schema:
+                    type: string
+                    description: Attachment ID
+                    example: 857ef2a7-f3a3-42d6-9fbc-a482de52044b
+                    format: uuid
+                  example: 857ef2a7-f3a3-42d6-9fbc-a482de52044b
+                - name: offset
+                  in: query
+                  description: Character offset of the first character returned
+                  allowEmptyValue: true
+                  schema:
+                    type: integer
+                    description: Character offset of the first character returned
+                    default: 0
+                    example: 0
+                    format: int64
+                    minimum: 0
+                  example: 0
+                - name: limit
+                  in: query
+                  description: Maximum number of characters returned
+                  allowEmptyValue: true
+                  schema:
+                    type: integer
+                    description: Maximum number of characters returned
+                    default: 30000
+                    example: 30000
+                    format: int64
+                    minimum: 1000
+                    maximum: 36000
+                  example: 30000
+            responses:
+                "200":
+                    description: OK response.
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ITXAttachmentText'
+                            example:
+                                attachment_id: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+                                file_content_type: application/pdf
+                                name: Board deck Q4.pdf
+                                next_offset: 29871
+                                offset: 0
+                                page_count: 24
+                                text: |-
+                                    [page 1]
+                                    Agenda
+                                total_chars: 61234
+                                truncated: false
+                "400":
+                    description: 'BadRequest: Bad request'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/BadRequestError'
+                            example:
+                                code: "400"
+                                message: The request was invalid.
+                "401":
+                    description: 'Unauthorized: Unauthorized'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UnauthorizedError'
+                            example:
+                                code: "401"
+                                message: Unauthorized request.
+                "403":
+                    description: 'Forbidden: Forbidden'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ForbiddenError'
+                            example:
+                                code: "403"
+                                message: Access forbidden.
+                "404":
+                    description: 'NotFound: No readable file for this attachment: no such attachment, a link attachment, or an upload not completed'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/NotFoundError'
+                            example:
+                                code: "404"
+                                message: The resource was not found.
+                "415":
+                    description: 'UnsupportedMediaType: The file type cannot be read as text'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UnsupportedMediaTypeError'
+                            example:
+                                code: "415"
+                                message: this file type cannot be read as text
+                "422":
+                    description: 'UnprocessableEntity: The file is too large to read, or no text could be extracted from it'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/UnprocessableEntityError'
+                            example:
+                                code: "422"
+                                message: no text could be extracted from this file
+                "500":
+                    description: 'InternalServerError: Internal server error'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/InternalServerError'
+                            example:
+                                code: "500"
+                                message: An internal server error occurred.
+                "503":
+                    description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved; retry'
                     content:
                         application/json:
                             schema:
@@ -7244,6 +7556,73 @@ components:
                 download_url: Id perferendis expedita cumque facere id.
             required:
                 - download_url
+        ITXAttachmentText:
+            type: object
+            properties:
+                attachment_id:
+                    type: string
+                    description: Attachment ID
+                    example: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+                    format: uuid
+                file_content_type:
+                    type: string
+                    description: The file's media type, as recorded
+                    example: application/pdf
+                name:
+                    type: string
+                    description: Attachment name, as recorded
+                    example: Board deck Q4.pdf
+                next_offset:
+                    type: integer
+                    description: Character offset of the first character not returned; omitted when this page reaches the end
+                    example: 29871
+                    format: int64
+                offset:
+                    type: integer
+                    description: Character offset of the first character of text (the request's offset)
+                    example: 0
+                    format: int64
+                page_count:
+                    type: integer
+                    description: Number of PDF pages or PowerPoint slides; omitted for other formats
+                    example: 24
+                    format: int64
+                text:
+                    type: string
+                    description: 'The page''s text: at most limit characters starting at offset, ending at a line break or a space where one falls near the end of the window. Empty past the end. PDF pages are marked by a line [page N] and slides by [slide N]'
+                    example: |-
+                        [page 1]
+                        Agenda
+                total_chars:
+                    type: integer
+                    description: Number of characters (Unicode code points) of the whole extracted text
+                    example: 61234
+                    format: int64
+                truncated:
+                    type: boolean
+                    description: True when the extracted text was cut at the service's character cap, or a Word or PowerPoint file at its decompressed-size cap
+                    example: false
+            description: One page of the text extracted from an attachment's file. The response carries no file link, storage key or uploader identity
+            example:
+                attachment_id: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+                file_content_type: application/pdf
+                name: Board deck Q4.pdf
+                next_offset: 29871
+                offset: 0
+                page_count: 24
+                text: |-
+                    [page 1]
+                    Agenda
+                total_chars: 61234
+                truncated: false
+            required:
+                - attachment_id
+                - name
+                - file_content_type
+                - total_chars
+                - offset
+                - truncated
+                - text
         ITXMeetingAttachment:
             type: object
             properties:
@@ -9480,6 +9859,40 @@ components:
             example:
                 code: "401"
                 message: Unauthorized request.
+            required:
+                - code
+                - message
+        UnprocessableEntityError:
+            type: object
+            properties:
+                code:
+                    type: string
+                    description: HTTP status code
+                    example: "422"
+                message:
+                    type: string
+                    description: Error message
+                    example: no text could be extracted from this file
+            example:
+                code: "422"
+                message: no text could be extracted from this file
+            required:
+                - code
+                - message
+        UnsupportedMediaTypeError:
+            type: object
+            properties:
+                code:
+                    type: string
+                    description: HTTP status code
+                    example: "415"
+                message:
+                    type: string
+                    description: Error message
+                    example: this file type cannot be read as text
+            example:
+                code: "415"
+                message: this file type cannot be read as text
             required:
                 - code
                 - message

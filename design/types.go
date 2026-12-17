@@ -123,6 +123,30 @@ var PreconditionFailedError = Type("PreconditionFailedError", func() {
 	Required("code", "message")
 })
 
+// UnsupportedMediaTypeError is the DSL type for a 415 Unsupported Media Type error: the
+// resource's media type cannot be served by the operation.
+var UnsupportedMediaTypeError = Type("UnsupportedMediaTypeError", func() {
+	Attribute("code", String, "HTTP status code", func() {
+		Example("415")
+	})
+	Attribute("message", String, "Error message", func() {
+		Example("this file type cannot be read as text")
+	})
+	Required("code", "message")
+})
+
+// UnprocessableEntityError is the DSL type for a 422 Unprocessable Entity error: the
+// resource exists but cannot be processed as asked.
+var UnprocessableEntityError = Type("UnprocessableEntityError", func() {
+	Attribute("code", String, "HTTP status code", func() {
+		Example("422")
+	})
+	Attribute("message", String, "Error message", func() {
+		Example("no text could be extracted from this file")
+	})
+	Required("code", "message")
+})
+
 // InternalServerError is the DSL type for an internal server error.
 var InternalServerError = Type("InternalServerError", func() {
 	Attribute("code", String, "HTTP status code", func() {

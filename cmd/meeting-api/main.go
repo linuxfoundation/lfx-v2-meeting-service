@@ -23,6 +23,7 @@ import (
 
 	apieventing "github.com/linuxfoundation/lfx-v2-meeting-service/cmd/meeting-api/eventing"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/extractproc"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/chatfile"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/eventing"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/idmapper"
@@ -32,6 +33,8 @@ import (
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/service"
 	itxservice "github.com/linuxfoundation/lfx-v2-meeting-service/internal/service/itx"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textcache"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textextract"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/utils"
 )
@@ -44,6 +47,12 @@ var (
 )
 
 func main() {
+	// The attachment text routes run each extraction in a child process of this
+	// binary (internal/extractproc). That mode is checked first: it reads one file from
+	// stdin, writes its text to stdout and exits, and starts nothing else.
+	if extractproc.IsChild(os.Args) {
+		os.Exit(extractproc.ChildMain(os.Args[2:], os.Stdin, os.Stdout))
+	}
 	os.Exit(run())
 }
 
@@ -210,6 +219,11 @@ func run() int {
 	itxPastMeetingParticipantService := itxservice.NewPastMeetingParticipantService(itxClient.Participants(), idMapper, userMetadataReader)
 	itxMeetingAttachmentService := itxservice.NewMeetingAttachmentService(itxClient.MeetingAttachments(), userMetadataReader)
 	itxPastMeetingAttachmentService := itxservice.NewPastMeetingAttachmentService(itxClient.PastMeetingAttachments(), userMetadataReader)
+	itxAttachmentTextService, err := newAttachmentTextService(env.AttachmentTextConfig, itxClient)
+	if err != nil {
+		slog.With(logging.ErrKey, err).Error("error setting up the attachment text routes")
+		return 1
+	}
 	authService := service.NewAuthService(jwtAuth)
 	slog.InfoContext(ctx, "ITX proxy client initialized")
 
@@ -302,6 +316,7 @@ func run() int {
 		itxPastMeetingParticipantService,
 		itxMeetingAttachmentService,
 		itxPastMeetingAttachmentService,
+		itxAttachmentTextService,
 	)
 
 	httpServer := setupHTTPServer(flags, svc, &gracefulCloseWG)
@@ -441,4 +456,35 @@ func startPreferredEmailResponder(ctx context.Context, env environment, natsURL 
 
 	slog.InfoContext(ctx, "preferred_email RPC responder initialized")
 	return responder, nc
+}
+
+// newAttachmentTextService wires the attachment text routes: a fetcher with the
+// attachment bounds, the extraction child processes and the shared text cache.
+func newAttachmentTextService(cfg attachmentTextConfig, itxClient *itxclient.Client) (*itxservice.AttachmentTextService, error) {
+	runner, err := extractproc.New(extractproc.Config{
+		Concurrency:      cfg.ExtractConcurrency,
+		SlotWait:         cfg.ExtractSlotWait,
+		Budget:           cfg.ExtractBudget,
+		MemoryLimitBytes: cfg.ExtractMemoryBytes,
+		Limits: textextract.Limits{
+			MaxChars:      constants.AttachmentTextMaxChars,
+			MaxZipEntries: constants.AttachmentTextMaxZipEntries,
+			MaxZipBytes:   constants.AttachmentTextMaxZipBytes,
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+	cache := textcache.New(cfg.CacheMaxBytes, constants.TextCacheMaxEntryBytes, constants.TextCacheTTL)
+	return itxservice.NewAttachmentTextService(
+		itxClient.MeetingAttachments(),
+		itxClient.PastMeetingAttachments(),
+		chatfile.NewFetcher(constants.AttachmentTextFetchTimeout, nil),
+		runner,
+		cache,
+		itxservice.AttachmentTextConfig{
+			MaxFileBytes: constants.AttachmentTextMaxFileBytes,
+			BreakWindow:  constants.AttachmentTextBreakWindow,
+		},
+	), nil
 }

@@ -13,6 +13,7 @@ import (
 
 	apieventing "github.com/linuxfoundation/lfx-v2-meeting-service/cmd/meeting-api/eventing"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 )
 
 // flags are the command line flags for the meeting service.
@@ -39,6 +40,19 @@ type environment struct {
 	NATSRespondersEnabled bool
 	EventConfig           eventConfig
 	InviteConfig          apieventing.InviteFeatureConfig
+	AttachmentTextConfig  attachmentTextConfig
+}
+
+// attachmentTextConfig holds the settings of the attachment text routes' extraction
+// child processes and of the in-memory text cache. Each has a default in
+// pkg/constants; the memory budget they add is laid out in
+// docs/api-contracts/itx-attachment-text-api.md.
+type attachmentTextConfig struct {
+	ExtractConcurrency int           // ATTACHMENT_TEXT_EXTRACT_CONCURRENCY
+	ExtractMemoryBytes int64         // ATTACHMENT_TEXT_EXTRACT_MEMORY_MB
+	ExtractBudget      time.Duration // ATTACHMENT_TEXT_EXTRACT_BUDGET
+	ExtractSlotWait    time.Duration // ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT
+	CacheMaxBytes      int64         // TEXT_CACHE_MAX_MB
 }
 
 // itxConfig holds ITX proxy configuration
@@ -134,6 +148,7 @@ func parseEnv() environment {
 		IDMappingDisabled:     idMappingDisabled,
 		NATSRespondersEnabled: parseNATSRespondersEnabled(),
 		EventConfig:           parseEventConfig(),
+		AttachmentTextConfig:  parseAttachmentTextConfig(),
 		InviteConfig:          parseInviteConfig(lfxEnvironment),
 	}
 }
@@ -313,4 +328,64 @@ func parseInviteConfig(lfxEnvironment string) apieventing.InviteFeatureConfig {
 		Enabled:          enabled,
 		SelfServeBaseURL: selfServeBaseURL,
 	}
+}
+
+// parseAttachmentTextConfig reads the attachment text settings. A value that is not a
+// positive number (or, for the cache, zero or more) is logged and replaced by the
+// default.
+func parseAttachmentTextConfig() attachmentTextConfig {
+	const mib = 1024 * 1024
+	cfg := attachmentTextConfig{
+		ExtractConcurrency: constants.AttachmentTextExtractConcurrency,
+		ExtractMemoryBytes: constants.AttachmentTextExtractMemoryBytes,
+		ExtractBudget:      constants.AttachmentTextExtractBudget,
+		ExtractSlotWait:    constants.AttachmentTextExtractSlotWait,
+		CacheMaxBytes:      constants.TextCacheMaxBytes,
+	}
+	if n, ok := envInt("ATTACHMENT_TEXT_EXTRACT_CONCURRENCY", 1); ok {
+		cfg.ExtractConcurrency = n
+	}
+	if n, ok := envInt("ATTACHMENT_TEXT_EXTRACT_MEMORY_MB", 1); ok {
+		cfg.ExtractMemoryBytes = int64(n) * mib
+	}
+	if d, ok := envDuration("ATTACHMENT_TEXT_EXTRACT_BUDGET"); ok {
+		cfg.ExtractBudget = d
+	}
+	if d, ok := envDuration("ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT"); ok {
+		cfg.ExtractSlotWait = d
+	}
+	if n, ok := envInt("TEXT_CACHE_MAX_MB", 0); ok {
+		cfg.CacheMaxBytes = int64(n) * mib
+	}
+	return cfg
+}
+
+// envInt reads an integer of at least minimum from the environment; ok is false
+// when the variable is unset or invalid (logged).
+func envInt(name string, minimum int) (int, bool) {
+	raw := os.Getenv(name)
+	if raw == "" {
+		return 0, false
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < minimum {
+		slog.Warn("invalid setting, using the default", "name", name, "value", raw)
+		return 0, false
+	}
+	return n, true
+}
+
+// envDuration reads a positive duration ("20s") from the environment; ok is false
+// when the variable is unset or invalid (logged).
+func envDuration(name string) (time.Duration, bool) {
+	raw := os.Getenv(name)
+	if raw == "" {
+		return 0, false
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil || d <= 0 {
+		slog.Warn("invalid setting, using the default", "name", name, "value", raw)
+		return 0, false
+	}
+	return d, true
 }

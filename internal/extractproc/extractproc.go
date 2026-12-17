@@ -1,0 +1,238 @@
+// Copyright The Linux Foundation and each contributor to LFX.
+// SPDX-License-Identifier: MIT
+
+// Package extractproc runs textextract on untrusted files in a child process of
+// the service's own binary, so that a hostile file cannot take the service down
+// or hold its capacity.
+//
+// The parent (Runner) starts the binary again in a hidden mode (ChildArg), with
+// an empty environment, writes the file to the child's stdin and reads one JSON
+// result from its stdout. The child (ChildMain) sets a hard limit on its own
+// memory and lowers its CPU priority before it reads a byte of the file. The
+// parent kills it when the time budget is spent; past its memory limit the
+// child dies by itself. Either way the request gets an answer, and the slot the
+// extraction held comes back once the process has been reaped: a slot is never
+// held past the budget plus the time the kernel takes to reap a killed process.
+//
+// At most Concurrency extractions run at once, each from the fetch of its file to
+// the reaping of its child, so the parent never holds more than Concurrency files;
+// a request that finds no free slot within SlotWait gets ErrBusy.
+package extractproc
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"time"
+
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textextract"
+)
+
+// ChildArg is the first argument that starts the binary in extraction mode.
+const ChildArg = "__extract-text"
+
+// ErrBusy means no extraction slot came free within the slot wait.
+var ErrBusy = errors.New("no text extraction slot free")
+
+// ErrFailed means the extraction did not finish: the child was killed at the
+// time budget, died (past its memory limit, among others) or answered nothing
+// usable. The error carries nothing of the file.
+var ErrFailed = errors.New("text extraction did not finish")
+
+// Config configures a Runner.
+type Config struct {
+	// Executable is the binary started in extraction mode; empty means this
+	// process's own binary (os.Executable).
+	Executable string
+	// Env is the child's whole environment. The child needs none: nil gives it an
+	// empty one, so no secret of the service reaches it. Tests set a marker here.
+	Env []string
+	// Concurrency is the number of extractions that may run at once (default 2).
+	Concurrency int
+	// SlotWait is how long a request waits for a free slot (default 5 s).
+	SlotWait time.Duration
+	// Budget is the wall-clock time an extraction may take, process start to exit
+	// (default 20 s).
+	Budget time.Duration
+	// MemoryLimitBytes is the hard limit of the child's memory (default 128 MiB).
+	MemoryLimitBytes int64
+	// Limits bound the extraction inside the child.
+	Limits textextract.Limits
+}
+
+// Runner runs extractions in child processes. It is safe for concurrent use.
+type Runner struct {
+	cfg   Config
+	slots chan struct{}
+}
+
+// New returns a Runner. Zero fields of cfg take their defaults.
+func New(cfg Config) (*Runner, error) {
+	if cfg.Executable == "" {
+		exe, err := os.Executable()
+		if err != nil {
+			return nil, fmt.Errorf("locate own executable for text extraction: %w", err)
+		}
+		cfg.Executable = exe
+	}
+	if cfg.Concurrency <= 0 {
+		cfg.Concurrency = 2
+	}
+	if cfg.SlotWait <= 0 {
+		cfg.SlotWait = 5 * time.Second
+	}
+	if cfg.Budget <= 0 {
+		cfg.Budget = 20 * time.Second
+	}
+	if cfg.MemoryLimitBytes <= 0 {
+		cfg.MemoryLimitBytes = 128 << 20
+	}
+	return &Runner{cfg: cfg, slots: make(chan struct{}, cfg.Concurrency)}, nil
+}
+
+// childRequest is the configuration the parent passes to the child, as its
+// second argument.
+type childRequest struct {
+	Format           textextract.Format `json:"format"`
+	MemoryLimitBytes int64              `json:"memory_limit_bytes"`
+	Limits           textextract.Limits `json:"limits"`
+}
+
+// childResult is the child's one line of output.
+type childResult struct {
+	Text      string `json:"text"`
+	PageCount int    `json:"page_count"`
+	Truncated bool   `json:"truncated"`
+	// Error is "" on success, errNoText or errUnsupported.
+	Error string `json:"error,omitempty"`
+}
+
+const (
+	errNoText      = "no_text"
+	errUnsupported = "unsupported"
+)
+
+// FetchFunc fetches the file to extract. Its errors are returned as they are.
+type FetchFunc func(ctx context.Context) ([]byte, error)
+
+// Extract takes a slot, fetches the file with fetch and extracts its text, read as
+// format, in a child process. The slot covers the fetch, so the files held in
+// memory are bounded by the slots; fetch bounds its own time. Extract returns
+// fetch's error, textextract.ErrNoText or textextract.ErrUnsupported as the child
+// reports them, ErrBusy when no slot came free, and ErrFailed when the child did
+// not finish within the budget. ctx bounds the wait for a slot, the fetch and the
+// extraction: cancelling it kills the child.
+func (r *Runner) Extract(ctx context.Context, format textextract.Format, fetch FetchFunc) (textextract.Result, error) {
+	if err := r.acquire(ctx); err != nil {
+		return textextract.Result{}, err
+	}
+	defer r.release()
+
+	data, err := fetch(ctx)
+	if err != nil {
+		return textextract.Result{}, err
+	}
+	return r.run(ctx, format, data)
+}
+
+// run extracts data in a child process, under the time budget.
+func (r *Runner) run(ctx context.Context, format textextract.Format, data []byte) (textextract.Result, error) {
+	ctx, cancel := context.WithTimeout(ctx, r.cfg.Budget)
+	defer cancel()
+
+	req, err := json.Marshal(childRequest{Format: format, MemoryLimitBytes: r.cfg.MemoryLimitBytes, Limits: r.cfg.Limits})
+	if err != nil {
+		return textextract.Result{}, fmt.Errorf("%w: %v", ErrFailed, err)
+	}
+	cmd := exec.CommandContext(ctx, r.cfg.Executable, ChildArg, string(req)) // #nosec G204 -- own binary, fixed arguments
+	cmd.Env = append([]string{"GOMAXPROCS=1"}, r.cfg.Env...)
+	cmd.Stdin = bytes.NewReader(data)
+	cmd.Stderr = nil // discarded: a crash message may quote the file
+	// After a kill, stop waiting for output after a second.
+	cmd.WaitDelay = time.Second
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return textextract.Result{}, fmt.Errorf("%w: %v", ErrFailed, err)
+	}
+	if err := cmd.Start(); err != nil {
+		return textextract.Result{}, fmt.Errorf("%w: start: %v", ErrFailed, err)
+	}
+
+	// Decode while the child writes; the reader stops at a bound the child's
+	// capped output cannot reach legitimately.
+	var res childResult
+	decodeErr := json.NewDecoder(io.LimitReader(stdout, r.maxOutputBytes())).Decode(&res)
+	_, _ = io.Copy(io.Discard, stdout)
+	waitErr := cmd.Wait() // the process is reaped here: only then is the slot released
+
+	switch {
+	case ctx.Err() != nil:
+		return textextract.Result{}, fmt.Errorf("%w: %s", ErrFailed, ctxReason(ctx))
+	case waitErr != nil:
+		return textextract.Result{}, fmt.Errorf("%w: child exited: %s", ErrFailed, exitReason(waitErr))
+	case decodeErr != nil:
+		return textextract.Result{}, fmt.Errorf("%w: unreadable child output", ErrFailed)
+	}
+	switch res.Error {
+	case "":
+		return textextract.Result{Text: res.Text, PageCount: res.PageCount, Truncated: res.Truncated}, nil
+	case errNoText:
+		return textextract.Result{}, textextract.ErrNoText
+	case errUnsupported:
+		return textextract.Result{}, textextract.ErrUnsupported
+	default:
+		return textextract.Result{}, fmt.Errorf("%w: unknown child error", ErrFailed)
+	}
+}
+
+// maxOutputBytes bounds what the parent reads from a child: the JSON escaping
+// of at most MaxChars characters (6 bytes for the worst escape) plus room for
+// the fields.
+func (r *Runner) maxOutputBytes() int64 {
+	if r.cfg.Limits.MaxChars <= 0 {
+		return 64 << 20
+	}
+	return int64(r.cfg.Limits.MaxChars)*6 + 1<<16
+}
+
+// acquire takes a slot, waiting at most SlotWait or until ctx ends.
+func (r *Runner) acquire(ctx context.Context) error {
+	select {
+	case r.slots <- struct{}{}:
+		return nil
+	default:
+	}
+	timer := time.NewTimer(r.cfg.SlotWait)
+	defer timer.Stop()
+	select {
+	case r.slots <- struct{}{}:
+		return nil
+	case <-timer.C:
+		return ErrBusy
+	case <-ctx.Done():
+		return ErrBusy
+	}
+}
+
+func (r *Runner) release() { <-r.slots }
+
+func ctxReason(ctx context.Context) string {
+	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+		return "killed at the time budget"
+	}
+	return "cancelled"
+}
+
+// exitReason names how the child ended, without its output.
+func exitReason(err error) string {
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		return exitErr.String()
+	}
+	return "wait failed"
+}

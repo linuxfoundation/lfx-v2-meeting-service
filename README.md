@@ -80,6 +80,7 @@ The service is a stateless HTTP proxy built using a clean architecture pattern:
 - **Past Meeting Chat**: Read the chat saved with a past meeting's recording as parsed text, fetched server side from the recording record's CHAT file (not proxied from ITX)
 - **ITX Past Meeting Participant Operations**: Add, update, and delete past meeting participants
 - **ITX Attachment Operations**: Create, read, update, delete, presign, and download attachments on both active meetings and past meetings, and list the attachments of an active meeting. A meeting attachment applies to all occurrences or, through an optional `occurrence_id`, to one single occurrence
+- **Attachment Text**: Returns the text of an attachment's file (PDF, plain text, Markdown, CSV, .docx, .pptx), paged in characters. The service fetches the file server side and extracts its text in a memory-limited child process of its own binary, killed at a time budget; the text is kept in memory for 15 minutes and no file link is returned (see [Attachment Text API contract](docs/api-contracts/itx-attachment-text-api.md))
 - **Event Processing**: NATS JetStream KV bucket watching for v1→v2 data sync (12 event families)
 - **LFID Invite Feature**: Outbound LFID invites for unregistered registrants, plus `invite_accepted` subscriber to enrich records when invites are accepted (acceptances are re-verified against the invite service before any ITX write — see [Event verification](docs/event-processing.md#event-verification-defense-in-depth-not-a-complete-origin-control))
 - **JWT Authentication**: Secure API access via Heimdall integration
@@ -469,6 +470,7 @@ Access the live docs when the service is running:
 | `/itx/meetings/{meeting_id}/attachments/{attachment_id}` | DELETE | Delete attachment |
 | `/itx/meetings/{meeting_id}/attachments/presign` | POST | Generate presigned upload URL |
 | `/itx/meetings/{meeting_id}/attachments/{attachment_id}/download` | GET | Get download URL |
+| `/itx/meetings/{meeting_id}/attachments/{attachment_id}/text` | GET | Get the file's text, extracted and paged in characters (`offset`, `limit`; PDF, text, Markdown, CSV, .docx, .pptx; no file link). See [Attachment Text API](docs/api-contracts/itx-attachment-text-api.md) |
 
 #### ITX Past Meeting Attachment Operations
 
@@ -480,6 +482,7 @@ Access the live docs when the service is running:
 | `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}` | DELETE | Delete attachment |
 | `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/presign` | POST | Generate presigned upload URL |
 | `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}/download` | GET | Get download URL |
+| `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}/text` | GET | Get the file's text, extracted and paged in characters (as the meeting route) |
 
 ## 🔧 Configuration
 
@@ -493,6 +496,18 @@ Copy `.env.example` to `.env` for local development. All variables can also be e
 | `LFX_ENVIRONMENT` | Deployment environment (`dev`, `staging`, `prod`) | `prod` |
 | `PROJECT_LOGO_BASE_URL` | Base URL for project logo images | `https://lfx-one-project-logos-png-<env>.s3.us-west-2.amazonaws.com` |
 | `LFX_APP_ORIGIN` | LFX app origin URL — parsed but currently not consumed by any handler | `""` |
+
+### Attachment Text Configuration (Optional)
+
+The extraction child processes run in the service's container: their memory counts against the pod's limit. The defaults add at most about 378 MiB (see [Memory budget](docs/api-contracts/itx-attachment-text-api.md#memory-budget)).
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY` | Extraction child processes a pod runs at once | `2` |
+| `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` | Hard memory limit of one extraction child, in MiB | `128` |
+| `ATTACHMENT_TEXT_EXTRACT_BUDGET` | Time an extraction child may run before it is killed | `20s` |
+| `ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT` | Time a request waits for a free extraction slot before it answers `503` | `5s` |
+| `TEXT_CACHE_MAX_MB` | Total size of the in-memory text cache, in MiB (`0` keeps nothing) | `32` |
 
 ### ITX Configuration (Required)
 

@@ -24,6 +24,8 @@ func TestErrorType_String(t *testing.T) {
 		{"internal", ErrorTypeInternal, "internal"},
 		{"unavailable", ErrorTypeUnavailable, "unavailable"},
 		{"precondition failed", ErrorTypePreconditionFailed, "precondition_failed"},
+		{"unsupported media type", ErrorTypeUnsupportedMediaType, "unsupported_media_type"},
+		{"unprocessable", ErrorTypeUnprocessable, "unprocessable"},
 		{"unmapped value falls back to internal", ErrorType(99), "internal"},
 	}
 

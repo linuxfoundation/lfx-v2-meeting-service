@@ -1167,6 +1167,33 @@ type GetItxMeetingAttachmentDownloadResponseBody struct {
 	DownloadURL string `form:"download_url" json:"download_url" xml:"download_url"`
 }
 
+// GetItxMeetingAttachmentTextResponseBody is the type of the "Meeting Service"
+// service "get-itx-meeting-attachment-text" endpoint HTTP response body.
+type GetItxMeetingAttachmentTextResponseBody struct {
+	// Attachment ID
+	AttachmentID string `form:"attachment_id" json:"attachment_id" xml:"attachment_id"`
+	// Attachment name, as recorded
+	Name string `form:"name" json:"name" xml:"name"`
+	// The file's media type, as recorded
+	FileContentType string `form:"file_content_type" json:"file_content_type" xml:"file_content_type"`
+	// Number of PDF pages or PowerPoint slides; omitted for other formats
+	PageCount *int `form:"page_count,omitempty" json:"page_count,omitempty" xml:"page_count,omitempty"`
+	// Number of characters (Unicode code points) of the whole extracted text
+	TotalChars int `form:"total_chars" json:"total_chars" xml:"total_chars"`
+	// Character offset of the first character of text (the request's offset)
+	Offset int `form:"offset" json:"offset" xml:"offset"`
+	// Character offset of the first character not returned; omitted when this page
+	// reaches the end
+	NextOffset *int `form:"next_offset,omitempty" json:"next_offset,omitempty" xml:"next_offset,omitempty"`
+	// True when the extracted text was cut at the service's character cap, or a
+	// Word or PowerPoint file at its decompressed-size cap
+	Truncated bool `form:"truncated" json:"truncated" xml:"truncated"`
+	// The page's text: at most limit characters starting at offset, ending at a
+	// line break or a space where one falls near the end of the window. Empty past
+	// the end. PDF pages are marked by a line [page N] and slides by [slide N]
+	Text string `form:"text" json:"text" xml:"text"`
+}
+
 // CreateItxPastMeetingAttachmentResponseBody is the type of the "Meeting
 // Service" service "create-itx-past-meeting-attachment" endpoint HTTP response
 // body.
@@ -1263,6 +1290,34 @@ type CreateItxPastMeetingAttachmentPresignResponseBody struct {
 type GetItxPastMeetingAttachmentDownloadResponseBody struct {
 	// Presigned S3 URL for file download (valid for 60 minutes)
 	DownloadURL string `form:"download_url" json:"download_url" xml:"download_url"`
+}
+
+// GetItxPastMeetingAttachmentTextResponseBody is the type of the "Meeting
+// Service" service "get-itx-past-meeting-attachment-text" endpoint HTTP
+// response body.
+type GetItxPastMeetingAttachmentTextResponseBody struct {
+	// Attachment ID
+	AttachmentID string `form:"attachment_id" json:"attachment_id" xml:"attachment_id"`
+	// Attachment name, as recorded
+	Name string `form:"name" json:"name" xml:"name"`
+	// The file's media type, as recorded
+	FileContentType string `form:"file_content_type" json:"file_content_type" xml:"file_content_type"`
+	// Number of PDF pages or PowerPoint slides; omitted for other formats
+	PageCount *int `form:"page_count,omitempty" json:"page_count,omitempty" xml:"page_count,omitempty"`
+	// Number of characters (Unicode code points) of the whole extracted text
+	TotalChars int `form:"total_chars" json:"total_chars" xml:"total_chars"`
+	// Character offset of the first character of text (the request's offset)
+	Offset int `form:"offset" json:"offset" xml:"offset"`
+	// Character offset of the first character not returned; omitted when this page
+	// reaches the end
+	NextOffset *int `form:"next_offset,omitempty" json:"next_offset,omitempty" xml:"next_offset,omitempty"`
+	// True when the extracted text was cut at the service's character cap, or a
+	// Word or PowerPoint file at its decompressed-size cap
+	Truncated bool `form:"truncated" json:"truncated" xml:"truncated"`
+	// The page's text: at most limit characters starting at offset, ending at a
+	// line break or a space where one falls near the end of the window. Empty past
+	// the end. PDF pages are marked by a line [page N] and slides by [slide N]
+	Text string `form:"text" json:"text" xml:"text"`
 }
 
 // ReadyzServiceUnavailableResponseBody is the type of the "Meeting Service"
@@ -4005,6 +4060,86 @@ type GetItxMeetingAttachmentDownloadUnauthorizedResponseBody struct {
 	Message string `form:"message" json:"message" xml:"message"`
 }
 
+// GetItxMeetingAttachmentTextBadRequestResponseBody is the type of the
+// "Meeting Service" service "get-itx-meeting-attachment-text" endpoint HTTP
+// response body for the "BadRequest" error.
+type GetItxMeetingAttachmentTextBadRequestResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxMeetingAttachmentTextForbiddenResponseBody is the type of the "Meeting
+// Service" service "get-itx-meeting-attachment-text" endpoint HTTP response
+// body for the "Forbidden" error.
+type GetItxMeetingAttachmentTextForbiddenResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxMeetingAttachmentTextInternalServerErrorResponseBody is the type of
+// the "Meeting Service" service "get-itx-meeting-attachment-text" endpoint
+// HTTP response body for the "InternalServerError" error.
+type GetItxMeetingAttachmentTextInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxMeetingAttachmentTextNotFoundResponseBody is the type of the "Meeting
+// Service" service "get-itx-meeting-attachment-text" endpoint HTTP response
+// body for the "NotFound" error.
+type GetItxMeetingAttachmentTextNotFoundResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxMeetingAttachmentTextServiceUnavailableResponseBody is the type of the
+// "Meeting Service" service "get-itx-meeting-attachment-text" endpoint HTTP
+// response body for the "ServiceUnavailable" error.
+type GetItxMeetingAttachmentTextServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxMeetingAttachmentTextUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "get-itx-meeting-attachment-text" endpoint HTTP
+// response body for the "Unauthorized" error.
+type GetItxMeetingAttachmentTextUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxMeetingAttachmentTextUnprocessableEntityResponseBody is the type of
+// the "Meeting Service" service "get-itx-meeting-attachment-text" endpoint
+// HTTP response body for the "UnprocessableEntity" error.
+type GetItxMeetingAttachmentTextUnprocessableEntityResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxMeetingAttachmentTextUnsupportedMediaTypeResponseBody is the type of
+// the "Meeting Service" service "get-itx-meeting-attachment-text" endpoint
+// HTTP response body for the "UnsupportedMediaType" error.
+type GetItxMeetingAttachmentTextUnsupportedMediaTypeResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
 // CreateItxPastMeetingAttachmentBadRequestResponseBody is the type of the
 // "Meeting Service" service "create-itx-past-meeting-attachment" endpoint HTTP
 // response body for the "BadRequest" error.
@@ -4373,6 +4508,86 @@ type GetItxPastMeetingAttachmentDownloadServiceUnavailableResponseBody struct {
 // the "Meeting Service" service "get-itx-past-meeting-attachment-download"
 // endpoint HTTP response body for the "Unauthorized" error.
 type GetItxPastMeetingAttachmentDownloadUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingAttachmentTextBadRequestResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-attachment-text" endpoint
+// HTTP response body for the "BadRequest" error.
+type GetItxPastMeetingAttachmentTextBadRequestResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingAttachmentTextForbiddenResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-attachment-text" endpoint
+// HTTP response body for the "Forbidden" error.
+type GetItxPastMeetingAttachmentTextForbiddenResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingAttachmentTextInternalServerErrorResponseBody is the type
+// of the "Meeting Service" service "get-itx-past-meeting-attachment-text"
+// endpoint HTTP response body for the "InternalServerError" error.
+type GetItxPastMeetingAttachmentTextInternalServerErrorResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingAttachmentTextNotFoundResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-attachment-text" endpoint
+// HTTP response body for the "NotFound" error.
+type GetItxPastMeetingAttachmentTextNotFoundResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody is the type of
+// the "Meeting Service" service "get-itx-past-meeting-attachment-text"
+// endpoint HTTP response body for the "ServiceUnavailable" error.
+type GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingAttachmentTextUnauthorizedResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-attachment-text" endpoint
+// HTTP response body for the "Unauthorized" error.
+type GetItxPastMeetingAttachmentTextUnauthorizedResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingAttachmentTextUnprocessableEntityResponseBody is the type
+// of the "Meeting Service" service "get-itx-past-meeting-attachment-text"
+// endpoint HTTP response body for the "UnprocessableEntity" error.
+type GetItxPastMeetingAttachmentTextUnprocessableEntityResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingAttachmentTextUnsupportedMediaTypeResponseBody is the type
+// of the "Meeting Service" service "get-itx-past-meeting-attachment-text"
+// endpoint HTTP response body for the "UnsupportedMediaType" error.
+type GetItxPastMeetingAttachmentTextUnsupportedMediaTypeResponseBody struct {
 	// HTTP status code
 	Code string `form:"code" json:"code" xml:"code"`
 	// Error message
@@ -5726,6 +5941,24 @@ func NewGetItxMeetingAttachmentDownloadResponseBody(res *meetingservice.ITXAttac
 	return body
 }
 
+// NewGetItxMeetingAttachmentTextResponseBody builds the HTTP response body
+// from the result of the "get-itx-meeting-attachment-text" endpoint of the
+// "Meeting Service" service.
+func NewGetItxMeetingAttachmentTextResponseBody(res *meetingservice.ITXAttachmentText) *GetItxMeetingAttachmentTextResponseBody {
+	body := &GetItxMeetingAttachmentTextResponseBody{
+		AttachmentID:    res.AttachmentID,
+		Name:            res.Name,
+		FileContentType: res.FileContentType,
+		PageCount:       res.PageCount,
+		TotalChars:      res.TotalChars,
+		Offset:          res.Offset,
+		NextOffset:      res.NextOffset,
+		Truncated:       res.Truncated,
+		Text:            res.Text,
+	}
+	return body
+}
+
 // NewCreateItxPastMeetingAttachmentResponseBody builds the HTTP response body
 // from the result of the "create-itx-past-meeting-attachment" endpoint of the
 // "Meeting Service" service.
@@ -5834,6 +6067,24 @@ func NewCreateItxPastMeetingAttachmentPresignResponseBody(res *meetingservice.IT
 func NewGetItxPastMeetingAttachmentDownloadResponseBody(res *meetingservice.ITXAttachmentDownloadResponse) *GetItxPastMeetingAttachmentDownloadResponseBody {
 	body := &GetItxPastMeetingAttachmentDownloadResponseBody{
 		DownloadURL: res.DownloadURL,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingAttachmentTextResponseBody builds the HTTP response body
+// from the result of the "get-itx-past-meeting-attachment-text" endpoint of
+// the "Meeting Service" service.
+func NewGetItxPastMeetingAttachmentTextResponseBody(res *meetingservice.ITXAttachmentText) *GetItxPastMeetingAttachmentTextResponseBody {
+	body := &GetItxPastMeetingAttachmentTextResponseBody{
+		AttachmentID:    res.AttachmentID,
+		Name:            res.Name,
+		FileContentType: res.FileContentType,
+		PageCount:       res.PageCount,
+		TotalChars:      res.TotalChars,
+		Offset:          res.Offset,
+		NextOffset:      res.NextOffset,
+		Truncated:       res.Truncated,
+		Text:            res.Text,
 	}
 	return body
 }
@@ -8869,6 +9120,94 @@ func NewGetItxMeetingAttachmentDownloadUnauthorizedResponseBody(res *meetingserv
 	return body
 }
 
+// NewGetItxMeetingAttachmentTextBadRequestResponseBody builds the HTTP
+// response body from the result of the "get-itx-meeting-attachment-text"
+// endpoint of the "Meeting Service" service.
+func NewGetItxMeetingAttachmentTextBadRequestResponseBody(res *meetingservice.BadRequestError) *GetItxMeetingAttachmentTextBadRequestResponseBody {
+	body := &GetItxMeetingAttachmentTextBadRequestResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxMeetingAttachmentTextForbiddenResponseBody builds the HTTP response
+// body from the result of the "get-itx-meeting-attachment-text" endpoint of
+// the "Meeting Service" service.
+func NewGetItxMeetingAttachmentTextForbiddenResponseBody(res *meetingservice.ForbiddenError) *GetItxMeetingAttachmentTextForbiddenResponseBody {
+	body := &GetItxMeetingAttachmentTextForbiddenResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxMeetingAttachmentTextInternalServerErrorResponseBody builds the
+// HTTP response body from the result of the "get-itx-meeting-attachment-text"
+// endpoint of the "Meeting Service" service.
+func NewGetItxMeetingAttachmentTextInternalServerErrorResponseBody(res *meetingservice.InternalServerError) *GetItxMeetingAttachmentTextInternalServerErrorResponseBody {
+	body := &GetItxMeetingAttachmentTextInternalServerErrorResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxMeetingAttachmentTextNotFoundResponseBody builds the HTTP response
+// body from the result of the "get-itx-meeting-attachment-text" endpoint of
+// the "Meeting Service" service.
+func NewGetItxMeetingAttachmentTextNotFoundResponseBody(res *meetingservice.NotFoundError) *GetItxMeetingAttachmentTextNotFoundResponseBody {
+	body := &GetItxMeetingAttachmentTextNotFoundResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxMeetingAttachmentTextServiceUnavailableResponseBody builds the HTTP
+// response body from the result of the "get-itx-meeting-attachment-text"
+// endpoint of the "Meeting Service" service.
+func NewGetItxMeetingAttachmentTextServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *GetItxMeetingAttachmentTextServiceUnavailableResponseBody {
+	body := &GetItxMeetingAttachmentTextServiceUnavailableResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxMeetingAttachmentTextUnauthorizedResponseBody builds the HTTP
+// response body from the result of the "get-itx-meeting-attachment-text"
+// endpoint of the "Meeting Service" service.
+func NewGetItxMeetingAttachmentTextUnauthorizedResponseBody(res *meetingservice.UnauthorizedError) *GetItxMeetingAttachmentTextUnauthorizedResponseBody {
+	body := &GetItxMeetingAttachmentTextUnauthorizedResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxMeetingAttachmentTextUnprocessableEntityResponseBody builds the
+// HTTP response body from the result of the "get-itx-meeting-attachment-text"
+// endpoint of the "Meeting Service" service.
+func NewGetItxMeetingAttachmentTextUnprocessableEntityResponseBody(res *meetingservice.UnprocessableEntityError) *GetItxMeetingAttachmentTextUnprocessableEntityResponseBody {
+	body := &GetItxMeetingAttachmentTextUnprocessableEntityResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxMeetingAttachmentTextUnsupportedMediaTypeResponseBody builds the
+// HTTP response body from the result of the "get-itx-meeting-attachment-text"
+// endpoint of the "Meeting Service" service.
+func NewGetItxMeetingAttachmentTextUnsupportedMediaTypeResponseBody(res *meetingservice.UnsupportedMediaTypeError) *GetItxMeetingAttachmentTextUnsupportedMediaTypeResponseBody {
+	body := &GetItxMeetingAttachmentTextUnsupportedMediaTypeResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
 // NewCreateItxPastMeetingAttachmentBadRequestResponseBody builds the HTTP
 // response body from the result of the "create-itx-past-meeting-attachment"
 // endpoint of the "Meeting Service" service.
@@ -9289,6 +9628,98 @@ func NewGetItxPastMeetingAttachmentDownloadServiceUnavailableResponseBody(res *m
 // service.
 func NewGetItxPastMeetingAttachmentDownloadUnauthorizedResponseBody(res *meetingservice.UnauthorizedError) *GetItxPastMeetingAttachmentDownloadUnauthorizedResponseBody {
 	body := &GetItxPastMeetingAttachmentDownloadUnauthorizedResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingAttachmentTextBadRequestResponseBody builds the HTTP
+// response body from the result of the "get-itx-past-meeting-attachment-text"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingAttachmentTextBadRequestResponseBody(res *meetingservice.BadRequestError) *GetItxPastMeetingAttachmentTextBadRequestResponseBody {
+	body := &GetItxPastMeetingAttachmentTextBadRequestResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingAttachmentTextForbiddenResponseBody builds the HTTP
+// response body from the result of the "get-itx-past-meeting-attachment-text"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingAttachmentTextForbiddenResponseBody(res *meetingservice.ForbiddenError) *GetItxPastMeetingAttachmentTextForbiddenResponseBody {
+	body := &GetItxPastMeetingAttachmentTextForbiddenResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingAttachmentTextInternalServerErrorResponseBody builds the
+// HTTP response body from the result of the
+// "get-itx-past-meeting-attachment-text" endpoint of the "Meeting Service"
+// service.
+func NewGetItxPastMeetingAttachmentTextInternalServerErrorResponseBody(res *meetingservice.InternalServerError) *GetItxPastMeetingAttachmentTextInternalServerErrorResponseBody {
+	body := &GetItxPastMeetingAttachmentTextInternalServerErrorResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingAttachmentTextNotFoundResponseBody builds the HTTP
+// response body from the result of the "get-itx-past-meeting-attachment-text"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingAttachmentTextNotFoundResponseBody(res *meetingservice.NotFoundError) *GetItxPastMeetingAttachmentTextNotFoundResponseBody {
+	body := &GetItxPastMeetingAttachmentTextNotFoundResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingAttachmentTextServiceUnavailableResponseBody builds the
+// HTTP response body from the result of the
+// "get-itx-past-meeting-attachment-text" endpoint of the "Meeting Service"
+// service.
+func NewGetItxPastMeetingAttachmentTextServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody {
+	body := &GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingAttachmentTextUnauthorizedResponseBody builds the HTTP
+// response body from the result of the "get-itx-past-meeting-attachment-text"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingAttachmentTextUnauthorizedResponseBody(res *meetingservice.UnauthorizedError) *GetItxPastMeetingAttachmentTextUnauthorizedResponseBody {
+	body := &GetItxPastMeetingAttachmentTextUnauthorizedResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingAttachmentTextUnprocessableEntityResponseBody builds the
+// HTTP response body from the result of the
+// "get-itx-past-meeting-attachment-text" endpoint of the "Meeting Service"
+// service.
+func NewGetItxPastMeetingAttachmentTextUnprocessableEntityResponseBody(res *meetingservice.UnprocessableEntityError) *GetItxPastMeetingAttachmentTextUnprocessableEntityResponseBody {
+	body := &GetItxPastMeetingAttachmentTextUnprocessableEntityResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingAttachmentTextUnsupportedMediaTypeResponseBody builds
+// the HTTP response body from the result of the
+// "get-itx-past-meeting-attachment-text" endpoint of the "Meeting Service"
+// service.
+func NewGetItxPastMeetingAttachmentTextUnsupportedMediaTypeResponseBody(res *meetingservice.UnsupportedMediaTypeError) *GetItxPastMeetingAttachmentTextUnsupportedMediaTypeResponseBody {
+	body := &GetItxPastMeetingAttachmentTextUnsupportedMediaTypeResponseBody{
 		Code:    res.Code,
 		Message: res.Message,
 	}
@@ -10084,6 +10515,20 @@ func NewGetItxMeetingAttachmentDownloadPayload(meetingID string, attachmentID st
 	return v
 }
 
+// NewGetItxMeetingAttachmentTextPayload builds a Meeting Service service
+// get-itx-meeting-attachment-text endpoint payload.
+func NewGetItxMeetingAttachmentTextPayload(meetingID string, attachmentID string, version *string, offset int, limit int, bearerToken *string) *meetingservice.GetItxMeetingAttachmentTextPayload {
+	v := &meetingservice.GetItxMeetingAttachmentTextPayload{}
+	v.MeetingID = meetingID
+	v.AttachmentID = attachmentID
+	v.Version = version
+	v.Offset = offset
+	v.Limit = limit
+	v.BearerToken = bearerToken
+
+	return v
+}
+
 // NewCreateItxPastMeetingAttachmentPayload builds a Meeting Service service
 // create-itx-past-meeting-attachment endpoint payload.
 func NewCreateItxPastMeetingAttachmentPayload(body *CreateItxPastMeetingAttachmentRequestBody, meetingAndOccurrenceID string, version *string, bearerToken *string) *meetingservice.CreateItxPastMeetingAttachmentPayload {
@@ -10168,6 +10613,20 @@ func NewGetItxPastMeetingAttachmentDownloadPayload(meetingAndOccurrenceID string
 	v.MeetingAndOccurrenceID = meetingAndOccurrenceID
 	v.AttachmentID = attachmentID
 	v.Version = version
+	v.BearerToken = bearerToken
+
+	return v
+}
+
+// NewGetItxPastMeetingAttachmentTextPayload builds a Meeting Service service
+// get-itx-past-meeting-attachment-text endpoint payload.
+func NewGetItxPastMeetingAttachmentTextPayload(meetingAndOccurrenceID string, attachmentID string, version *string, offset int, limit int, bearerToken *string) *meetingservice.GetItxPastMeetingAttachmentTextPayload {
+	v := &meetingservice.GetItxPastMeetingAttachmentTextPayload{}
+	v.MeetingAndOccurrenceID = meetingAndOccurrenceID
+	v.AttachmentID = attachmentID
+	v.Version = version
+	v.Offset = offset
+	v.Limit = limit
 	v.BearerToken = bearerToken
 
 	return v

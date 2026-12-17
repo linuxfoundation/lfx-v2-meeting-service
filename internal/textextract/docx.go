@@ -1,0 +1,198 @@
+// Copyright The Linux Foundation and each contributor to LFX.
+// SPDX-License-Identifier: MIT
+
+package textextract
+
+import (
+	"encoding/xml"
+	"errors"
+	"fmt"
+	"io"
+	"path"
+	"strings"
+)
+
+// relTypeOfficeDocument is the package relationship to the main document part.
+const relTypeOfficeDocument = "/officeDocument"
+
+// mainPart returns the archive's main document part, from the package
+// relationships, or fallback when they name none.
+func (p *ooxmlPackage) mainPart(fallback string) (string, error) {
+	rels, err := p.relationships("_rels/.rels", "")
+	if err != nil {
+		return "", err
+	}
+	for _, rel := range rels {
+		if strings.HasSuffix(rel.typ, relTypeOfficeDocument) && p.has(rel.target) {
+			return rel.target, nil
+		}
+	}
+	if p.has(fallback) {
+		return fallback, nil
+	}
+	return "", fmt.Errorf("%w: no main document part", ErrNoText)
+}
+
+// extractDOCX writes the body's paragraphs in order, one per line, and each
+// table row as one line of its cells joined by " | " (a cell's paragraphs joined
+// by spaces). Deleted text of tracked changes and field codes are not text.
+// Headers, footers, comments and notes are not read.
+func extractDOCX(data []byte, limits Limits, out *textBuffer) error {
+	pkg, err := openOOXML(data, limits)
+	if err != nil {
+		return err
+	}
+	part, err := pkg.mainPart("word/document.xml")
+	if err != nil {
+		return err
+	}
+	d, closeFn, err := pkg.decoder(part)
+	if err != nil {
+		return err
+	}
+	defer closeFn()
+
+	err = walkParagraphs(d, out)
+	out.zipCut = out.zipCut || pkg.cut
+	if errors.Is(err, errBudget) {
+		return nil
+	}
+	return err
+}
+
+// walkParagraphs streams the WordprocessingML or DrawingML elements of one part
+// and writes its paragraphs and table rows. Both vocabularies name a paragraph
+// "p", a run "r", run text "t", a break "br", a table row "tr" and a cell "tc"
+// ("tab" and "cr" are WordprocessingML's), so one walk serves .docx and .pptx.
+// Elements are matched by local name.
+func walkParagraphs(d *xml.Decoder, out *textBuffer) error {
+	w := &paragraphWriter{out: out}
+	for !out.full() {
+		tok, err := d.Token()
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			if errors.Is(err, errBudget) {
+				// Keep the paragraph the cut fell in, as far as it was read.
+				w.endParagraph()
+			}
+			return partError(err)
+		}
+		w.token(tok)
+	}
+	return nil
+}
+
+// paragraphWriter turns a stream of paragraph, run and table tokens into lines.
+type paragraphWriter struct {
+	out   *textBuffer
+	runs  int // depth inside run elements
+	inT   bool
+	para  strings.Builder
+	cells []*tableRow // open table rows, innermost last
+}
+
+type tableRow struct {
+	cells []string
+	cell  []string // paragraphs of the open cell
+}
+
+func (w *paragraphWriter) token(tok xml.Token) {
+	switch t := tok.(type) {
+	case xml.StartElement:
+		switch t.Name.Local {
+		case "r":
+			w.runs++
+		case "t":
+			w.inT = w.runs > 0
+		case "tab":
+			if w.runs > 0 {
+				w.para.WriteByte('\t')
+			}
+		case "br", "cr":
+			if w.runs > 0 {
+				w.para.WriteByte('\n')
+			}
+		case "tr":
+			w.cells = append(w.cells, &tableRow{})
+		case "tc":
+			if row := w.row(); row != nil {
+				row.cell = nil
+			}
+		}
+	case xml.EndElement:
+		switch t.Name.Local {
+		case "r":
+			if w.runs > 0 {
+				w.runs--
+			}
+		case "t":
+			w.inT = false
+		case "p":
+			w.endParagraph()
+		case "tc":
+			if row := w.row(); row != nil {
+				row.cells = append(row.cells, strings.Join(row.cell, " "))
+				row.cell = nil
+			}
+		case "tr":
+			w.endRow()
+		}
+	case xml.CharData:
+		if w.inT {
+			w.para.Write(t)
+		}
+	}
+}
+
+func (w *paragraphWriter) row() *tableRow {
+	if len(w.cells) == 0 {
+		return nil
+	}
+	return w.cells[len(w.cells)-1]
+}
+
+// endParagraph ends a paragraph: into the open cell inside a table, else as a line.
+func (w *paragraphWriter) endParagraph() {
+	text := w.para.String()
+	w.para.Reset()
+	if row := w.row(); row != nil {
+		if s := strings.TrimSpace(text); s != "" {
+			row.cell = append(row.cell, s)
+		}
+		return
+	}
+	w.out.WriteString(text)
+	w.out.WriteString("\n")
+}
+
+// endRow ends a table row: a nested row becomes text of the enclosing cell, an
+// outermost row a line.
+func (w *paragraphWriter) endRow() {
+	row := w.row()
+	if row == nil {
+		return
+	}
+	w.cells = w.cells[:len(w.cells)-1]
+	line := strings.Join(row.cells, " | ")
+	if parent := w.row(); parent != nil {
+		if strings.TrimSpace(line) != "" {
+			parent.cell = append(parent.cell, line)
+		}
+		return
+	}
+	w.out.WriteString(line)
+	w.out.WriteString("\n")
+}
+
+// partDir returns the directory of a part name, for resolving its relationships.
+func partDir(name string) string {
+	return path.Dir(name)
+}
+
+// relsOf returns the relationships part name of a part
+// ("ppt/slides/slide1.xml" → "ppt/slides/_rels/slide1.xml.rels").
+func relsOf(name string) string {
+	return path.Join(path.Dir(name), "_rels", path.Base(name)+".rels")
+}

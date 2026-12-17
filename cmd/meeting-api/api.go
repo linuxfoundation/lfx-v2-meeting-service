@@ -30,6 +30,7 @@ type MeetingsAPI struct {
 	itxPastMeetingParticipantService *itxservice.PastMeetingParticipantService
 	itxMeetingAttachmentService      *itxservice.MeetingAttachmentService
 	itxPastMeetingAttachmentService  *itxservice.PastMeetingAttachmentService
+	itxAttachmentTextService         *itxservice.AttachmentTextService
 }
 
 // NewMeetingsAPI creates a new MeetingsAPI.
@@ -43,6 +44,7 @@ func NewMeetingsAPI(
 	itxPastMeetingParticipantService *itxservice.PastMeetingParticipantService,
 	itxMeetingAttachmentService *itxservice.MeetingAttachmentService,
 	itxPastMeetingAttachmentService *itxservice.PastMeetingAttachmentService,
+	itxAttachmentTextService *itxservice.AttachmentTextService,
 ) *MeetingsAPI {
 	return &MeetingsAPI{
 		authService:                      authService,
@@ -54,6 +56,7 @@ func NewMeetingsAPI(
 		itxPastMeetingParticipantService: itxPastMeetingParticipantService,
 		itxMeetingAttachmentService:      itxMeetingAttachmentService,
 		itxPastMeetingAttachmentService:  itxPastMeetingAttachmentService,
+		itxAttachmentTextService:         itxAttachmentTextService,
 	}
 }
 
@@ -80,6 +83,16 @@ func createResponse(code int, err error) error {
 			Code:    strconv.Itoa(code),
 			Message: err.Error(),
 		}
+	case http.StatusUnsupportedMediaType:
+		return &meetingsvc.UnsupportedMediaTypeError{
+			Code:    strconv.Itoa(code),
+			Message: err.Error(),
+		}
+	case http.StatusUnprocessableEntity:
+		return &meetingsvc.UnprocessableEntityError{
+			Code:    strconv.Itoa(code),
+			Message: err.Error(),
+		}
 	case http.StatusInternalServerError:
 		return &meetingsvc.InternalServerError{
 			Code:    strconv.Itoa(code),
@@ -102,8 +115,8 @@ func createResponse(code int, err error) error {
 
 // handleError converts a domain error to its HTTP representation and logs
 // the outcome via slog: 4xx-class errors (Validation, NotFound, Conflict,
-// PreconditionFailed, Forbidden) log at Warn; 5xx-class errors (Internal, Unavailable, and
-// unmapped) log at Error. This ensures every API failure is observable in
+// PreconditionFailed, Forbidden, UnsupportedMediaType, Unprocessable) log at
+// Warn; 5xx-class errors (Internal, Unavailable, and unmapped) log at Error. This ensures every API failure is observable in
 // production without the caller having to add its own log statement.
 func handleError(ctx context.Context, err error) error {
 	errorType := domain.GetErrorType(err)
@@ -121,6 +134,12 @@ func handleError(ctx context.Context, err error) error {
 	case domain.ErrorTypePreconditionFailed:
 		slog.WarnContext(ctx, "precondition failed")
 		return createResponse(http.StatusPreconditionFailed, err)
+	case domain.ErrorTypeUnsupportedMediaType:
+		slog.WarnContext(ctx, "unsupported media type")
+		return createResponse(http.StatusUnsupportedMediaType, err)
+	case domain.ErrorTypeUnprocessable:
+		slog.WarnContext(ctx, "unprocessable entity")
+		return createResponse(http.StatusUnprocessableEntity, err)
 	case domain.ErrorTypeUnavailable:
 		slog.ErrorContext(ctx, "service unavailable error")
 		return createResponse(http.StatusServiceUnavailable, err)

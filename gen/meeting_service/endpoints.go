@@ -62,12 +62,14 @@ type Endpoints struct {
 	DeleteItxMeetingAttachment            goa.Endpoint
 	CreateItxMeetingAttachmentPresign     goa.Endpoint
 	GetItxMeetingAttachmentDownload       goa.Endpoint
+	GetItxMeetingAttachmentText           goa.Endpoint
 	CreateItxPastMeetingAttachment        goa.Endpoint
 	GetItxPastMeetingAttachment           goa.Endpoint
 	UpdateItxPastMeetingAttachment        goa.Endpoint
 	DeleteItxPastMeetingAttachment        goa.Endpoint
 	CreateItxPastMeetingAttachmentPresign goa.Endpoint
 	GetItxPastMeetingAttachmentDownload   goa.Endpoint
+	GetItxPastMeetingAttachmentText       goa.Endpoint
 }
 
 // DeleteItxMeetingRequestData holds both the payload and the HTTP request body
@@ -139,12 +141,14 @@ func NewEndpoints(s Service) *Endpoints {
 		DeleteItxMeetingAttachment:            NewDeleteItxMeetingAttachmentEndpoint(s, a.JWTAuth),
 		CreateItxMeetingAttachmentPresign:     NewCreateItxMeetingAttachmentPresignEndpoint(s, a.JWTAuth),
 		GetItxMeetingAttachmentDownload:       NewGetItxMeetingAttachmentDownloadEndpoint(s, a.JWTAuth),
+		GetItxMeetingAttachmentText:           NewGetItxMeetingAttachmentTextEndpoint(s, a.JWTAuth),
 		CreateItxPastMeetingAttachment:        NewCreateItxPastMeetingAttachmentEndpoint(s, a.JWTAuth),
 		GetItxPastMeetingAttachment:           NewGetItxPastMeetingAttachmentEndpoint(s, a.JWTAuth),
 		UpdateItxPastMeetingAttachment:        NewUpdateItxPastMeetingAttachmentEndpoint(s, a.JWTAuth),
 		DeleteItxPastMeetingAttachment:        NewDeleteItxPastMeetingAttachmentEndpoint(s, a.JWTAuth),
 		CreateItxPastMeetingAttachmentPresign: NewCreateItxPastMeetingAttachmentPresignEndpoint(s, a.JWTAuth),
 		GetItxPastMeetingAttachmentDownload:   NewGetItxPastMeetingAttachmentDownloadEndpoint(s, a.JWTAuth),
+		GetItxPastMeetingAttachmentText:       NewGetItxPastMeetingAttachmentTextEndpoint(s, a.JWTAuth),
 	}
 }
 
@@ -196,12 +200,14 @@ func (e *Endpoints) Use(m func(goa.Endpoint) goa.Endpoint) {
 	e.DeleteItxMeetingAttachment = m(e.DeleteItxMeetingAttachment)
 	e.CreateItxMeetingAttachmentPresign = m(e.CreateItxMeetingAttachmentPresign)
 	e.GetItxMeetingAttachmentDownload = m(e.GetItxMeetingAttachmentDownload)
+	e.GetItxMeetingAttachmentText = m(e.GetItxMeetingAttachmentText)
 	e.CreateItxPastMeetingAttachment = m(e.CreateItxPastMeetingAttachment)
 	e.GetItxPastMeetingAttachment = m(e.GetItxPastMeetingAttachment)
 	e.UpdateItxPastMeetingAttachment = m(e.UpdateItxPastMeetingAttachment)
 	e.DeleteItxPastMeetingAttachment = m(e.DeleteItxPastMeetingAttachment)
 	e.CreateItxPastMeetingAttachmentPresign = m(e.CreateItxPastMeetingAttachmentPresign)
 	e.GetItxPastMeetingAttachmentDownload = m(e.GetItxPastMeetingAttachmentDownload)
+	e.GetItxPastMeetingAttachmentText = m(e.GetItxPastMeetingAttachmentText)
 }
 
 // NewReadyzEndpoint returns an endpoint function that calls the method
@@ -1228,6 +1234,30 @@ func NewGetItxMeetingAttachmentDownloadEndpoint(s Service, authJWTFn security.Au
 	}
 }
 
+// NewGetItxMeetingAttachmentTextEndpoint returns an endpoint function that
+// calls the method "get-itx-meeting-attachment-text" of service "Meeting
+// Service".
+func NewGetItxMeetingAttachmentTextEndpoint(s Service, authJWTFn security.AuthJWTFunc) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*GetItxMeetingAttachmentTextPayload)
+		var err error
+		sc := security.JWTScheme{
+			Name:           "jwt",
+			Scopes:         []string{},
+			RequiredScopes: []string{},
+		}
+		var token string
+		if p.BearerToken != nil {
+			token = string(*p.BearerToken)
+		}
+		ctx, err = authJWTFn(ctx, token, &sc)
+		if err != nil {
+			return nil, err
+		}
+		return s.GetItxMeetingAttachmentText(ctx, p)
+	}
+}
+
 // NewCreateItxPastMeetingAttachmentEndpoint returns an endpoint function that
 // calls the method "create-itx-past-meeting-attachment" of service "Meeting
 // Service".
@@ -1369,5 +1399,29 @@ func NewGetItxPastMeetingAttachmentDownloadEndpoint(s Service, authJWTFn securit
 			return nil, err
 		}
 		return s.GetItxPastMeetingAttachmentDownload(ctx, p)
+	}
+}
+
+// NewGetItxPastMeetingAttachmentTextEndpoint returns an endpoint function that
+// calls the method "get-itx-past-meeting-attachment-text" of service "Meeting
+// Service".
+func NewGetItxPastMeetingAttachmentTextEndpoint(s Service, authJWTFn security.AuthJWTFunc) goa.Endpoint {
+	return func(ctx context.Context, req any) (any, error) {
+		p := req.(*GetItxPastMeetingAttachmentTextPayload)
+		var err error
+		sc := security.JWTScheme{
+			Name:           "jwt",
+			Scopes:         []string{},
+			RequiredScopes: []string{},
+		}
+		var token string
+		if p.BearerToken != nil {
+			token = string(*p.BearerToken)
+		}
+		ctx, err = authJWTFn(ctx, token, &sc)
+		if err != nil {
+			return nil, err
+		}
+		return s.GetItxPastMeetingAttachmentText(ctx, p)
 	}
 }
