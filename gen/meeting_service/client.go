@@ -939,11 +939,13 @@ func (c *Client) GetItxMeetingAttachmentDownload(ctx context.Context, p *GetItxM
 //   - "BadRequest" (type *BadRequestError): Bad request
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
-//   - "NotFound" (type *NotFoundError): No readable file for this attachment: no such attachment, a link attachment, or an upload not completed
+//   - "NotFound" (type *NotFoundError): No readable file for this attachment (no such attachment, or a link attachment), or a file never fully uploaded
+//   - "Gone" (type *GoneError): The storage no longer has the file its record says was uploaded
 //   - "UnsupportedMediaType" (type *UnsupportedMediaTypeError): The file type cannot be read as text
-//   - "UnprocessableEntity" (type *UnprocessableEntityError): The file is too large to read, or no text could be extracted from it
+//   - "UnprocessableEntity" (type *UnprocessableEntityError): The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service's limits
+//   - "TooManyRequests" (type *TooManyRequestsError): The caller fetched too many files in the last minute
 //   - "InternalServerError" (type *InternalServerError): Internal server error
-//   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable: the file could not be retrieved; retry
+//   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment
 //   - error: internal error
 func (c *Client) GetItxMeetingAttachmentText(ctx context.Context, p *GetItxMeetingAttachmentTextPayload) (res *ITXAttachmentText, err error) {
 	var ires any
@@ -1073,11 +1075,13 @@ func (c *Client) GetItxPastMeetingAttachmentDownload(ctx context.Context, p *Get
 //   - "BadRequest" (type *BadRequestError): Bad request
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
-//   - "NotFound" (type *NotFoundError): No readable file for this attachment: no such attachment, a link attachment, or an upload not completed
+//   - "NotFound" (type *NotFoundError): No readable file for this attachment (no such attachment, or a link attachment), or a file never fully uploaded
+//   - "Gone" (type *GoneError): The storage no longer has the file its record says was uploaded
 //   - "UnsupportedMediaType" (type *UnsupportedMediaTypeError): The file type cannot be read as text
-//   - "UnprocessableEntity" (type *UnprocessableEntityError): The file is too large to read, or no text could be extracted from it
+//   - "UnprocessableEntity" (type *UnprocessableEntityError): The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service's limits
+//   - "TooManyRequests" (type *TooManyRequestsError): The caller fetched too many files in the last minute
 //   - "InternalServerError" (type *InternalServerError): Internal server error
-//   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable: the file could not be retrieved; retry
+//   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment
 //   - error: internal error
 func (c *Client) GetItxPastMeetingAttachmentText(ctx context.Context, p *GetItxPastMeetingAttachmentTextPayload) (res *ITXAttachmentText, err error) {
 	var ires any

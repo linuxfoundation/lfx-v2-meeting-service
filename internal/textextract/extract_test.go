@@ -4,6 +4,7 @@
 package textextract
 
 import (
+	"bytes"
 	"encoding/xml"
 	"errors"
 	"io"
@@ -55,7 +56,7 @@ func TestNormalize(t *testing.T) {
 
 func TestExtract(t *testing.T) {
 	t.Run("plain text as written, invalid UTF-8 replaced", func(t *testing.T) {
-		res, err := Extract(FormatPlain, []byte("col1,col2\r\n1,2\xff\n"), testLimits)
+		res, err := extractBytes(FormatPlain, []byte("col1,col2\r\n1,2\xff\n"), testLimits)
 		require.NoError(t, err)
 		assert.Equal(t, "col1,col2\n1,2�", res.Text)
 		assert.Zero(t, res.PageCount)
@@ -63,13 +64,13 @@ func TestExtract(t *testing.T) {
 	})
 
 	t.Run("an empty plain file is empty text, not an error", func(t *testing.T) {
-		res, err := Extract(FormatPlain, nil, testLimits)
+		res, err := extractBytes(FormatPlain, nil, testLimits)
 		require.NoError(t, err)
 		assert.Equal(t, "", res.Text)
 	})
 
 	t.Run("pdf pages in order, each preceded by its marker", func(t *testing.T) {
-		res, err := Extract(FormatPDF, textextracttest.PDF("First page text", "Second page text"), testLimits)
+		res, err := extractBytes(FormatPDF, textextracttest.PDF("First page text", "Second page text"), testLimits)
 		require.NoError(t, err)
 		assert.Equal(t, 2, res.PageCount)
 		first := strings.Index(res.Text, "[page 1]")
@@ -80,13 +81,30 @@ func TestExtract(t *testing.T) {
 	})
 
 	t.Run("a pdf with no text on any page is no text", func(t *testing.T) {
-		_, err := Extract(FormatPDF, textextracttest.PDF("", ""), testLimits)
+		_, err := extractBytes(FormatPDF, textextracttest.PDF("", ""), testLimits)
 		assert.ErrorIs(t, err, ErrNoText)
 	})
 
-	t.Run("bytes that are not a pdf are no text", func(t *testing.T) {
-		_, err := Extract(FormatPDF, []byte("%PDF-1.4 truncated garbage"), testLimits)
-		assert.ErrorIs(t, err, ErrNoText)
+	t.Run("bytes that are not a pdf are damaged, not the type they claim", func(t *testing.T) {
+		_, err := extractBytes(FormatPDF, []byte("%PDF-1.4 truncated garbage"), testLimits)
+		assert.ErrorIs(t, err, ErrDamaged)
+	})
+
+	t.Run("a pdf that needs a password is password-protected", func(t *testing.T) {
+		_, err := extractBytes(FormatPDF, textextracttest.EncryptedPDF(), testLimits)
+		assert.ErrorIs(t, err, ErrEncrypted)
+	})
+
+	t.Run("an encrypted office document is password-protected", func(t *testing.T) {
+		for _, f := range []Format{FormatDOCX, FormatPPTX} {
+			_, err := extractBytes(f, textextracttest.EncryptedOffice(), testLimits)
+			assert.ErrorIs(t, err, ErrEncrypted, f)
+		}
+	})
+
+	t.Run("an archive without its main part is damaged", func(t *testing.T) {
+		_, err := extractBytes(FormatDOCX, textextracttest.Zip("readme.txt", "not a document"), testLimits)
+		assert.ErrorIs(t, err, ErrDamaged)
 	})
 
 	t.Run("docx paragraphs in order and table rows as cells joined by bars", func(t *testing.T) {
@@ -96,7 +114,7 @@ func TestExtract(t *testing.T) {
 			`<w:tbl><w:tr><w:tc>` + textextracttest.Para("Owner") + `</w:tc><w:tc>` + textextracttest.Para("Due") + `</w:tc></w:tr>` +
 			`<w:tr><w:tc>` + textextracttest.Para("Test User") + textextracttest.Para("Bob Fixture") + `</w:tc><w:tc>` + textextracttest.Para("Friday") + `</w:tc></w:tr></w:tbl>` +
 			textextracttest.Para("After the table")
-		res, err := Extract(FormatDOCX, textextracttest.DOCX(body), testLimits)
+		res, err := extractBytes(FormatDOCX, textextracttest.DOCX(body), testLimits)
 		require.NoError(t, err)
 		assert.Equal(t, "Agenda\nItem\tone\n\nOwner | Due\nTest User Bob Fixture | Friday\nAfter the table", res.Text)
 		assert.Zero(t, res.PageCount)
@@ -109,7 +127,7 @@ func TestExtract(t *testing.T) {
 			`</w:r></w:p>` +
 			`<w:moveFrom><w:p><w:r><w:t>Moved</w:t></w:r></w:p></w:moveFrom>` +
 			`<w:moveTo><w:p><w:r><w:t>Moved</w:t></w:r></w:p></w:moveTo>`
-		res, err := Extract(FormatDOCX, textextracttest.DOCX(body), testLimits)
+		res, err := extractBytes(FormatDOCX, textextracttest.DOCX(body), testLimits)
 		require.NoError(t, err)
 		assert.Equal(t, 1, strings.Count(res.Text, "Box text"), "text: %q", res.Text)
 		assert.Equal(t, "Anchor\nBox text\nMoved", res.Text, "the box is its own line, with no empty line after its anchor")
@@ -118,7 +136,7 @@ func TestExtract(t *testing.T) {
 	})
 
 	t.Run("text that looks like a marker is text", func(t *testing.T) {
-		res, err := Extract(FormatDOCX, textextracttest.DOCX(textextracttest.Para("[page 1]")), testLimits)
+		res, err := extractBytes(FormatDOCX, textextracttest.DOCX(textextracttest.Para("[page 1]")), testLimits)
 		require.NoError(t, err)
 		assert.Equal(t, "[page 1]", res.Text)
 	})
@@ -126,7 +144,7 @@ func TestExtract(t *testing.T) {
 	t.Run("speaker notes cut at the text bound are truncated", func(t *testing.T) {
 		limits := Limits{MaxChars: 1000, MaxZipEntries: 5000, MaxZipBytes: 100 << 20}
 		notes := "A" + strings.Repeat(" ", 2<<20) + "Z"
-		res, err := Extract(FormatPPTX, textextracttest.PPTX(textextracttest.Slide{Texts: []string{"Roadmap"}, Notes: notes}), limits)
+		res, err := extractBytes(FormatPPTX, textextracttest.PPTX(textextracttest.Slide{Texts: []string{"Roadmap"}, Notes: notes}), limits)
 		require.NoError(t, err)
 		assert.True(t, res.Truncated)
 		assert.Contains(t, res.Text, "Notes: A")
@@ -136,7 +154,7 @@ func TestExtract(t *testing.T) {
 	t.Run("speaker notes read before the archive budget ends are kept", func(t *testing.T) {
 		limits := Limits{MaxChars: 10_000_000, MaxZipEntries: 5000, MaxZipBytes: 1 << 20}
 		notes := "Opening " + strings.Repeat("x", 2<<20)
-		res, err := Extract(FormatPPTX, textextracttest.PPTX(textextracttest.Slide{Texts: []string{"Roadmap"}, Notes: notes}), limits)
+		res, err := extractBytes(FormatPPTX, textextracttest.PPTX(textextracttest.Slide{Texts: []string{"Roadmap"}, Notes: notes}), limits)
 		require.NoError(t, err)
 		assert.True(t, res.Truncated)
 		assert.Contains(t, res.Text, "Roadmap")
@@ -148,7 +166,7 @@ func TestExtract(t *testing.T) {
 			textextracttest.Slide{Texts: []string{"Title slide", "Subtitle"}, Notes: "Welcome everyone"},
 			textextracttest.Slide{Texts: []string{"Second slide"}},
 		)
-		res, err := Extract(FormatPPTX, data, testLimits)
+		res, err := extractBytes(FormatPPTX, data, testLimits)
 		require.NoError(t, err)
 		assert.Equal(t, "[slide 1]\nTitle slide\nSubtitle\nNotes: Welcome everyone\n\n[slide 2]\nSecond slide", res.Text)
 		assert.Equal(t, 2, res.PageCount)
@@ -159,14 +177,14 @@ func TestExtract(t *testing.T) {
 		for i := 0; i < 10; i++ {
 			parts = append(parts, "x/"+strings.Repeat("a", i+1), "")
 		}
-		_, err := Extract(FormatDOCX, textextracttest.Zip(parts...), Limits{MaxChars: 100, MaxZipEntries: 5, MaxZipBytes: 1 << 20})
-		assert.ErrorIs(t, err, ErrNoText)
+		_, err := extractBytes(FormatDOCX, textextracttest.Zip(parts...), Limits{MaxChars: 100, MaxZipEntries: 5, MaxZipBytes: 1 << 20})
+		assert.ErrorIs(t, err, ErrTooComplex)
 	})
 
 	t.Run("a zip bomb stops at the decompressed-bytes cap and returns what it read, truncated", func(t *testing.T) {
 		data := textextracttest.ZipBombDOCX(64 << 20)
 		require.Less(t, len(data), 1<<20, "the fixture is small on disk")
-		res, err := Extract(FormatDOCX, data, Limits{MaxChars: 10_000_000, MaxZipEntries: 100, MaxZipBytes: 4 << 20})
+		res, err := extractBytes(FormatDOCX, data, Limits{MaxChars: 10_000_000, MaxZipEntries: 100, MaxZipBytes: 4 << 20})
 		require.NoError(t, err)
 		assert.True(t, res.Truncated)
 		assert.NotEmpty(t, res.Text)
@@ -174,21 +192,21 @@ func TestExtract(t *testing.T) {
 	})
 
 	t.Run("text over the character cap is cut and truncated", func(t *testing.T) {
-		res, err := Extract(FormatPlain, []byte(strings.Repeat("é", 50)), Limits{MaxChars: 10})
+		res, err := extractBytes(FormatPlain, []byte(strings.Repeat("é", 50)), Limits{MaxChars: 10})
 		require.NoError(t, err)
 		assert.Equal(t, strings.Repeat("é", 10), res.Text)
 		assert.True(t, res.Truncated)
 	})
 
-	t.Run("garbage for a zip format is no text", func(t *testing.T) {
+	t.Run("garbage for a zip format is damaged", func(t *testing.T) {
 		for _, f := range []Format{FormatDOCX, FormatPPTX} {
-			_, err := Extract(f, []byte("not a zip"), testLimits)
-			assert.ErrorIs(t, err, ErrNoText, f)
+			_, err := extractBytes(f, []byte("not a zip"), testLimits)
+			assert.ErrorIs(t, err, ErrDamaged, f)
 		}
 	})
 
 	t.Run("an unknown format is unsupported", func(t *testing.T) {
-		_, err := Extract(FormatUnknown, []byte("x"), testLimits)
+		_, err := extractBytes(FormatUnknown, []byte("x"), testLimits)
 		assert.True(t, errors.Is(err, ErrUnsupported))
 	})
 }
@@ -215,3 +233,8 @@ func TestWalkParagraphs(t *testing.T) {
 type budgetErrReader struct{}
 
 func (budgetErrReader) Read([]byte) (int, error) { return 0, errBudget }
+
+// extractBytes runs Extract on data held in memory.
+func extractBytes(f Format, data []byte, limits Limits) (Result, error) {
+	return Extract(f, bytes.NewReader(data), int64(len(data)), limits)
+}

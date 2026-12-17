@@ -7,6 +7,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +19,7 @@ import (
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/extractproc"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/ratelimit"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textcache"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textextract"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
@@ -85,10 +88,14 @@ type textFetcher struct {
 	lastMax  int64
 }
 
-func (f *textFetcher) FetchFile(_ context.Context, link string, maxBytes int64) ([]byte, error) {
+func (f *textFetcher) FetchFile(_ context.Context, link string, maxBytes int64, dst io.Writer) error {
 	f.fetches++
 	f.lastLink, f.lastMax = link, maxBytes
-	return f.data, f.err
+	if f.err != nil {
+		return f.err
+	}
+	_, err := dst.Write(f.data)
+	return err
 }
 
 type textExtractor struct {
@@ -101,7 +108,7 @@ type textExtractor struct {
 func (e *textExtractor) Extract(ctx context.Context, format textextract.Format, fetch extractproc.FetchFunc) (textextract.Result, error) {
 	e.calls++
 	e.lastFormat = format
-	if _, err := fetch(ctx); err != nil {
+	if err := fetch(ctx, io.Discard); err != nil {
 		return textextract.Result{}, err
 	}
 	return e.result, e.err
@@ -245,14 +252,23 @@ func TestAttachmentTextService_Get(t *testing.T) {
 			{"ITX unavailable", func(h *textHarness) { h.meetings.err = domain.NewUnavailableError("ITX service request failed") }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnavailable, "file could not be retrieved; please retry", false},
 			{"ITX internal error", func(h *textHarness) { h.meetings.err = domain.NewInternalError("HTTP 500 error") }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnavailable, "file could not be retrieved; please retry", false},
 			{"a link attachment", func(h *textHarness) { h.meetings.record.Type = "link" }, textMeetingID, defaultTextWindow, domain.ErrorTypeNotFound, "no readable file for this attachment", false},
-			{"an upload not completed", func(h *textHarness) { h.meetings.record.FileUploadStatus = "ongoing" }, textMeetingID, defaultTextWindow, domain.ErrorTypeNotFound, "no readable file for this attachment", false},
-			{"a failed upload", func(h *textHarness) { h.meetings.record.FileUploadStatus = "failed" }, textMeetingID, defaultTextWindow, domain.ErrorTypeNotFound, "no readable file for this attachment", false},
+			{"an upload not completed", func(h *textHarness) { h.meetings.record.FileUploadStatus = "ongoing" }, textMeetingID, defaultTextWindow, domain.ErrorTypeNotFound, "this file was never fully uploaded", false},
+			{"a failed upload", func(h *textHarness) { h.meetings.record.FileUploadStatus = "failed" }, textMeetingID, defaultTextWindow, domain.ErrorTypeNotFound, "this file was never fully uploaded", false},
+			{"a link attachment never fully uploaded is still a link", func(h *textHarness) {
+				h.meetings.record.Type, h.meetings.record.FileUploadStatus = "link", ""
+			}, textMeetingID, defaultTextWindow, domain.ErrorTypeNotFound, "no readable file for this attachment", false},
+			{"the storage no longer has a file recorded as uploaded", func(h *textHarness) {
+				h.fetcher.err = fmt.Errorf("status: %w: HTTP 403", domain.ErrFileGone)
+			}, textMeetingID, defaultTextWindow, domain.ErrorTypeGone, "this file is no longer stored", true},
+			{"a password-protected file", func(h *textHarness) { h.extractor.err = textextract.ErrEncrypted }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnprocessable, "this file is password-protected", true},
+			{"a damaged file, or one not of its claimed type", func(h *textHarness) { h.extractor.err = textextract.ErrDamaged }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnprocessable, "this file is damaged or is not the type it claims", true},
+			{"a file past the archive limits", func(h *textHarness) { h.extractor.err = textextract.ErrTooComplex }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnprocessable, "this file is too complex to read within the service's limits", true},
 			{"a type not in the table", func(h *textHarness) { h.meetings.record.FileContentType = "image/png" }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnsupportedMediaType, "this file type cannot be read as text", false},
 			{"recorded size over the cap, refused before the download", func(h *textHarness) { h.meetings.record.FileSize = constants.AttachmentTextMaxFileBytes + 1 }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnprocessable, "this file is too large to read as text", false},
 			{"streamed size over the cap", func(h *textHarness) { h.fetcher.err = domain.ErrFileTooLarge }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnprocessable, "this file is too large to read as text", true},
 			{"file host fails", func(h *textHarness) { h.fetcher.err = errors.New("HTTP 503") }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnavailable, "file could not be retrieved; please retry", true},
 			{"no text in the file", func(h *textHarness) { h.extractor.err = textextract.ErrNoText }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnprocessable, "no text could be extracted from this file", true},
-			{"extraction killed at its budget or memory limit", func(h *textHarness) { h.extractor.err = extractproc.ErrFailed }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnprocessable, "no text could be extracted from this file", true},
+			{"extraction killed at its budget or memory limit", func(h *textHarness) { h.extractor.err = extractproc.ErrFailed }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnprocessable, "this file is too complex to read within the service's limits", true},
 			{"no extraction slot free", func(h *textHarness) { h.extractor.err = extractproc.ErrBusy }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnavailable, "file could not be retrieved; please retry", true},
 			{"the extraction cannot run (a deployment fault, not the file)", func(h *textHarness) { h.extractor.err = extractproc.ErrUnavailable }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnavailable, "file could not be retrieved; please retry", true},
 			{"the child calls the format unsupported", func(h *textHarness) { h.extractor.err = textextract.ErrUnsupported }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnsupportedMediaType, "this file type cannot be read as text", true},
@@ -270,6 +286,51 @@ func TestAttachmentTextService_Get(t *testing.T) {
 				assert.NotContains(t, err.Error(), "secret-sig")
 			})
 		}
+	})
+
+	t.Run("routes off in this environment: 503 before any read", func(t *testing.T) {
+		h := newTextHarness()
+		svc := NewAttachmentTextService(h.meetings, h.past, h.fetcher, nil, textcache.New(1<<20, 1<<20, time.Minute),
+			AttachmentTextConfig{MaxFileBytes: constants.AttachmentTextMaxFileBytes, BreakWindow: constants.AttachmentTextBreakWindow})
+		_, err := svc.GetMeetingAttachmentText(ctx, textMeetingID, textAttachmentID, defaultTextWindow)
+		assertDomainError(t, err, domain.ErrorTypeUnavailable, "attachment text is not available in this environment")
+		_, err = svc.GetPastMeetingAttachmentText(ctx, textPastID, textAttachmentID, defaultTextWindow)
+		assertDomainError(t, err, domain.ErrorTypeUnavailable, "attachment text is not available in this environment")
+		assert.Zero(t, h.meetings.reads)
+		assert.Zero(t, h.fetcher.fetches)
+	})
+
+	t.Run("the fetch limit counts only requests that fetch: a cached text is served over it", func(t *testing.T) {
+		h := newTextHarness()
+		h.svc.WithFetchLimit(ratelimit.New(1, time.Minute))
+		alice := context.WithValue(ctx, constants.PrincipalContextID, "alice")
+		_, err := h.svc.GetMeetingAttachmentText(alice, textMeetingID, textAttachmentID, defaultTextWindow)
+		require.NoError(t, err)
+		// Cached: served, and not counted.
+		_, err = h.svc.GetMeetingAttachmentText(alice, textMeetingID, textAttachmentID, defaultTextWindow)
+		require.NoError(t, err)
+		// Another file needs a fetch: over the limit, refused before the link or the fetch.
+		h.meetings.record.FileSize = 4321
+		_, err = h.svc.GetMeetingAttachmentText(alice, textMeetingID, textAttachmentID, defaultTextWindow)
+		assertDomainError(t, err, domain.ErrorTypeTooManyRequests, "too many requests; please try again shortly")
+		assert.Equal(t, 1, h.meetings.linkReads)
+		assert.Equal(t, 1, h.fetcher.fetches)
+		// Another caller has its own budget.
+		bob := context.WithValue(ctx, constants.PrincipalContextID, "bob")
+		_, err = h.svc.GetMeetingAttachmentText(bob, textMeetingID, textAttachmentID, defaultTextWindow)
+		require.NoError(t, err)
+		assert.Equal(t, 2, h.fetcher.fetches)
+	})
+
+	t.Run("a request answered before the cache (404, 415, 422 by size) is not counted", func(t *testing.T) {
+		h := newTextHarness()
+		h.svc.WithFetchLimit(ratelimit.New(1, time.Minute))
+		h.meetings.record.FileContentType = "image/png"
+		_, err := h.svc.GetMeetingAttachmentText(ctx, textMeetingID, textAttachmentID, defaultTextWindow)
+		assertDomainError(t, err, domain.ErrorTypeUnsupportedMediaType, "this file type cannot be read as text")
+		h.meetings.record.FileContentType = "application/pdf"
+		_, err = h.svc.GetMeetingAttachmentText(ctx, textMeetingID, textAttachmentID, defaultTextWindow)
+		require.NoError(t, err)
 	})
 
 	t.Run("an invalid past meeting id is a validation error", func(t *testing.T) {

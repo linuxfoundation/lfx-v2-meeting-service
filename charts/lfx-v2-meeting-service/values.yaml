@@ -48,6 +48,16 @@ podDisruptionBudget:
 #         app: lfx-v2-meeting-service
 topologySpreadConstraints: []
 
+# attachmentText configures the attachment text routes' deployment side.
+attachmentText:
+  # tempDir is where each fetched attachment file is written for the length of its
+  # request, then deleted: an emptyDir volume on the node's disk.
+  tempDir:
+    mountPath: /tmp/attachment-text
+    # sizeLimit holds the files of the extraction slots at once: 2 slots of up to
+    # 25 MiB each, plus margin. Raise it with ATTACHMENT_TEXT_EXTRACT_CONCURRENCY.
+    sizeLimit: 64Mi
+
 resources:
   # limits define the maximum resources the container can use
   limits:

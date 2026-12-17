@@ -1741,7 +1741,7 @@ paths:
                                 code: "403"
                                 message: Access forbidden.
                 "404":
-                    description: 'NotFound: No readable file for this attachment: no such attachment, a link attachment, or an upload not completed'
+                    description: 'NotFound: No readable file for this attachment (no such attachment, or a link attachment), or a file never fully uploaded'
                     content:
                         application/json:
                             schema:
@@ -1749,6 +1749,15 @@ paths:
                             example:
                                 code: "404"
                                 message: The resource was not found.
+                "410":
+                    description: 'Gone: The storage no longer has the file its record says was uploaded'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GoneError'
+                            example:
+                                code: "410"
+                                message: The resource is no longer available.
                 "415":
                     description: 'UnsupportedMediaType: The file type cannot be read as text'
                     content:
@@ -1759,7 +1768,7 @@ paths:
                                 code: "415"
                                 message: this file type cannot be read as text
                 "422":
-                    description: 'UnprocessableEntity: The file is too large to read, or no text could be extracted from it'
+                    description: 'UnprocessableEntity: The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service''s limits'
                     content:
                         application/json:
                             schema:
@@ -1767,6 +1776,15 @@ paths:
                             example:
                                 code: "422"
                                 message: no text could be extracted from this file
+                "429":
+                    description: 'TooManyRequests: The caller fetched too many files in the last minute'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TooManyRequestsError'
+                            example:
+                                code: "429"
+                                message: too many requests; please try again shortly
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -1777,7 +1795,7 @@ paths:
                                 code: "500"
                                 message: An internal server error occurred.
                 "503":
-                    description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved; retry'
+                    description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment'
                     content:
                         application/json:
                             schema:
@@ -4579,7 +4597,7 @@ paths:
                                 code: "403"
                                 message: Access forbidden.
                 "404":
-                    description: 'NotFound: No readable file for this attachment: no such attachment, a link attachment, or an upload not completed'
+                    description: 'NotFound: No readable file for this attachment (no such attachment, or a link attachment), or a file never fully uploaded'
                     content:
                         application/json:
                             schema:
@@ -4587,6 +4605,15 @@ paths:
                             example:
                                 code: "404"
                                 message: The resource was not found.
+                "410":
+                    description: 'Gone: The storage no longer has the file its record says was uploaded'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/GoneError'
+                            example:
+                                code: "410"
+                                message: The resource is no longer available.
                 "415":
                     description: 'UnsupportedMediaType: The file type cannot be read as text'
                     content:
@@ -4597,7 +4624,7 @@ paths:
                                 code: "415"
                                 message: this file type cannot be read as text
                 "422":
-                    description: 'UnprocessableEntity: The file is too large to read, or no text could be extracted from it'
+                    description: 'UnprocessableEntity: The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service''s limits'
                     content:
                         application/json:
                             schema:
@@ -4605,6 +4632,15 @@ paths:
                             example:
                                 code: "422"
                                 message: no text could be extracted from this file
+                "429":
+                    description: 'TooManyRequests: The caller fetched too many files in the last minute'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TooManyRequestsError'
+                            example:
+                                code: "429"
+                                message: too many requests; please try again shortly
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -4615,7 +4651,7 @@ paths:
                                 code: "500"
                                 message: An internal server error occurred.
                 "503":
-                    description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved; retry'
+                    description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment'
                     content:
                         application/json:
                             schema:

@@ -989,9 +989,16 @@ paths:
                             - code
                             - message
                 "404":
-                    description: 'NotFound: No readable file for this attachment: no such attachment, a link attachment, or an upload not completed'
+                    description: 'NotFound: No readable file for this attachment (no such attachment, or a link attachment), or a file never fully uploaded'
                     schema:
                         $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "410":
+                    description: 'Gone: The storage no longer has the file its record says was uploaded'
+                    schema:
+                        $ref: '#/definitions/GoneError'
                         required:
                             - code
                             - message
@@ -1003,9 +1010,16 @@ paths:
                             - code
                             - message
                 "422":
-                    description: 'UnprocessableEntity: The file is too large to read, or no text could be extracted from it'
+                    description: 'UnprocessableEntity: The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service''s limits'
                     schema:
                         $ref: '#/definitions/UnprocessableEntityError'
+                        required:
+                            - code
+                            - message
+                "429":
+                    description: 'TooManyRequests: The caller fetched too many files in the last minute'
+                    schema:
+                        $ref: '#/definitions/TooManyRequestsError'
                         required:
                             - code
                             - message
@@ -1017,7 +1031,7 @@ paths:
                             - code
                             - message
                 "503":
-                    description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved; retry'
+                    description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment'
                     schema:
                         $ref: '#/definitions/ServiceUnavailableError'
                         required:
@@ -2913,9 +2927,16 @@ paths:
                             - code
                             - message
                 "404":
-                    description: 'NotFound: No readable file for this attachment: no such attachment, a link attachment, or an upload not completed'
+                    description: 'NotFound: No readable file for this attachment (no such attachment, or a link attachment), or a file never fully uploaded'
                     schema:
                         $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "410":
+                    description: 'Gone: The storage no longer has the file its record says was uploaded'
+                    schema:
+                        $ref: '#/definitions/GoneError'
                         required:
                             - code
                             - message
@@ -2927,9 +2948,16 @@ paths:
                             - code
                             - message
                 "422":
-                    description: 'UnprocessableEntity: The file is too large to read, or no text could be extracted from it'
+                    description: 'UnprocessableEntity: The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service''s limits'
                     schema:
                         $ref: '#/definitions/UnprocessableEntityError'
+                        required:
+                            - code
+                            - message
+                "429":
+                    description: 'TooManyRequests: The caller fetched too many files in the last minute'
+                    schema:
+                        $ref: '#/definitions/TooManyRequestsError'
                         required:
                             - code
                             - message
@@ -2941,7 +2969,7 @@ paths:
                             - code
                             - message
                 "503":
-                    description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved; retry'
+                    description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment'
                     schema:
                         $ref: '#/definitions/ServiceUnavailableError'
                         required:

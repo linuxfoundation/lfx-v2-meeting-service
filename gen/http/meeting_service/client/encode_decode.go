@@ -8893,9 +8893,11 @@ func EncodeGetItxMeetingAttachmentTextRequest(encoder func(*http.Request) goahtt
 // DecodeGetItxMeetingAttachmentTextResponse may return the following errors:
 //   - "BadRequest" (type *meetingservice.BadRequestError): http.StatusBadRequest
 //   - "Forbidden" (type *meetingservice.ForbiddenError): http.StatusForbidden
+//   - "Gone" (type *meetingservice.GoneError): http.StatusGone
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
 //   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
+//   - "TooManyRequests" (type *meetingservice.TooManyRequestsError): http.StatusTooManyRequests
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - "UnprocessableEntity" (type *meetingservice.UnprocessableEntityError): http.StatusUnprocessableEntity
 //   - "UnsupportedMediaType" (type *meetingservice.UnsupportedMediaTypeError): http.StatusUnsupportedMediaType
@@ -8964,6 +8966,20 @@ func DecodeGetItxMeetingAttachmentTextResponse(decoder func(*http.Response) goah
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-meeting-attachment-text", err)
 			}
 			return nil, NewGetItxMeetingAttachmentTextForbidden(&body)
+		case http.StatusGone:
+			var (
+				body GetItxMeetingAttachmentTextGoneResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "get-itx-meeting-attachment-text", err)
+			}
+			err = ValidateGetItxMeetingAttachmentTextGoneResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-meeting-attachment-text", err)
+			}
+			return nil, NewGetItxMeetingAttachmentTextGone(&body)
 		case http.StatusInternalServerError:
 			var (
 				body GetItxMeetingAttachmentTextInternalServerErrorResponseBody
@@ -9006,6 +9022,20 @@ func DecodeGetItxMeetingAttachmentTextResponse(decoder func(*http.Response) goah
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-meeting-attachment-text", err)
 			}
 			return nil, NewGetItxMeetingAttachmentTextServiceUnavailable(&body)
+		case http.StatusTooManyRequests:
+			var (
+				body GetItxMeetingAttachmentTextTooManyRequestsResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "get-itx-meeting-attachment-text", err)
+			}
+			err = ValidateGetItxMeetingAttachmentTextTooManyRequestsResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-meeting-attachment-text", err)
+			}
+			return nil, NewGetItxMeetingAttachmentTextTooManyRequests(&body)
 		case http.StatusUnauthorized:
 			var (
 				body GetItxMeetingAttachmentTextUnauthorizedResponseBody
@@ -10303,9 +10333,11 @@ func EncodeGetItxPastMeetingAttachmentTextRequest(encoder func(*http.Request) go
 // errors:
 //   - "BadRequest" (type *meetingservice.BadRequestError): http.StatusBadRequest
 //   - "Forbidden" (type *meetingservice.ForbiddenError): http.StatusForbidden
+//   - "Gone" (type *meetingservice.GoneError): http.StatusGone
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
 //   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
+//   - "TooManyRequests" (type *meetingservice.TooManyRequestsError): http.StatusTooManyRequests
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - "UnprocessableEntity" (type *meetingservice.UnprocessableEntityError): http.StatusUnprocessableEntity
 //   - "UnsupportedMediaType" (type *meetingservice.UnsupportedMediaTypeError): http.StatusUnsupportedMediaType
@@ -10374,6 +10406,20 @@ func DecodeGetItxPastMeetingAttachmentTextResponse(decoder func(*http.Response) 
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-attachment-text", err)
 			}
 			return nil, NewGetItxPastMeetingAttachmentTextForbidden(&body)
+		case http.StatusGone:
+			var (
+				body GetItxPastMeetingAttachmentTextGoneResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "get-itx-past-meeting-attachment-text", err)
+			}
+			err = ValidateGetItxPastMeetingAttachmentTextGoneResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-attachment-text", err)
+			}
+			return nil, NewGetItxPastMeetingAttachmentTextGone(&body)
 		case http.StatusInternalServerError:
 			var (
 				body GetItxPastMeetingAttachmentTextInternalServerErrorResponseBody
@@ -10416,6 +10462,20 @@ func DecodeGetItxPastMeetingAttachmentTextResponse(decoder func(*http.Response) 
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-attachment-text", err)
 			}
 			return nil, NewGetItxPastMeetingAttachmentTextServiceUnavailable(&body)
+		case http.StatusTooManyRequests:
+			var (
+				body GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "get-itx-past-meeting-attachment-text", err)
+			}
+			err = ValidateGetItxPastMeetingAttachmentTextTooManyRequestsResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-attachment-text", err)
+			}
+			return nil, NewGetItxPastMeetingAttachmentTextTooManyRequests(&body)
 		case http.StatusUnauthorized:
 			var (
 				body GetItxPastMeetingAttachmentTextUnauthorizedResponseBody

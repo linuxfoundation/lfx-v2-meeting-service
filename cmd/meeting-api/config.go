@@ -53,6 +53,9 @@ type attachmentTextConfig struct {
 	ExtractBudget      time.Duration // ATTACHMENT_TEXT_EXTRACT_BUDGET
 	ExtractSlotWait    time.Duration // ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT
 	CacheMaxBytes      int64         // TEXT_CACHE_MAX_MB
+	TempDir            string        // ATTACHMENT_TEXT_TMP_DIR
+	ServiceReserve     int64         // ATTACHMENT_TEXT_SERVICE_RESERVE_MB
+	MinCPUMillicores   int64         // ATTACHMENT_TEXT_MIN_CPU_MILLICORES
 }
 
 // itxConfig holds ITX proxy configuration
@@ -358,6 +361,9 @@ func parseAttachmentTextConfig() attachmentTextConfig {
 		ExtractBudget:      constants.AttachmentTextExtractBudget,
 		ExtractSlotWait:    constants.AttachmentTextExtractSlotWait,
 		CacheMaxBytes:      constants.TextCacheMaxBytes,
+		TempDir:            constants.AttachmentTextTempDir,
+		ServiceReserve:     constants.AttachmentTextServiceReserveBytes,
+		MinCPUMillicores:   constants.AttachmentTextMinCPUMillicores,
 	}
 	if n, ok := envInt("ATTACHMENT_TEXT_EXTRACT_CONCURRENCY", 1); ok {
 		cfg.ExtractConcurrency = n
@@ -373,6 +379,15 @@ func parseAttachmentTextConfig() attachmentTextConfig {
 	}
 	if n, ok := envInt("TEXT_CACHE_MAX_MB", 0); ok {
 		cfg.CacheMaxBytes = int64(n) * mib
+	}
+	if dir := os.Getenv("ATTACHMENT_TEXT_TMP_DIR"); dir != "" {
+		cfg.TempDir = dir
+	}
+	if n, ok := envInt("ATTACHMENT_TEXT_SERVICE_RESERVE_MB", 0); ok {
+		cfg.ServiceReserve = int64(n) * mib
+	}
+	if n, ok := envInt("ATTACHMENT_TEXT_MIN_CPU_MILLICORES", 0); ok {
+		cfg.MinCPUMillicores = int64(n)
 	}
 	return cfg
 }

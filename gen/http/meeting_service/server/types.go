@@ -4182,6 +4182,16 @@ type GetItxMeetingAttachmentTextForbiddenResponseBody struct {
 	Message string `form:"message" json:"message" xml:"message"`
 }
 
+// GetItxMeetingAttachmentTextGoneResponseBody is the type of the "Meeting
+// Service" service "get-itx-meeting-attachment-text" endpoint HTTP response
+// body for the "Gone" error.
+type GetItxMeetingAttachmentTextGoneResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
 // GetItxMeetingAttachmentTextInternalServerErrorResponseBody is the type of
 // the "Meeting Service" service "get-itx-meeting-attachment-text" endpoint
 // HTTP response body for the "InternalServerError" error.
@@ -4206,6 +4216,16 @@ type GetItxMeetingAttachmentTextNotFoundResponseBody struct {
 // "Meeting Service" service "get-itx-meeting-attachment-text" endpoint HTTP
 // response body for the "ServiceUnavailable" error.
 type GetItxMeetingAttachmentTextServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxMeetingAttachmentTextTooManyRequestsResponseBody is the type of the
+// "Meeting Service" service "get-itx-meeting-attachment-text" endpoint HTTP
+// response body for the "TooManyRequests" error.
+type GetItxMeetingAttachmentTextTooManyRequestsResponseBody struct {
 	// HTTP status code
 	Code string `form:"code" json:"code" xml:"code"`
 	// Error message
@@ -4636,6 +4656,16 @@ type GetItxPastMeetingAttachmentTextForbiddenResponseBody struct {
 	Message string `form:"message" json:"message" xml:"message"`
 }
 
+// GetItxPastMeetingAttachmentTextGoneResponseBody is the type of the "Meeting
+// Service" service "get-itx-past-meeting-attachment-text" endpoint HTTP
+// response body for the "Gone" error.
+type GetItxPastMeetingAttachmentTextGoneResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
 // GetItxPastMeetingAttachmentTextInternalServerErrorResponseBody is the type
 // of the "Meeting Service" service "get-itx-past-meeting-attachment-text"
 // endpoint HTTP response body for the "InternalServerError" error.
@@ -4660,6 +4690,16 @@ type GetItxPastMeetingAttachmentTextNotFoundResponseBody struct {
 // the "Meeting Service" service "get-itx-past-meeting-attachment-text"
 // endpoint HTTP response body for the "ServiceUnavailable" error.
 type GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
+// GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody is the type of
+// the "Meeting Service" service "get-itx-past-meeting-attachment-text"
+// endpoint HTTP response body for the "TooManyRequests" error.
+type GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody struct {
 	// HTTP status code
 	Code string `form:"code" json:"code" xml:"code"`
 	// Error message
@@ -9406,6 +9446,17 @@ func NewGetItxMeetingAttachmentTextForbiddenResponseBody(res *meetingservice.For
 	return body
 }
 
+// NewGetItxMeetingAttachmentTextGoneResponseBody builds the HTTP response body
+// from the result of the "get-itx-meeting-attachment-text" endpoint of the
+// "Meeting Service" service.
+func NewGetItxMeetingAttachmentTextGoneResponseBody(res *meetingservice.GoneError) *GetItxMeetingAttachmentTextGoneResponseBody {
+	body := &GetItxMeetingAttachmentTextGoneResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
 // NewGetItxMeetingAttachmentTextInternalServerErrorResponseBody builds the
 // HTTP response body from the result of the "get-itx-meeting-attachment-text"
 // endpoint of the "Meeting Service" service.
@@ -9433,6 +9484,17 @@ func NewGetItxMeetingAttachmentTextNotFoundResponseBody(res *meetingservice.NotF
 // endpoint of the "Meeting Service" service.
 func NewGetItxMeetingAttachmentTextServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *GetItxMeetingAttachmentTextServiceUnavailableResponseBody {
 	body := &GetItxMeetingAttachmentTextServiceUnavailableResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxMeetingAttachmentTextTooManyRequestsResponseBody builds the HTTP
+// response body from the result of the "get-itx-meeting-attachment-text"
+// endpoint of the "Meeting Service" service.
+func NewGetItxMeetingAttachmentTextTooManyRequestsResponseBody(res *meetingservice.TooManyRequestsError) *GetItxMeetingAttachmentTextTooManyRequestsResponseBody {
+	body := &GetItxMeetingAttachmentTextTooManyRequestsResponseBody{
 		Code:    res.Code,
 		Message: res.Message,
 	}
@@ -9920,6 +9982,17 @@ func NewGetItxPastMeetingAttachmentTextForbiddenResponseBody(res *meetingservice
 	return body
 }
 
+// NewGetItxPastMeetingAttachmentTextGoneResponseBody builds the HTTP response
+// body from the result of the "get-itx-past-meeting-attachment-text" endpoint
+// of the "Meeting Service" service.
+func NewGetItxPastMeetingAttachmentTextGoneResponseBody(res *meetingservice.GoneError) *GetItxPastMeetingAttachmentTextGoneResponseBody {
+	body := &GetItxPastMeetingAttachmentTextGoneResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
 // NewGetItxPastMeetingAttachmentTextInternalServerErrorResponseBody builds the
 // HTTP response body from the result of the
 // "get-itx-past-meeting-attachment-text" endpoint of the "Meeting Service"
@@ -9949,6 +10022,18 @@ func NewGetItxPastMeetingAttachmentTextNotFoundResponseBody(res *meetingservice.
 // service.
 func NewGetItxPastMeetingAttachmentTextServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody {
 	body := &GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingAttachmentTextTooManyRequestsResponseBody builds the
+// HTTP response body from the result of the
+// "get-itx-past-meeting-attachment-text" endpoint of the "Meeting Service"
+// service.
+func NewGetItxPastMeetingAttachmentTextTooManyRequestsResponseBody(res *meetingservice.TooManyRequestsError) *GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody {
+	body := &GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody{
 		Code:    res.Code,
 		Message: res.Message,
 	}

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"os"
 	"runtime"
 	"runtime/debug"
 
@@ -19,8 +20,8 @@ func IsChild(args []string) bool {
 	return len(args) >= 2 && args[1] == ChildArg
 }
 
-// ExtractFunc extracts the text of data, read as format.
-type ExtractFunc func(format textextract.Format, data []byte, limits textextract.Limits) (textextract.Result, error)
+// ExtractFunc extracts the text of the size bytes of r, read as format.
+type ExtractFunc func(format textextract.Format, r io.ReaderAt, size int64, limits textextract.Limits) (textextract.Result, error)
 
 // The child's own failure statuses. They avoid 2, the status of a Go runtime
 // fatal error, which is how the child dies at its memory limit.
@@ -30,16 +31,17 @@ const (
 	exitIO         = 5 // the file could not be read or the result written
 )
 
-// ChildMain runs the extraction mode: args are os.Args[2:], in carries the file
-// and out receives one JSON result. It returns the process exit status.
-func ChildMain(args []string, in io.Reader, out io.Writer) int {
-	return RunChild(args, in, out, textextract.Extract)
+// ChildMain runs the extraction mode: args are os.Args[2:] (the request, which
+// names the file) and out receives one JSON result. It returns the process exit
+// status.
+func ChildMain(args []string, out io.Writer) int {
+	return RunChild(args, out, textextract.Extract)
 }
 
 // RunChild is ChildMain with the extraction function injected (tests pass one
 // that never finishes). It limits the process's own memory and lowers its
-// priority before it reads the file.
-func RunChild(args []string, in io.Reader, out io.Writer, extract ExtractFunc) int {
+// priority before it opens the file.
+func RunChild(args []string, out io.Writer, extract ExtractFunc) int {
 	// One CPU for the extraction and its garbage collector. Resizing the scheduler
 	// allocates, so it happens before the hard memory limit is set.
 	runtime.GOMAXPROCS(1)
@@ -65,21 +67,33 @@ func RunChild(args []string, in io.Reader, out io.Writer, extract ExtractFunc) i
 		}
 	}
 
-	data, err := io.ReadAll(in)
+	file, err := os.Open(req.File)
 	if err != nil {
 		return exitIO
 	}
-	res, err := extract(req.Format, data, req.Limits)
+	defer func() { _ = file.Close() }()
+	info, err := file.Stat()
+	if err != nil {
+		return exitIO
+	}
+	res, err := extract(req.Format, file, info.Size(), req.Limits)
 	result := childResult{Text: res.Text, PageCount: res.PageCount, Truncated: res.Truncated}
-	switch {
-	case err == nil:
-	case errors.Is(err, textextract.ErrUnsupported):
-		result = childResult{Error: errUnsupported}
-	default:
-		result = childResult{Error: errNoText}
+	if err != nil {
+		result = childResult{Error: childErrorCode(err)}
 	}
 	if err := json.NewEncoder(out).Encode(result); err != nil {
 		return exitIO
 	}
 	return 0
+}
+
+// childErrorCode names an extraction error for the parent. An error of no known
+// kind is reported as damaged: the extraction functions return only these.
+func childErrorCode(err error) string {
+	for code, known := range childErrors {
+		if errors.Is(err, known) {
+			return code
+		}
+	}
+	return errDamaged
 }

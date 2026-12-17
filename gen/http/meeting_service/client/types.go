@@ -4178,6 +4178,16 @@ type GetItxMeetingAttachmentTextForbiddenResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 }
 
+// GetItxMeetingAttachmentTextGoneResponseBody is the type of the "Meeting
+// Service" service "get-itx-meeting-attachment-text" endpoint HTTP response
+// body for the "Gone" error.
+type GetItxMeetingAttachmentTextGoneResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
 // GetItxMeetingAttachmentTextInternalServerErrorResponseBody is the type of
 // the "Meeting Service" service "get-itx-meeting-attachment-text" endpoint
 // HTTP response body for the "InternalServerError" error.
@@ -4202,6 +4212,16 @@ type GetItxMeetingAttachmentTextNotFoundResponseBody struct {
 // "Meeting Service" service "get-itx-meeting-attachment-text" endpoint HTTP
 // response body for the "ServiceUnavailable" error.
 type GetItxMeetingAttachmentTextServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// GetItxMeetingAttachmentTextTooManyRequestsResponseBody is the type of the
+// "Meeting Service" service "get-itx-meeting-attachment-text" endpoint HTTP
+// response body for the "TooManyRequests" error.
+type GetItxMeetingAttachmentTextTooManyRequestsResponseBody struct {
 	// HTTP status code
 	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
 	// Error message
@@ -4632,6 +4652,16 @@ type GetItxPastMeetingAttachmentTextForbiddenResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 }
 
+// GetItxPastMeetingAttachmentTextGoneResponseBody is the type of the "Meeting
+// Service" service "get-itx-past-meeting-attachment-text" endpoint HTTP
+// response body for the "Gone" error.
+type GetItxPastMeetingAttachmentTextGoneResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
 // GetItxPastMeetingAttachmentTextInternalServerErrorResponseBody is the type
 // of the "Meeting Service" service "get-itx-past-meeting-attachment-text"
 // endpoint HTTP response body for the "InternalServerError" error.
@@ -4656,6 +4686,16 @@ type GetItxPastMeetingAttachmentTextNotFoundResponseBody struct {
 // the "Meeting Service" service "get-itx-past-meeting-attachment-text"
 // endpoint HTTP response body for the "ServiceUnavailable" error.
 type GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
+// GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody is the type of
+// the "Meeting Service" service "get-itx-past-meeting-attachment-text"
+// endpoint HTTP response body for the "TooManyRequests" error.
+type GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody struct {
 	// HTTP status code
 	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
 	// Error message
@@ -9743,6 +9783,17 @@ func NewGetItxMeetingAttachmentTextForbidden(body *GetItxMeetingAttachmentTextFo
 	return v
 }
 
+// NewGetItxMeetingAttachmentTextGone builds a Meeting Service service
+// get-itx-meeting-attachment-text endpoint Gone error.
+func NewGetItxMeetingAttachmentTextGone(body *GetItxMeetingAttachmentTextGoneResponseBody) *meetingservice.GoneError {
+	v := &meetingservice.GoneError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
 // NewGetItxMeetingAttachmentTextInternalServerError builds a Meeting Service
 // service get-itx-meeting-attachment-text endpoint InternalServerError error.
 func NewGetItxMeetingAttachmentTextInternalServerError(body *GetItxMeetingAttachmentTextInternalServerErrorResponseBody) *meetingservice.InternalServerError {
@@ -9769,6 +9820,17 @@ func NewGetItxMeetingAttachmentTextNotFound(body *GetItxMeetingAttachmentTextNot
 // service get-itx-meeting-attachment-text endpoint ServiceUnavailable error.
 func NewGetItxMeetingAttachmentTextServiceUnavailable(body *GetItxMeetingAttachmentTextServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
 	v := &meetingservice.ServiceUnavailableError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewGetItxMeetingAttachmentTextTooManyRequests builds a Meeting Service
+// service get-itx-meeting-attachment-text endpoint TooManyRequests error.
+func NewGetItxMeetingAttachmentTextTooManyRequests(body *GetItxMeetingAttachmentTextTooManyRequestsResponseBody) *meetingservice.TooManyRequestsError {
+	v := &meetingservice.TooManyRequestsError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
@@ -10384,6 +10446,17 @@ func NewGetItxPastMeetingAttachmentTextForbidden(body *GetItxPastMeetingAttachme
 	return v
 }
 
+// NewGetItxPastMeetingAttachmentTextGone builds a Meeting Service service
+// get-itx-past-meeting-attachment-text endpoint Gone error.
+func NewGetItxPastMeetingAttachmentTextGone(body *GetItxPastMeetingAttachmentTextGoneResponseBody) *meetingservice.GoneError {
+	v := &meetingservice.GoneError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
 // NewGetItxPastMeetingAttachmentTextInternalServerError builds a Meeting
 // Service service get-itx-past-meeting-attachment-text endpoint
 // InternalServerError error.
@@ -10412,6 +10485,17 @@ func NewGetItxPastMeetingAttachmentTextNotFound(body *GetItxPastMeetingAttachmen
 // ServiceUnavailable error.
 func NewGetItxPastMeetingAttachmentTextServiceUnavailable(body *GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
 	v := &meetingservice.ServiceUnavailableError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewGetItxPastMeetingAttachmentTextTooManyRequests builds a Meeting Service
+// service get-itx-past-meeting-attachment-text endpoint TooManyRequests error.
+func NewGetItxPastMeetingAttachmentTextTooManyRequests(body *GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody) *meetingservice.TooManyRequestsError {
+	v := &meetingservice.TooManyRequestsError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
@@ -15047,6 +15131,18 @@ func ValidateGetItxMeetingAttachmentTextForbiddenResponseBody(body *GetItxMeetin
 	return
 }
 
+// ValidateGetItxMeetingAttachmentTextGoneResponseBody runs the validations
+// defined on GetItxMeetingAttachmentTextGoneResponseBody
+func ValidateGetItxMeetingAttachmentTextGoneResponseBody(body *GetItxMeetingAttachmentTextGoneResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
 // ValidateGetItxMeetingAttachmentTextInternalServerErrorResponseBody runs the
 // validations defined on
 // GetItxMeetingAttachmentTextInternalServerErrorResponseBody
@@ -15076,6 +15172,18 @@ func ValidateGetItxMeetingAttachmentTextNotFoundResponseBody(body *GetItxMeeting
 // validations defined on
 // GetItxMeetingAttachmentTextServiceUnavailableResponseBody
 func ValidateGetItxMeetingAttachmentTextServiceUnavailableResponseBody(body *GetItxMeetingAttachmentTextServiceUnavailableResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateGetItxMeetingAttachmentTextTooManyRequestsResponseBody runs the
+// validations defined on GetItxMeetingAttachmentTextTooManyRequestsResponseBody
+func ValidateGetItxMeetingAttachmentTextTooManyRequestsResponseBody(body *GetItxMeetingAttachmentTextTooManyRequestsResponseBody) (err error) {
 	if body.Code == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
 	}
@@ -15612,6 +15720,18 @@ func ValidateGetItxPastMeetingAttachmentTextForbiddenResponseBody(body *GetItxPa
 	return
 }
 
+// ValidateGetItxPastMeetingAttachmentTextGoneResponseBody runs the validations
+// defined on GetItxPastMeetingAttachmentTextGoneResponseBody
+func ValidateGetItxPastMeetingAttachmentTextGoneResponseBody(body *GetItxPastMeetingAttachmentTextGoneResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
 // ValidateGetItxPastMeetingAttachmentTextInternalServerErrorResponseBody runs
 // the validations defined on
 // GetItxPastMeetingAttachmentTextInternalServerErrorResponseBody
@@ -15641,6 +15761,19 @@ func ValidateGetItxPastMeetingAttachmentTextNotFoundResponseBody(body *GetItxPas
 // the validations defined on
 // GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody
 func ValidateGetItxPastMeetingAttachmentTextServiceUnavailableResponseBody(body *GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateGetItxPastMeetingAttachmentTextTooManyRequestsResponseBody runs the
+// validations defined on
+// GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody
+func ValidateGetItxPastMeetingAttachmentTextTooManyRequestsResponseBody(body *GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody) (err error) {
 	if body.Code == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
 	}

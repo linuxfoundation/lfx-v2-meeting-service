@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"os"
 	"testing"
@@ -21,6 +22,7 @@ import (
 	meetingsvc "github.com/linuxfoundation/lfx-v2-meeting-service/gen/meeting_service"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/extractproc"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/ratelimit"
 	itxservice "github.com/linuxfoundation/lfx-v2-meeting-service/internal/service/itx"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textcache"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textextract"
@@ -33,7 +35,7 @@ import (
 // extraction child, exactly as main does for the service binary.
 func TestMain(m *testing.M) {
 	if extractproc.IsChild(os.Args) {
-		os.Exit(extractproc.ChildMain(os.Args[2:], os.Stdin, os.Stdout))
+		os.Exit(extractproc.ChildMain(os.Args[2:], os.Stdout))
 	}
 	os.Exit(m.Run())
 }
@@ -59,6 +61,24 @@ func (f wireTextMeetingAttachments) GetMeetingAttachmentDownloadURL(context.Cont
 	return &itx.AttachmentDownloadResponse{DownloadURL: wireTextLink}, nil
 }
 
+// wireTextMeetingAttachmentsSwitch serves its records in turn, one per metadata read
+// (the last one once the others are used), so that each request names another file.
+type wireTextMeetingAttachmentsSwitch struct {
+	domain.ITXMeetingAttachmentClient
+	records []*itx.MeetingAttachment
+	reads   int
+}
+
+func (f *wireTextMeetingAttachmentsSwitch) GetMeetingAttachment(context.Context, string, string) (*itx.MeetingAttachment, error) {
+	r := f.records[min(f.reads, len(f.records)-1)]
+	f.reads++
+	return r, nil
+}
+
+func (f *wireTextMeetingAttachmentsSwitch) GetMeetingAttachmentDownloadURL(context.Context, string, string) (*itx.AttachmentDownloadResponse, error) {
+	return &itx.AttachmentDownloadResponse{DownloadURL: wireTextLink}, nil
+}
+
 type wireTextPastAttachments struct {
 	domain.ITXPastMeetingAttachmentClient
 	record *itx.PastMeetingAttachment
@@ -77,8 +97,12 @@ type wireTextFetcher struct {
 	err  error
 }
 
-func (f wireTextFetcher) FetchFile(context.Context, string, int64) ([]byte, error) {
-	return f.data, f.err
+func (f wireTextFetcher) FetchFile(_ context.Context, _ string, _ int64, dst io.Writer) error {
+	if f.err != nil {
+		return f.err
+	}
+	_, err := dst.Write(f.data)
+	return err
 }
 
 type wireTextExtractor struct {
@@ -87,7 +111,7 @@ type wireTextExtractor struct {
 }
 
 func (e wireTextExtractor) Extract(ctx context.Context, _ textextract.Format, fetch extractproc.FetchFunc) (textextract.Result, error) {
-	if _, err := fetch(ctx); err != nil {
+	if err := fetch(ctx, io.Discard); err != nil {
 		return textextract.Result{}, err
 	}
 	return e.result, e.err
@@ -107,12 +131,19 @@ func wireTextRecord() *itx.MeetingAttachment {
 // JWT check stubbed out to put a principal on the context.
 func newTextWireHandler(t *testing.T, meetings domain.ITXMeetingAttachmentClient, fetcher domain.FileFetcher, extractor itxservice.TextExtractor, itxFake *fakeITX) http.Handler {
 	t.Helper()
+	return newTextWireHandlerWithLimit(t, meetings, fetcher, extractor, itxFake, nil)
+}
+
+// newTextWireHandlerWithLimit is newTextWireHandler with a per-caller fetch limit.
+func newTextWireHandlerWithLimit(t *testing.T, meetings domain.ITXMeetingAttachmentClient, fetcher domain.FileFetcher, extractor itxservice.TextExtractor, itxFake *fakeITX, limiter *ratelimit.Limiter) http.Handler {
+	t.Helper()
 	api := newITXTestAPI(t, itxFake)
 	api.itxAttachmentTextService = itxservice.NewAttachmentTextService(meetings,
 		wireTextPastAttachments{record: &itx.PastMeetingAttachment{ID: wireTextAttachmentID, Type: "file", Name: "Minutes.md",
 			FileUploadStatus: "completed", FileContentType: "text/markdown"}},
 		fetcher, extractor, textcache.New(1<<20, 1<<20, time.Minute),
-		itxservice.AttachmentTextConfig{MaxFileBytes: constants.AttachmentTextMaxFileBytes, BreakWindow: constants.AttachmentTextBreakWindow})
+		itxservice.AttachmentTextConfig{MaxFileBytes: constants.AttachmentTextMaxFileBytes, BreakWindow: constants.AttachmentTextBreakWindow}).
+		WithFetchLimit(limiter)
 
 	mux := goahttp.NewMuxer()
 	auth := func(ctx context.Context, _ string, _ *security.JWTScheme) (context.Context, error) {
@@ -181,6 +212,8 @@ func TestItxAttachmentTextWireBehavior(t *testing.T) {
 		image.FileContentType = "image/png"
 		link := wireTextRecord()
 		link.Type = "link"
+		uploading := wireTextRecord()
+		uploading.FileUploadStatus = "ongoing"
 		for _, tc := range []struct {
 			name      string
 			meetings  wireTextMeetingAttachments
@@ -200,6 +233,16 @@ func TestItxAttachmentTextWireBehavior(t *testing.T) {
 				http.StatusUnprocessableEntity, "this file is too large to read as text"},
 			{"no text", wireTextMeetingAttachments{record: wireTextRecord()}, wireTextFetcher{data: []byte("x")}, wireTextExtractor{err: textextract.ErrNoText}, wireTextMeetingPath,
 				http.StatusUnprocessableEntity, "no text could be extracted from this file"},
+			{"never fully uploaded", wireTextMeetingAttachments{record: uploading}, wireTextFetcher{}, okExtractor, wireTextMeetingPath,
+				http.StatusNotFound, "this file was never fully uploaded"},
+			{"the storage no longer has the file", wireTextMeetingAttachments{record: wireTextRecord()}, wireTextFetcher{err: fmt.Errorf("status: %w: HTTP 404", domain.ErrFileGone)}, okExtractor, wireTextMeetingPath,
+				http.StatusGone, "this file is no longer stored"},
+			{"password-protected", wireTextMeetingAttachments{record: wireTextRecord()}, wireTextFetcher{data: []byte("x")}, wireTextExtractor{err: textextract.ErrEncrypted}, wireTextMeetingPath,
+				http.StatusUnprocessableEntity, "this file is password-protected"},
+			{"damaged", wireTextMeetingAttachments{record: wireTextRecord()}, wireTextFetcher{data: []byte("x")}, wireTextExtractor{err: textextract.ErrDamaged}, wireTextMeetingPath,
+				http.StatusUnprocessableEntity, "this file is damaged or is not the type it claims"},
+			{"too complex", wireTextMeetingAttachments{record: wireTextRecord()}, wireTextFetcher{data: []byte("x")}, wireTextExtractor{err: textextract.ErrTooComplex}, wireTextMeetingPath,
+				http.StatusUnprocessableEntity, "this file is too complex to read within the service's limits"},
 			{"file host unavailable", wireTextMeetingAttachments{record: wireTextRecord()}, wireTextFetcher{err: fmt.Errorf("HTTP 503")}, okExtractor, wireTextMeetingPath,
 				http.StatusServiceUnavailable, "file could not be retrieved; please retry"},
 			{"invalid meeting id", wireTextMeetingAttachments{record: wireTextRecord()}, wireTextFetcher{}, okExtractor, "/itx/meetings/9636%2F5872728/attachments/" + wireTextAttachmentID + "/text",
@@ -217,6 +260,33 @@ func TestItxAttachmentTextWireBehavior(t *testing.T) {
 				assert.Equal(t, tc.message, body.Message)
 				assert.NotContains(t, rec.Body.String(), "secret-sig")
 			})
+		}
+	})
+
+	t.Run("over the caller's fetch limit is 429 with the contract's message", func(t *testing.T) {
+		replaced := wireTextRecord()
+		meetings := &wireTextMeetingAttachmentsSwitch{records: []*itx.MeetingAttachment{wireTextRecord(), replaced}}
+		replaced.FileSize = 4321
+		h := newTextWireHandlerWithLimit(t, meetings, wireTextFetcher{data: []byte("x")}, okExtractor, &fakeITX{}, ratelimit.New(1, time.Minute))
+
+		rec := wireRequest(h, http.MethodGet, wireTextMeetingPath, "", "")
+		require.Equal(t, http.StatusOK, rec.Code, "response body: %s", rec.Body.String())
+		rec = wireRequest(h, http.MethodGet, wireTextMeetingPath, "", "")
+		require.Equal(t, http.StatusTooManyRequests, rec.Code, "response body: %s", rec.Body.String())
+		var body struct{ Code, Message string }
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		assert.Equal(t, "429", body.Code)
+		assert.Equal(t, "too many requests; please try again shortly", body.Message)
+	})
+
+	t.Run("routes off in this environment: 503 with the contract's message on both routes", func(t *testing.T) {
+		h := newTextWireHandler(t, wireTextMeetingAttachments{record: wireTextRecord()}, wireTextFetcher{}, nil, &fakeITX{})
+		for _, path := range []string{wireTextMeetingPath, wireTextPastPath} {
+			rec := wireRequest(h, http.MethodGet, path, "", "")
+			require.Equal(t, http.StatusServiceUnavailable, rec.Code, "response body: %s", rec.Body.String())
+			var body struct{ Code, Message string }
+			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+			assert.Equal(t, "attachment text is not available in this environment", body.Message)
 		}
 	})
 
@@ -241,6 +311,7 @@ func TestExtractionChildRunsInThisBinary(t *testing.T) {
 		Executable:       exe,
 		MemoryLimitBytes: constants.AttachmentTextExtractMemoryBytes,
 		Budget:           constants.AttachmentTextExtractBudget,
+		TempDir:          t.TempDir(),
 		Limits: textextract.Limits{
 			MaxChars:      constants.AttachmentTextMaxChars,
 			MaxZipEntries: constants.AttachmentTextMaxZipEntries,
@@ -259,7 +330,10 @@ func TestExtractionChildRunsInThisBinary(t *testing.T) {
 		{textextract.FormatPPTX, textextracttest.PPTX(textextracttest.Slide{Texts: []string{"Roadmap"}, Notes: "Say hello"}), "Notes: Say hello"},
 		{textextract.FormatPlain, []byte("plain notes"), "plain notes"},
 	} {
-		res, err := runner.Extract(context.Background(), tc.format, func(context.Context) ([]byte, error) { return tc.data, nil })
+		res, err := runner.Extract(context.Background(), tc.format, func(_ context.Context, dst io.Writer) error {
+			_, err := dst.Write(tc.data)
+			return err
+		})
 		require.NoError(t, err, tc.format)
 		assert.Contains(t, res.Text, tc.want, tc.format)
 	}

@@ -147,3 +147,23 @@ func TestCache_GetOrLoad(t *testing.T) {
 		assert.EqualValues(t, 2, calls.Load())
 	})
 }
+
+func TestCache_Contains(t *testing.T) {
+	ctx := context.Background()
+	c := New(100, 50, 15*time.Minute)
+	now := time.Date(2026, 12, 17, 10, 0, 0, 0, time.UTC)
+	c.now = func() time.Time { return now }
+	var calls atomic.Int32
+
+	assert.False(t, c.Contains("k"), "nothing loaded yet")
+	_, err := c.GetOrLoad(ctx, "k", loader(&calls, "text", 10))
+	require.NoError(t, err)
+	assert.True(t, c.Contains("k"))
+
+	now = now.Add(15 * time.Minute)
+	assert.False(t, c.Contains("k"), "an expired entry is not contained")
+
+	_, err = c.GetOrLoad(ctx, "big", loader(&calls, "text", 60))
+	require.NoError(t, err)
+	assert.False(t, c.Contains("big"), "an entry over the entry cap is served but not kept")
+}

@@ -477,7 +477,7 @@ Access the live docs when the service is running:
 | `/itx/meetings/{meeting_id}/attachments/{attachment_id}` | DELETE | Delete attachment |
 | `/itx/meetings/{meeting_id}/attachments/presign` | POST | Generate presigned upload URL |
 | `/itx/meetings/{meeting_id}/attachments/{attachment_id}/download` | GET | Get download URL |
-| `/itx/meetings/{meeting_id}/attachments/{attachment_id}/text` | GET | Get the file's text, extracted and paged in characters (`offset`, `limit`; PDF, text, Markdown, CSV, .docx, .pptx; no file link). See [Attachment Text API](docs/api-contracts/itx-attachment-text-api.md) |
+| `/itx/meetings/{meeting_id}/attachments/{attachment_id}/text` | GET | Get the file's text, extracted and paged in characters (`offset`, `limit`; PDF, text, Markdown, CSV, .docx, .pptx; no file link; `410` when the storage no longer has the file, `429` over the caller's fetch limit). See [Attachment Text API](docs/api-contracts/itx-attachment-text-api.md) |
 
 #### ITX Past Meeting Attachment Operations
 
@@ -506,7 +506,7 @@ Copy `.env.example` to `.env` for local development. All variables can also be e
 
 ### Attachment Text Configuration (Optional)
 
-The extraction child processes run in the service's container: their memory counts against the pod's limit. With the defaults they add an estimated 384 MiB at their peak; each child's hard limit caps the private writable memory it adds beyond its start (see [Memory budget](docs/api-contracts/itx-attachment-text-api.md#memory-budget)).
+The extraction child processes run in the service's container: their memory counts against the pod's limit. With the defaults they add an estimated 336 MiB at their peak; each child's hard limit caps the private writable memory it adds beyond its start (see [Memory budget](docs/api-contracts/itx-attachment-text-api.md#memory-budget)). At startup the service reads the container's memory and CPU limits and runs only the slots that fit: below 312 MiB or 250m CPU the routes answer `503 attachment text is not available in this environment`. Each fetched file is written to `ATTACHMENT_TEXT_TMP_DIR` for its request only, then deleted (the chart mounts a 64 MiB `emptyDir` there).
 
 | Variable | Description | Default |
 |----------|-------------|---------|
@@ -514,7 +514,10 @@ The extraction child processes run in the service's container: their memory coun
 | `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` | Memory one extraction child may add beyond its start (hard limit), in MiB | `128` |
 | `ATTACHMENT_TEXT_EXTRACT_BUDGET` | Time an extraction child may run before it is killed | `20s` |
 | `ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT` | Time a request waits for a free extraction slot before it answers `503` | `5s` |
-| `TEXT_CACHE_MAX_MB` | Total size of the in-memory text cache, in MiB (`0` keeps nothing) | `32` |
+| `TEXT_CACHE_MAX_MB` | Total size of the in-memory text cache, shared with the transcript route, in MiB (`0` keeps nothing) | `32` |
+| `ATTACHMENT_TEXT_TMP_DIR` | Directory each fetched file is written to for its request only; cleared at startup | `/tmp/attachment-text` |
+| `ATTACHMENT_TEXT_SERVICE_RESERVE_MB` | Memory kept for the rest of the service when the slots that fit under the container's limit are counted, in MiB | `128` |
+| `ATTACHMENT_TEXT_MIN_CPU_MILLICORES` | CPU limit below which the routes are off (`0` skips the check) | `250` |
 
 ### ITX Configuration (Required)
 
@@ -554,7 +557,7 @@ Load the private key from file: `export ITX_CLIENT_PRIVATE_KEY="$(cat path/to/pr
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `TEXT_FETCH_RATE_LIMIT` | Requests that fetch a file to read as text (the transcript route) a caller may make per minute, per replica; `0` turns it off; `429` over it | `10` |
+| `TEXT_FETCH_RATE_LIMIT` | Requests that fetch a file to read as text (the transcript and attachment text routes, one budget; cached answers do not count) a caller may make per minute, per replica; `0` turns it off; `429` over it | `10` |
 
 ### LFID Invite Configuration (Optional)
 

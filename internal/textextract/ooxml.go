@@ -26,15 +26,25 @@ type ooxmlPackage struct {
 // errBudget stops a reader when the decompressed-bytes budget is spent.
 var errBudget = errors.New("decompressed size budget spent")
 
-// openOOXML opens data as a zip archive of at most limits.MaxZipEntries entries.
-// Anything that is not such an archive is ErrNoText.
-func openOOXML(data []byte, limits Limits) (*ooxmlPackage, error) {
-	archive, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+// oleSignature starts an OLE compound file, which is what an encrypted .docx or
+// .pptx is: the encrypted package inside a compound file, not a zip archive.
+var oleSignature = []byte{0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1}
+
+// openOOXML opens the size bytes of r as a zip archive of at most
+// limits.MaxZipEntries entries. An encrypted document is ErrEncrypted, an archive
+// with more entries ErrTooComplex, anything else that is not such an archive
+// ErrDamaged.
+func openOOXML(r io.ReaderAt, size int64, limits Limits) (*ooxmlPackage, error) {
+	archive, err := zip.NewReader(r, size)
 	if err != nil {
-		return nil, fmt.Errorf("%w: not a readable archive", ErrNoText)
+		head := make([]byte, len(oleSignature))
+		if n, _ := r.ReadAt(head, 0); n == len(head) && bytes.Equal(head, oleSignature) {
+			return nil, fmt.Errorf("%w: encrypted office document", ErrEncrypted)
+		}
+		return nil, fmt.Errorf("%w: not a readable archive", ErrDamaged)
 	}
 	if limits.MaxZipEntries > 0 && len(archive.File) > limits.MaxZipEntries {
-		return nil, fmt.Errorf("%w: archive has too many entries", ErrNoText)
+		return nil, fmt.Errorf("%w: archive has too many entries", ErrTooComplex)
 	}
 	files := make(map[string]*zip.File, len(archive.File))
 	for _, f := range archive.File {
@@ -58,11 +68,11 @@ func (p *ooxmlPackage) has(name string) bool {
 func (p *ooxmlPackage) decoder(name string) (*xml.Decoder, func(), error) {
 	f, ok := p.files[name]
 	if !ok {
-		return nil, nil, fmt.Errorf("%w: missing part", ErrNoText)
+		return nil, nil, fmt.Errorf("%w: missing part", ErrDamaged)
 	}
 	rc, err := f.Open()
 	if err != nil {
-		return nil, nil, fmt.Errorf("%w: unreadable part", ErrNoText)
+		return nil, nil, fmt.Errorf("%w: unreadable part", ErrDamaged)
 	}
 	// encoding/xml expands no external entity and reads no DTD, so a part cannot
 	// pull in other content or expand an entity bomb.
@@ -150,10 +160,10 @@ func resolvePart(base, target string) string {
 }
 
 // partError maps a decoding error: a spent budget is not an error (the caller
-// keeps what it read), anything else is ErrNoText.
+// keeps what it read), anything else is ErrDamaged.
 func partError(err error) error {
 	if errors.Is(err, errBudget) {
 		return errBudget
 	}
-	return fmt.Errorf("%w: malformed part", ErrNoText)
+	return fmt.Errorf("%w: malformed part", ErrDamaged)
 }

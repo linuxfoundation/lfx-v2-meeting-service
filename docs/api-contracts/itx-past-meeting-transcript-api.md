@@ -1,6 +1,6 @@
 # Past Meeting Transcript API Contract
 
-This document details the contract of the past meeting transcript endpoint of the LFX v2 Meeting Service. Like the [saved-chat route](itx-past-meeting-chat-api.md), and unlike the other `itx-*` contracts, this route is **not** proxied to the ITX Zoom API: the service reads the past meeting's recording record, fetches the transcript file(s) from the recording provider server side for the authorized caller, and returns the transcript compacted into speaker turns, one page at a time. Nothing is cached, stored or indexed.
+This document details the contract of the past meeting transcript endpoint of the LFX v2 Meeting Service. Like the [saved-chat route](itx-past-meeting-chat-api.md), and unlike the other `itx-*` contracts, this route is **not** proxied to the ITX Zoom API: the service reads the past meeting's recording record, fetches the transcript file(s) from the recording provider server side for the authorized caller, and returns the transcript compacted into speaker turns, one page at a time. The parsed turns are kept in memory for a short time (see Cache); nothing is stored or indexed.
 
 The route is for on-demand reads of one meeting's transcript by a signed-in caller (an LFX MCP tool is the first consumer). It is not meant for polling or bulk export: every request fetches the files from the provider again.
 
@@ -104,7 +104,7 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | `401 Unauthorized` / `403 Forbidden` | Heimdall: no valid token / no `transcript_viewer` relation | Heimdall's |
 | `404 Not Found` | No recording record for the identifier; a soft-deleted record (`_sdc_deleted_at` present, non-null and non-empty: the event pipeline's rule); a transcript tombstone (`transcript_deleted_at` set, whatever file entries remain); or a record with no `TRANSCRIPT` file (including `recording_files: null`). The route never says whether the past meeting itself exists | `no transcript for this past meeting` |
 | `410 Gone` | The link of a transcript file no longer serves the file, which a retry does not fix: the provider answers `403`, `404` or `410`, or answers a `2xx` with an HTML page instead of the file (by its `text/html` label or by its content). An expired link answers `200` with an HTML error page | `transcript is no longer available from the recording provider` |
-| `429 Too Many Requests` | The caller made more fetching requests in the last minute than its limit allows (see Rate limit). Checked after the record is read and a `TRANSCRIPT` file found, before any fetch | `too many requests; please try again shortly` |
+| `429 Too Many Requests` | The caller made more fetching requests in the last minute than its limit allows (see Rate limit). Checked after the record is read and a `TRANSCRIPT` file found, on a request the cache does not answer, before any fetch | `too many requests; please try again shortly` |
 | `500 Internal Server Error` | The recording record exists but cannot be decoded (logged at error level with the identifier only, never the record contents) | `transcript record could not be decoded` |
 | `503 Service Unavailable` | NATS not configured at startup (no recording record reader); the `v1-objects` bucket not yet bound (bound lazily on first use, as for the chat route); a KV read failure; any other failure to fetch a transcript file as WebVTT: link not `https`, connection failure, timeout, any other non-2xx status (`5xx`, `401`, `429` and the rest, decided by the status whatever the body), a content type other than `text/*`, `text/html` or `application/octet-stream`, or a body without the `WEBVTT` signature. One failing file fails the whole request: never a partial transcript | `transcript could not be retrieved; please retry`, `recording record store unavailable`, `recording record could not be read` |
 
@@ -122,9 +122,18 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 
 ### Rate limit
 
-Each caller may make 10 requests that fetch files in any rolling minute, by default. The caller is the principal the gateway passes in its token. The budget is shared with the attachment text routes, once they exist: one count per caller across them. Only a request that goes on to fetch counts; one answered without a fetch (`400`, `404`, `500`, or a refused request) does not. A request over the limit answers `429` and is not counted, so waiting is enough.
+Each caller may make 10 requests that fetch files in any rolling minute, by default. The caller is the principal the gateway passes in its token. The budget is shared with the [attachment text routes](itx-attachment-text-api.md): one count per caller across them. Only a request that goes on to fetch counts; one answered without a fetch (`400`, `404`, `500`, a cached transcript, or a refused request) does not. A request over the limit answers `429` and is not counted, so waiting is enough.
 
 The count is kept in each replica's memory. The chart runs one replica by default; a deployment with several lets a caller make up to the limit on each of them.
+
+### Cache
+
+The parsed turns of a past meeting's transcript are kept in the service's in-memory text cache, the one the attachment text routes use: per pod, 32 MiB in all (or an eighth of the container's memory limit when that is lower, so a small pod where the attachment text routes are off keeps a small cache), an entry living 15 minutes from its read (reading it does not renew it), an entry over 10 MiB served but not kept. It never holds a provider link.
+
+- The recording record is still read on **every** request, before the cache, so a tombstone, a soft-deleted record or a record with no `TRANSCRIPT` file answers `404` whatever is cached.
+- The key is the `meeting_and_occurrence_id` and each `TRANSCRIPT` file's `id` and `file_size`, in session order: a record whose transcript files change is fetched again.
+- A failed fetch or parse is not cached. Concurrent requests for the same transcript while it is being fetched wait for that one fetch.
+- Paging is unchanged: a cached transcript pages exactly as a freshly fetched one.
 
 ## Provider assumptions
 
@@ -133,4 +142,4 @@ The count is kept in each replica's memory. The chart runs one replica by defaul
 
 ## What this route does not change
 
-Nothing indexed or published changes: the recording and transcript index documents, their `public` flags, the FGA messages, the KV mappings and the reindex scripts are untouched, and no transcript text is stored. [`docs/indexer-contract.md`](../indexer-contract.md) and [`docs/fga-contract.md`](../fga-contract.md) are unchanged by this route. The saved-chat route keeps its behaviour and messages: a provider status still answers `503` there.
+Nothing indexed or published changes: the recording and transcript index documents, their `public` flags, the FGA messages, the KV mappings and the reindex scripts are untouched, and no transcript text is stored beyond the in-memory cache. [`docs/indexer-contract.md`](../indexer-contract.md) and [`docs/fga-contract.md`](../fga-contract.md) are unchanged by this route. The saved-chat route keeps its behaviour and messages: a provider status still answers `503` there.

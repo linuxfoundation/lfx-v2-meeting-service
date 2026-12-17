@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"strconv"
 	"unicode"
@@ -15,6 +16,7 @@ import (
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/extractproc"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/ratelimit"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textcache"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textextract"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
@@ -26,10 +28,16 @@ import (
 const (
 	msgInvalidMeetingID      = "invalid meeting ID"
 	msgNoReadableFile        = "no readable file for this attachment"
+	msgFileNeverUploaded     = "this file was never fully uploaded"
 	msgFileTypeNotReadable   = "this file type cannot be read as text"
 	msgFileTooLarge          = "this file is too large to read as text"
 	msgNoTextExtracted       = "no text could be extracted from this file"
+	msgFilePasswordProtected = "this file is password-protected"
+	msgFileDamaged           = "this file is damaged or is not the type it claims"
+	msgFileTooComplex        = "this file is too complex to read within the service's limits"
+	msgFileNoLongerStored    = "this file is no longer stored"
 	msgFileRetrievalFailed   = "file could not be retrieved; please retry"
+	msgAttachmentTextOff     = "attachment text is not available in this environment"
 	attachmentTypeFile       = "file"
 	attachmentUploadComplete = "completed"
 )
@@ -41,7 +49,8 @@ type AttachmentTextWindow struct {
 }
 
 // TextExtractor fetches a file with fetch and extracts its text, bounding the
-// files fetched at once (extractproc.Runner in production).
+// files fetched at once (extractproc.Runner in production). fetch writes the file
+// to the writer the extractor gives it (a temporary file on local disk).
 type TextExtractor interface {
 	Extract(ctx context.Context, format textextract.Format, fetch extractproc.FetchFunc) (textextract.Result, error)
 }
@@ -69,15 +78,25 @@ type AttachmentTextService struct {
 	meetings  domain.ITXMeetingAttachmentClient
 	past      domain.ITXPastMeetingAttachmentClient
 	fetcher   domain.FileFetcher
-	extractor TextExtractor
+	extractor TextExtractor // nil when the routes are off in this environment
 	cache     *textcache.Cache
+	limiter   *ratelimit.Limiter // per-caller fetch limit; nil sets none
 	cfg       AttachmentTextConfig
 }
 
-// NewAttachmentTextService creates an AttachmentTextService.
+// NewAttachmentTextService creates an AttachmentTextService. A nil extractor turns
+// the routes off: every request answers 503 "attachment text is not available in
+// this environment" (the container's limits cannot hold one extraction).
 func NewAttachmentTextService(meetings domain.ITXMeetingAttachmentClient, past domain.ITXPastMeetingAttachmentClient,
 	fetcher domain.FileFetcher, extractor TextExtractor, cache *textcache.Cache, cfg AttachmentTextConfig) *AttachmentTextService {
 	return &AttachmentTextService{meetings: meetings, past: past, fetcher: fetcher, extractor: extractor, cache: cache, cfg: cfg}
+}
+
+// WithFetchLimit sets the per-caller limit on requests that fetch a file, shared
+// with the transcript route; nil (the default) sets none. It returns s.
+func (s *AttachmentTextService) WithFetchLimit(limiter *ratelimit.Limiter) *AttachmentTextService {
+	s.limiter = limiter
+	return s
 }
 
 // attachmentFile is what the routes need of either kind of attachment record.
@@ -160,13 +179,20 @@ func validParentID(id string) bool {
 
 // getText is the one implementation behind both routes.
 //
-// Outcomes: a window out of range is a validation error (400). No such attachment, a
-// link attachment, or an upload not completed is not found (404). A format that is
-// not readable is unsupported (415), checked before the size: a file recorded or
-// streamed over the size cap is unprocessable (422), as is a file with no text, one
-// that does not parse, or an extraction killed at its time or memory limit. ITX, the
-// file host or the extraction slots being unavailable is unavailable (503).
+// Outcomes, in the order they are decided: the routes off in this environment is
+// unavailable (503); a window out of range is a validation error (400); no such
+// attachment or a link attachment is not found (404), as is an upload not completed,
+// with its own message; a format that is not readable is unsupported (415), checked
+// before the size; a file recorded or streamed over the size cap is unprocessable
+// (422); a caller over its fetch limit, on a request the cache does not answer, is
+// too many requests (429); a file the storage no longer serves is gone (410); a file
+// with no text, a password-protected file, a damaged one, or one too complex for
+// the limits is unprocessable (422), each with its own message; ITX, the file host
+// or the extraction slots being unavailable is unavailable (503).
 func (s *AttachmentTextService) getText(ctx context.Context, src attachmentSource, attachmentID string, window AttachmentTextWindow) (*itx.AttachmentTextResponse, error) {
+	if s.extractor == nil {
+		return nil, domain.NewUnavailableError(msgAttachmentTextOff)
+	}
 	if window.Limit < constants.AttachmentTextMinLimit || window.Limit > constants.AttachmentTextMaxLimit {
 		return nil, domain.NewValidationError(fmt.Sprintf("limit must be between %d and %d", constants.AttachmentTextMinLimit, constants.AttachmentTextMaxLimit))
 	}
@@ -184,8 +210,12 @@ func (s *AttachmentTextService) getText(ctx context.Context, src attachmentSourc
 		log.With(logging.ErrKey, err).WarnContext(ctx, "attachment metadata could not be read")
 		return nil, domain.NewUnavailableError(msgFileRetrievalFailed)
 	}
-	if file.fileType != attachmentTypeFile || file.uploadStatus != attachmentUploadComplete {
+	if file.fileType != attachmentTypeFile {
+		// A link attachment: links are never fetched.
 		return nil, domain.NewNotFoundError(msgNoReadableFile)
+	}
+	if file.uploadStatus != attachmentUploadComplete {
+		return nil, domain.NewNotFoundError(msgFileNeverUploaded)
 	}
 	nameForType := file.fileName
 	if nameForType == "" {
@@ -199,7 +229,15 @@ func (s *AttachmentTextService) getText(ctx context.Context, src attachmentSourc
 		return nil, domain.NewUnprocessableError(msgFileTooLarge)
 	}
 
-	value, err := s.cache.GetOrLoad(ctx, attachmentCacheKey(src, attachmentID, file, format), func(loadCtx context.Context) (any, int64, error) {
+	key := attachmentCacheKey(src, attachmentID, file, format)
+	// Only a request that will fetch counts against the caller's limit: one the
+	// cache answers does not.
+	if !s.cache.Contains(key) {
+		if err := allowFetch(ctx, s.limiter); err != nil {
+			return nil, err
+		}
+	}
+	value, err := s.cache.GetOrLoad(ctx, key, func(loadCtx context.Context) (any, int64, error) {
 		res, err := s.load(loadCtx, src, format)
 		if err != nil {
 			return nil, 0, err
@@ -221,21 +259,21 @@ func (s *AttachmentTextService) getText(ctx context.Context, src attachmentSourc
 }
 
 // load gets the presigned link, fetches the file and extracts its text: the work the
-// cache saves. The extractor runs the link request and the fetch under its slot, so
-// the files held in memory are bounded. It runs on a context detached from the
-// request; the fetcher and the extractor bound their own time.
+// cache saves. The extractor runs the link request and the fetch under its slot and
+// gives the fetch a temporary file to write to, so the files on disk are bounded
+// and none is held in memory. It runs on a context detached from the request; the
+// fetcher and the extractor bound their own time.
 func (s *AttachmentTextService) load(ctx context.Context, src attachmentSource, format textextract.Format) (textextract.Result, error) {
-	return s.extractor.Extract(ctx, format, func(ctx context.Context) ([]byte, error) {
+	return s.extractor.Extract(ctx, format, func(ctx context.Context, dst io.Writer) error {
 		link, err := src.downloadURL(ctx)
 		if err != nil {
-			return nil, fmt.Errorf("download link: %w", err)
+			return fmt.Errorf("download link: %w", err)
 		}
-		data, err := s.fetcher.FetchFile(ctx, link, s.cfg.MaxFileBytes)
-		if err != nil {
+		if err := s.fetcher.FetchFile(ctx, link, s.cfg.MaxFileBytes, dst); err != nil {
 			// The fetcher's errors carry no URL.
-			return nil, fmt.Errorf("fetch: %w", err)
+			return fmt.Errorf("fetch: %w", err)
 		}
-		return data, nil
+		return nil
 	})
 }
 
@@ -246,8 +284,18 @@ func mapTextLoadError(err error) error {
 		return domain.NewUnprocessableError(msgFileTooLarge)
 	case errors.Is(err, textextract.ErrUnsupported):
 		return domain.NewUnsupportedMediaTypeError(msgFileTypeNotReadable)
-	case errors.Is(err, textextract.ErrNoText), errors.Is(err, extractproc.ErrFailed):
+	case errors.Is(err, domain.ErrFileGone):
+		// The record says uploaded, but the storage answers not-found or forbidden.
+		return domain.NewGoneError(msgFileNoLongerStored)
+	case errors.Is(err, textextract.ErrNoText):
 		return domain.NewUnprocessableError(msgNoTextExtracted)
+	case errors.Is(err, textextract.ErrEncrypted):
+		return domain.NewUnprocessableError(msgFilePasswordProtected)
+	case errors.Is(err, textextract.ErrDamaged):
+		return domain.NewUnprocessableError(msgFileDamaged)
+	case errors.Is(err, textextract.ErrTooComplex), errors.Is(err, extractproc.ErrFailed):
+		// The archive limits, or the time or memory budget, were spent.
+		return domain.NewUnprocessableError(msgFileTooComplex)
 	case domain.GetErrorType(err) == domain.ErrorTypeNotFound:
 		// Deleted between the metadata read and the link request.
 		return domain.NewNotFoundError(msgNoReadableFile)

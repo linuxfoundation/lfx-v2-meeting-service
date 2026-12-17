@@ -54,6 +54,30 @@ const (
 	// ATTACHMENT_TEXT_EXTRACT_MEMORY_MB, in MiB).
 	AttachmentTextExtractMemoryBytes int64 = 128 * 1024 * 1024
 
+	// AttachmentTextChildStartBytes is what one extraction child holds resident when it
+	// starts, before it reads the file (measured: about 3 MiB of anonymous memory).
+	AttachmentTextChildStartBytes int64 = 4 * 1024 * 1024
+
+	// AttachmentTextServiceSlotBytes is what the service holds for one running
+	// extraction: the child's output being decoded (up to MaxChars*6 bytes of JSON)
+	// and the decoded text (up to MaxChars*4 bytes). The fetched file is on disk.
+	AttachmentTextServiceSlotBytes int64 = 20 * 1024 * 1024
+
+	// AttachmentTextServiceReserveBytes is the memory kept for everything else the
+	// service does when the slots that fit under the container's limit are counted
+	// (environment: ATTACHMENT_TEXT_SERVICE_RESERVE_MB, in MiB).
+	AttachmentTextServiceReserveBytes int64 = 128 * 1024 * 1024
+
+	// AttachmentTextMinCPUMillicores is the CPU limit below which the routes are off:
+	// at 250m a 20-second budget is 5 seconds of CPU time (environment:
+	// ATTACHMENT_TEXT_MIN_CPU_MILLICORES).
+	AttachmentTextMinCPUMillicores int64 = 250
+
+	// AttachmentTextTempDir is where each fetched file is written for the length of
+	// its request (environment: ATTACHMENT_TEXT_TMP_DIR). The chart mounts an emptyDir
+	// there, sized for the slots.
+	AttachmentTextTempDir = "/tmp/attachment-text"
+
 	// TextCacheTTL is how long a cached text lives from its load; reads do not renew it.
 	TextCacheTTL = 15 * time.Minute
 

@@ -22,6 +22,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 
 	apieventing "github.com/linuxfoundation/lfx-v2-meeting-service/cmd/meeting-api/eventing"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/cgrouplimits"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/extractproc"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/chatfile"
@@ -52,7 +53,7 @@ func main() {
 	// binary (internal/extractproc). That mode is checked first: it reads one file from
 	// stdin, writes its text to stdout and exits, and starts nothing else.
 	if extractproc.IsChild(os.Args) {
-		os.Exit(extractproc.ChildMain(os.Args[2:], os.Stdin, os.Stdout))
+		os.Exit(extractproc.ChildMain(os.Args[2:], os.Stdout))
 	}
 	os.Exit(run())
 }
@@ -218,18 +219,24 @@ func run() int {
 	itxPastMeetingSummaryService := itxservice.NewPastMeetingSummaryService(itxClient.PastMeetingSummaries(), userMetadataReader, pastMeetingAuthz)
 	itxPastMeetingChatService := itxservice.NewPastMeetingChatService(recordingRecords, chatFileFetcher, constants.PastMeetingChatMaxBytes)
 	// The transcript route reads the same record and fetches with the same fetcher and bounds.
-	// One per-caller budget for every route that fetches a file to read as text.
+	// One per-caller budget, and one text cache, for every route that fetches a file
+	// to read as text: the transcript route and the attachment text routes.
 	textFetchLimiter := ratelimit.New(parseTextFetchRateLimit(), constants.TextFetchRateWindow)
+	containerLimits := readContainerLimits(ctx)
+	textCacheBytes := textCacheBytesFor(env.AttachmentTextConfig.CacheMaxBytes, containerLimits.MemoryBytes)
+	if textCacheBytes < env.AttachmentTextConfig.CacheMaxBytes {
+		slog.WarnContext(ctx, "text cache bound lowered to fit the container's memory limit", "cache_bytes", textCacheBytes)
+	}
+	textCache := textcache.New(textCacheBytes, constants.TextCacheMaxEntryBytes, constants.TextCacheTTL)
 	itxPastMeetingTranscriptService := itxservice.NewPastMeetingTranscriptService(recordingRecords, chatFileFetcher,
-		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars).WithFetchLimit(textFetchLimiter)
+		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars).
+		WithFetchLimit(textFetchLimiter).WithCache(textCache)
 	itxPastMeetingParticipantService := itxservice.NewPastMeetingParticipantService(itxClient.Participants(), idMapper, userMetadataReader)
 	itxMeetingAttachmentService := itxservice.NewMeetingAttachmentService(itxClient.MeetingAttachments(), userMetadataReader)
 	itxPastMeetingAttachmentService := itxservice.NewPastMeetingAttachmentService(itxClient.PastMeetingAttachments(), userMetadataReader)
-	itxAttachmentTextService, err := newAttachmentTextService(env.AttachmentTextConfig, itxClient)
-	if err != nil {
-		slog.With(logging.ErrKey, err).Error("error setting up the attachment text routes")
-		return 1
-	}
+	attachmentTextCfg := env.AttachmentTextConfig
+	attachmentTextCfg.CacheMaxBytes = textCacheBytes
+	itxAttachmentTextService := newAttachmentTextService(ctx, attachmentTextCfg, containerLimits, itxClient, textCache, textFetchLimiter)
 	authService := service.NewAuthService(jwtAuth)
 	slog.InfoContext(ctx, "ITX proxy client initialized")
 
@@ -465,14 +472,60 @@ func startPreferredEmailResponder(ctx context.Context, env environment, natsURL 
 	return responder, nc
 }
 
+// readContainerLimits reads the container's memory and CPU limits from its cgroup.
+// Unknown limits are no limits: the text routes then run as configured, and that is
+// logged.
+func readContainerLimits(ctx context.Context) cgrouplimits.Limits {
+	limits, err := cgrouplimits.Read(cgrouplimits.DefaultRoot)
+	if err != nil {
+		slog.With(logging.ErrKey, err).WarnContext(ctx, "container limits could not be read; attachment text runs as configured")
+		return cgrouplimits.Limits{}
+	}
+	return limits
+}
+
+// textCacheBytesFor bounds the shared text cache to an eighth of the container's
+// memory limit, when one is set: the transcript route keeps using the cache where
+// the attachment text routes are off for lack of memory.
+func textCacheBytesFor(configured, memoryLimitBytes int64) int64 {
+	if memoryLimitBytes > 0 && configured > memoryLimitBytes/8 {
+		return memoryLimitBytes / 8
+	}
+	return configured
+}
+
 // newAttachmentTextService wires the attachment text routes: a fetcher with the
-// attachment bounds, the extraction child processes and the shared text cache.
-func newAttachmentTextService(cfg attachmentTextConfig, itxClient *itxclient.Client) (*itxservice.AttachmentTextService, error) {
+// attachment bounds, the extraction child processes, the shared text cache and the
+// shared fetch limit. It reads the container's limits first and runs only the
+// extraction slots that fit under them; when none fits, or the extraction cannot be
+// set up, the routes are off (503 "attachment text is not available in this
+// environment") and the rest of the service runs as usual. Either is logged once.
+func newAttachmentTextService(ctx context.Context, cfg attachmentTextConfig, limits cgrouplimits.Limits, itxClient *itxclient.Client,
+	cache *textcache.Cache, limiter *ratelimit.Limiter) *itxservice.AttachmentTextService {
+	off := func(reason string) *itxservice.AttachmentTextService {
+		slog.WarnContext(ctx, "attachment text routes are off in this environment", "reason", reason)
+		return newAttachmentTextServiceWith(itxClient, nil, cache, limiter)
+	}
+
+	slots, reason := extractproc.SlotsFor(limits.MemoryBytes, limits.CPUMillicores, extractproc.Needs{
+		ReserveBytes:     cfg.ServiceReserve,
+		CacheBytes:       cfg.CacheMaxBytes,
+		SlotBytes:        cfg.ExtractMemoryBytes + constants.AttachmentTextChildStartBytes + constants.AttachmentTextServiceSlotBytes,
+		MinCPUMillicores: cfg.MinCPUMillicores,
+	}, cfg.ExtractConcurrency)
+	if slots == 0 {
+		return off(reason)
+	}
+	if reason != "" {
+		slog.WarnContext(ctx, "attachment text runs fewer extraction slots than configured", "slots", slots, "reason", reason)
+	}
+
 	runner, err := extractproc.New(extractproc.Config{
-		Concurrency:      cfg.ExtractConcurrency,
+		Concurrency:      slots,
 		SlotWait:         cfg.ExtractSlotWait,
 		Budget:           cfg.ExtractBudget,
 		MemoryLimitBytes: cfg.ExtractMemoryBytes,
+		TempDir:          cfg.TempDir,
 		Limits: textextract.Limits{
 			MaxChars:      constants.AttachmentTextMaxChars,
 			MaxZipEntries: constants.AttachmentTextMaxZipEntries,
@@ -480,18 +533,25 @@ func newAttachmentTextService(cfg attachmentTextConfig, itxClient *itxclient.Cli
 		},
 	})
 	if err != nil {
-		return nil, err
+		slog.With(logging.ErrKey, err).ErrorContext(ctx, "attachment text extraction could not be set up")
+		return off("the extraction could not be set up")
 	}
-	cache := textcache.New(cfg.CacheMaxBytes, constants.TextCacheMaxEntryBytes, constants.TextCacheTTL)
+	slog.InfoContext(ctx, "attachment text routes are on", "slots", slots)
+	return newAttachmentTextServiceWith(itxClient, runner, cache, limiter)
+}
+
+// newAttachmentTextServiceWith builds the service on extractor (nil: routes off).
+func newAttachmentTextServiceWith(itxClient *itxclient.Client, extractor itxservice.TextExtractor,
+	cache *textcache.Cache, limiter *ratelimit.Limiter) *itxservice.AttachmentTextService {
 	return itxservice.NewAttachmentTextService(
 		itxClient.MeetingAttachments(),
 		itxClient.PastMeetingAttachments(),
 		chatfile.NewFetcher(constants.AttachmentTextFetchTimeout, nil),
-		runner,
+		extractor,
 		cache,
 		itxservice.AttachmentTextConfig{
 			MaxFileBytes: constants.AttachmentTextMaxFileBytes,
 			BreakWindow:  constants.AttachmentTextBreakWindow,
 		},
-	), nil
+	).WithFetchLimit(limiter)
 }

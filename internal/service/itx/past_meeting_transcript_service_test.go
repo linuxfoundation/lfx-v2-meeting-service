@@ -20,6 +20,7 @@ import (
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain/models"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/ratelimit"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textcache"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/models/itx"
 )
@@ -128,6 +129,86 @@ func TestPastMeetingTranscriptService_GetPastMeetingTranscript(t *testing.T) {
 
 		_, err = svc.GetPastMeetingTranscript(bob, chatID, defaultTranscriptWindow())
 		assert.NoError(t, err, "each caller has its own budget")
+	})
+
+	t.Run("with the shared cache: the record is read every time, the files fetched once", func(t *testing.T) {
+		svc, reader, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
+		svc.WithCache(textcache.New(1<<20, 1<<20, time.Minute))
+
+		first, err := svc.GetPastMeetingTranscript(context.Background(), chatID, defaultTranscriptWindow())
+		require.NoError(t, err)
+		second, err := svc.GetPastMeetingTranscript(context.Background(), chatID, PastMeetingTranscriptWindow{Limit: 2, Offset: 1})
+		require.NoError(t, err)
+		assert.Len(t, reader.calls, 2, "the record is read on every request")
+		assert.Equal(t, []string{transcriptLinkA, transcriptLinkB}, fetcher.calls, "the files are fetched once")
+		assert.Equal(t, first.Turns[1:3], second.Turns, "a cached transcript pages the same")
+	})
+
+	t.Run("with the shared cache: a tombstone after a cached read is 404", func(t *testing.T) {
+		svc, reader, _ := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
+		svc.WithCache(textcache.New(1<<20, 1<<20, time.Minute))
+		_, err := svc.GetPastMeetingTranscript(context.Background(), chatID, defaultTranscriptWindow())
+		require.NoError(t, err)
+		reader.record.TranscriptDeletedAt = "2026-12-03T10:00:00Z"
+		_, err = svc.GetPastMeetingTranscript(context.Background(), chatID, defaultTranscriptWindow())
+		assert.Equal(t, domain.ErrorTypeNotFound, domain.GetErrorType(err))
+	})
+
+	t.Run("with the shared cache: a changed set of transcript files is fetched again", func(t *testing.T) {
+		svc, reader, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
+		svc.WithCache(textcache.New(1<<20, 1<<20, time.Minute))
+		_, err := svc.GetPastMeetingTranscript(context.Background(), chatID, defaultTranscriptWindow())
+		require.NoError(t, err)
+		reader.record.RecordingFiles[1].FileSize = 201
+		_, err = svc.GetPastMeetingTranscript(context.Background(), chatID, defaultTranscriptWindow())
+		require.NoError(t, err)
+		assert.Len(t, fetcher.calls, 4)
+	})
+
+	t.Run("with the shared cache: a cached transcript is not counted against the fetch limit, and keeps no link", func(t *testing.T) {
+		svc, _, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
+		cache := textcache.New(1<<20, 1<<20, time.Minute)
+		svc.WithCache(cache).WithFetchLimit(ratelimit.New(1, time.Minute))
+		alice := context.WithValue(context.Background(), constants.PrincipalContextID, "alice")
+		for i := 0; i < 3; i++ {
+			_, err := svc.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+			require.NoError(t, err, "request %d", i)
+		}
+		assert.Len(t, fetcher.calls, 2)
+
+		key := transcriptCacheKey(chatID, selectRecordingFiles(twoSessionTranscriptRecord().RecordingFiles, "TRANSCRIPT"))
+		value, err := cache.GetOrLoad(context.Background(), key, func(context.Context) (any, int64, error) {
+			t.Fatal("the transcript should be cached")
+			return nil, 0, nil
+		})
+		require.NoError(t, err)
+		for _, session := range value.([]transcriptSession) {
+			assert.Empty(t, session.file.DownloadURL)
+			assert.Empty(t, session.file.PlayURL)
+		}
+	})
+
+	t.Run("with the shared cache: a request that ends while it waits for the fetch is 503", func(t *testing.T) {
+		release := make(chan struct{})
+		defer close(release)
+		reader := &fakeRecordingRecordReader{record: twoSessionTranscriptRecord()}
+		svc := NewPastMeetingTranscriptService(reader, blockingTextFetcher{release: release}, 1<<20, 40000).
+			WithCache(textcache.New(1<<20, 1<<20, time.Minute))
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		_, err := svc.GetPastMeetingTranscript(ctx, chatID, defaultTranscriptWindow())
+		require.Error(t, err)
+		assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err))
+	})
+
+	t.Run("with the shared cache: a failed fetch is not cached", func(t *testing.T) {
+		svc, _, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), map[string]string{transcriptLinkA: vttSessionA})
+		svc.WithCache(textcache.New(1<<20, 1<<20, time.Minute))
+		_, err := svc.GetPastMeetingTranscript(context.Background(), chatID, defaultTranscriptWindow())
+		require.Error(t, err)
+		fetcher.bodies[transcriptLinkB] = vttSessionB
+		_, err = svc.GetPastMeetingTranscript(context.Background(), chatID, defaultTranscriptWindow())
+		require.NoError(t, err)
 	})
 
 	t.Run("returns the turns of all sessions in recording order", func(t *testing.T) {
@@ -495,3 +576,11 @@ func turnLines(turns []itx.PastMeetingTranscriptTurn) []string {
 }
 
 func intPtr(i int) *int { return &i }
+
+// blockingTextFetcher holds every fetch until release is closed.
+type blockingTextFetcher struct{ release chan struct{} }
+
+func (f blockingTextFetcher) FetchText(context.Context, string, int64) ([]byte, bool, error) {
+	<-f.release
+	return nil, false, errors.New("released")
+}

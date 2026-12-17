@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 )
 
 func TestNormalizeLFXEnvironment(t *testing.T) {
@@ -110,3 +112,39 @@ func TestParseNATSRespondersEnabled_SameRuleAsEventProcessingEnabled(t *testing.
 }
 
 func strPtr(s string) *string { return &s }
+
+func TestParseAttachmentTextConfig(t *testing.T) {
+	const mib = 1024 * 1024
+	t.Run("unset gives the defaults", func(t *testing.T) {
+		for _, name := range []string{"ATTACHMENT_TEXT_TMP_DIR", "ATTACHMENT_TEXT_SERVICE_RESERVE_MB", "ATTACHMENT_TEXT_MIN_CPU_MILLICORES"} {
+			t.Setenv(name, "")
+		}
+		cfg := parseAttachmentTextConfig()
+		assert.Equal(t, constants.AttachmentTextTempDir, cfg.TempDir)
+		assert.Equal(t, constants.AttachmentTextServiceReserveBytes, cfg.ServiceReserve)
+		assert.Equal(t, constants.AttachmentTextMinCPUMillicores, cfg.MinCPUMillicores)
+	})
+
+	t.Run("set values are read; an invalid one gives the default", func(t *testing.T) {
+		t.Setenv("ATTACHMENT_TEXT_TMP_DIR", "/scratch/text")
+		t.Setenv("ATTACHMENT_TEXT_SERVICE_RESERVE_MB", "96")
+		t.Setenv("ATTACHMENT_TEXT_MIN_CPU_MILLICORES", "lots")
+		cfg := parseAttachmentTextConfig()
+		assert.Equal(t, "/scratch/text", cfg.TempDir)
+		assert.Equal(t, int64(96*mib), cfg.ServiceReserve)
+		assert.Equal(t, constants.AttachmentTextMinCPUMillicores, cfg.MinCPUMillicores)
+	})
+
+	t.Run("zero turns the CPU check off", func(t *testing.T) {
+		t.Setenv("ATTACHMENT_TEXT_MIN_CPU_MILLICORES", "0")
+		assert.Zero(t, parseAttachmentTextConfig().MinCPUMillicores)
+	})
+}
+
+func TestTextCacheBytesFor(t *testing.T) {
+	const mib = int64(1024 * 1024)
+	assert.Equal(t, 32*mib, textCacheBytesFor(32*mib, 0), "no limit: as configured")
+	assert.Equal(t, 32*mib, textCacheBytesFor(32*mib, 512*mib), "the chart's default limit keeps the default")
+	assert.Equal(t, 8*mib, textCacheBytesFor(32*mib, 64*mib), "a small limit lowers it to an eighth")
+	assert.Equal(t, int64(0), textCacheBytesFor(0, 64*mib), "0 keeps nothing")
+}

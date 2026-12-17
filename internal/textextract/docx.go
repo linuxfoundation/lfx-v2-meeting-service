@@ -30,15 +30,15 @@ func (p *ooxmlPackage) mainPart(fallback string) (string, error) {
 	if p.has(fallback) {
 		return fallback, nil
 	}
-	return "", fmt.Errorf("%w: no main document part", ErrNoText)
+	return "", fmt.Errorf("%w: no main document part", ErrDamaged)
 }
 
 // extractDOCX writes the body's paragraphs in order, one per line, and each
 // table row as one line of its cells joined by " | " (a cell's paragraphs joined
 // by spaces). Deleted text of tracked changes and field codes are not text.
 // Headers, footers, comments and notes are not read.
-func extractDOCX(data []byte, limits Limits, out *textBuffer) error {
-	pkg, err := openOOXML(data, limits)
+func extractDOCX(r io.ReaderAt, size int64, limits Limits, out *textBuffer) error {
+	pkg, err := openOOXML(r, size, limits)
 	if err != nil {
 		return err
 	}
