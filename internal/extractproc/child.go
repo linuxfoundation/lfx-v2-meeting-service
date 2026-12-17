@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"runtime"
 	"runtime/debug"
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textextract"
@@ -31,6 +32,10 @@ func ChildMain(args []string, in io.Reader, out io.Writer) int {
 // that never finishes). It limits the process's own memory and lowers its
 // priority before it reads the file.
 func RunChild(args []string, in io.Reader, out io.Writer, extract ExtractFunc) int {
+	// One CPU for the extraction and its garbage collector. Resizing the scheduler
+	// allocates, so it happens before the hard memory limit is set.
+	runtime.GOMAXPROCS(1)
+
 	if len(args) != 1 {
 		return 2
 	}

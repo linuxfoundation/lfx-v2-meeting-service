@@ -91,6 +91,19 @@ type paragraphWriter struct {
 	inT   bool
 	para  strings.Builder
 	cells []*tableRow // open table rows, innermost last
+	skip  int         // depth inside a skipped subtree (see skippedSubtree)
+}
+
+// markupCompatibilityNS is the namespace of mc:AlternateContent.
+const markupCompatibilityNS = "http://schemas.openxmlformats.org/markup-compatibility/2006"
+
+// skippedSubtree reports whether an element's whole subtree is not text:
+//   - mc:Fallback, the older copy of content an mc:AlternateContent also holds in
+//     its mc:Choice (Word writes every text box twice this way, PowerPoint some
+//     shapes), so its text would be read twice;
+//   - w:moveFrom, the source of a tracked move, whose text w:moveTo holds.
+func skippedSubtree(name xml.Name) bool {
+	return (name.Space == markupCompatibilityNS && name.Local == "Fallback") || name.Local == "moveFrom"
 }
 
 type tableRow struct {
@@ -99,6 +112,9 @@ type tableRow struct {
 }
 
 func (w *paragraphWriter) token(tok xml.Token) {
+	if w.skipping(tok) {
+		return
+	}
 	switch t := tok.(type) {
 	case xml.StartElement:
 		switch t.Name.Local {
@@ -144,6 +160,25 @@ func (w *paragraphWriter) token(tok xml.Token) {
 			w.para.Write(t)
 		}
 	}
+}
+
+// skipping reports whether tok is inside (or opens or closes) a skipped subtree.
+func (w *paragraphWriter) skipping(tok xml.Token) bool {
+	switch t := tok.(type) {
+	case xml.StartElement:
+		if w.skip > 0 || skippedSubtree(t.Name) {
+			w.skip++
+			return true
+		}
+	case xml.EndElement:
+		if w.skip > 0 {
+			w.skip--
+			return true
+		}
+	default:
+		return w.skip > 0
+	}
+	return false
 }
 
 func (w *paragraphWriter) row() *tableRow {

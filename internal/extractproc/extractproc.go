@@ -150,7 +150,8 @@ func (r *Runner) run(ctx context.Context, format textextract.Format, data []byte
 		return textextract.Result{}, fmt.Errorf("%w: %v", ErrFailed, err)
 	}
 	cmd := exec.CommandContext(ctx, r.cfg.Executable, ChildArg, string(req)) // #nosec G204 -- own binary, fixed arguments
-	cmd.Env = append([]string{"GOMAXPROCS=1"}, r.cfg.Env...)
+	// A non-nil Env replaces the parent's environment: empty unless a test sets a marker.
+	cmd.Env = append([]string{}, r.cfg.Env...)
 	cmd.Stdin = bytes.NewReader(data)
 	cmd.Stderr = nil // discarded: a crash message may quote the file
 	// After a kill, stop waiting for output after a second.

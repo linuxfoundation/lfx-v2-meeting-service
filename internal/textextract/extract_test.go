@@ -100,6 +100,20 @@ func TestExtract(t *testing.T) {
 		assert.Zero(t, res.PageCount)
 	})
 
+	t.Run("a text box written twice (mc:AlternateContent) and a tracked move are read once", func(t *testing.T) {
+		body := `<w:p xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><w:r><w:t>Anchor</w:t></w:r><w:r>` +
+			`<mc:AlternateContent><mc:Choice Requires="wps"><w:drawing><w:txbxContent>` + textextracttest.Para("Box text") + `</w:txbxContent></w:drawing></mc:Choice>` +
+			`<mc:Fallback><w:pict><w:txbxContent>` + textextracttest.Para("Box text") + `</w:txbxContent></w:pict></mc:Fallback></mc:AlternateContent>` +
+			`</w:r></w:p>` +
+			`<w:moveFrom><w:p><w:r><w:t>Moved</w:t></w:r></w:p></w:moveFrom>` +
+			`<w:moveTo><w:p><w:r><w:t>Moved</w:t></w:r></w:p></w:moveTo>`
+		res, err := Extract(FormatDOCX, textextracttest.DOCX(body), testLimits)
+		require.NoError(t, err)
+		assert.Equal(t, 1, strings.Count(res.Text, "Box text"), "text: %q", res.Text)
+		assert.Equal(t, 1, strings.Count(res.Text, "Moved"), "text: %q", res.Text)
+		assert.Contains(t, res.Text, "Anchor")
+	})
+
 	t.Run("pptx slides in presentation order with notes, without slide furniture", func(t *testing.T) {
 		data := textextracttest.PPTX(
 			textextracttest.Slide{Texts: []string{"Title slide", "Subtitle"}, Notes: "Welcome everyone"},

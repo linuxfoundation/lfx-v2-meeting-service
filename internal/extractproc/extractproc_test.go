@@ -8,6 +8,7 @@ import (
 	"errors"
 	"os"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -25,11 +26,17 @@ const childEnv = "EXTRACTPROC_TEST_CHILD=1"
 // spins on the CPU until it is killed.
 const formatSpin textextract.Format = "spin"
 
+// formatEnv makes the test child return its environment as the text.
+const formatEnv textextract.Format = "env"
+
 // TestMain runs the test binary as the extraction child when the parent started
 // it so, with the real extraction for every format but formatSpin.
 func TestMain(m *testing.M) {
 	if os.Getenv("EXTRACTPROC_TEST_CHILD") == "1" && IsChild(os.Args) {
 		os.Exit(RunChild(os.Args[2:], os.Stdin, os.Stdout, func(f textextract.Format, data []byte, l textextract.Limits) (textextract.Result, error) {
+			if f == formatEnv {
+				return textextract.Result{Text: strings.Join(os.Environ(), "\n")}, nil
+			}
 			if f == formatSpin {
 				for n := 0; ; n++ {
 					_ = n
@@ -70,6 +77,14 @@ func TestRunner_Extract(t *testing.T) {
 		assert.Contains(t, res.Text, "[page 1]")
 		assert.Contains(t, res.Text, "Hello from page one")
 		assert.Equal(t, 1, res.PageCount)
+	})
+
+	t.Run("the child gets none of the parent's environment", func(t *testing.T) {
+		t.Setenv("PARENT_ONLY_SETTING", "must-not-reach-the-child")
+		r := newTestRunner(t, Config{})
+		res, err := r.Extract(context.Background(), formatEnv, bytesOf([]byte("x")))
+		require.NoError(t, err)
+		assert.Equal(t, childEnv, res.Text, "only the test's own marker")
 	})
 
 	t.Run("reports no text and unsupported as the child does", func(t *testing.T) {

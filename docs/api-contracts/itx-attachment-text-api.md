@@ -76,7 +76,7 @@ The format comes from the recorded `file_content_type`; when that is generic (`a
 |---|---|---|---|
 | PDF | `application/pdf` | `.pdf` | each page's text in order, each page preceded by a line `[page N]` |
 | Plain text, Markdown, CSV | `text/plain`, `text/markdown`, `text/x-markdown`, `text/csv` | `.txt`, `.text`, `.md`, `.markdown`, `.csv` | as written; invalid UTF-8 replaced by U+FFFD |
-| Word | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | `.docx` | the body's paragraphs in order; a table row as one line of its cells joined by ` \| `. Deleted text of tracked changes and field codes are not text; headers, footers, comments and notes are not read |
+| Word | `application/vnd.openxmlformats-officedocument.wordprocessingml.document` | `.docx` | the body's paragraphs in order; a table row as one line of its cells joined by ` \| `. A text box is read once (the compatibility copy Word writes beside it is skipped). Deleted text and the source of a move in tracked changes, and field codes, are not text; headers, footers, comments and notes are not read |
 | PowerPoint | `application/vnd.openxmlformats-officedocument.presentationml.presentation` | `.pptx` | each slide in presentation order, preceded by a line `[slide N]`: its text in shape order, then its speaker notes after `Notes: `. Slide numbers, dates, headers and footers are left out |
 
 The legacy binary formats (`.doc`, `.ppt`), spreadsheets and images are not read. A scanned PDF has no text layer and answers `422`.
@@ -106,7 +106,7 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 1. The attachment's record is read from ITX on **every** request. Its type, upload status, media type and size decide the `404`, `415` and the size `422` before anything else, and before the cache.
 2. The text is looked up in the in-memory cache (below).
 3. On a miss, the request takes an extraction slot (at most 2 per pod; a request that waits more than 5 seconds for one answers `503`). Under the slot, the service asks ITX for the presigned link and fetches the file: `https` only, at most 5 redirects, each `https`, with the `Referer` header removed, 30 seconds for the whole exchange, and the body counted on the stream against the 25 MiB cap. The fetch client is a plain `net/http` client, deliberately not instrumented with `otelhttp`, whose spans would carry the full link.
-4. Still under the slot, the service starts its own binary again in a hidden extraction mode, with an empty environment, writes the file to the child's standard input and reads the text from its standard output. Before it reads the file, the child sets a hard limit on its own memory (`RLIMIT_DATA`, 128 MiB) and lowers its CPU priority. The parent kills the child at 20 seconds; past its memory limit the child dies by itself. Either way the request answers `422 no text could be extracted from this file`, and the slot is released once the process has been reaped.
+4. Still under the slot, the service starts its own binary again in a hidden extraction mode, with an empty environment, writes the file to the child's standard input and reads the text from its standard output. Before it reads the file, the child limits itself to one CPU, lowers the CPU priority of its threads and sets a hard limit on its own memory (`RLIMIT_DATA`, 128 MiB). The parent kills the child at 20 seconds; past its memory limit the child dies by itself. Either way the request answers `422 no text could be extracted from this file`, and the slot is released once the process has been reaped.
 
 A slot is held at most for the ITX link request, the 30-second fetch, the 20-second extraction and the reaping of the child: a fixed time, whatever the file. Concurrent requests for the same file while it is being read wait for that one read. A failed read is not cached, so a file that cannot be read is tried again by the next request, under the same bounds.
 
@@ -150,7 +150,7 @@ The chart's default limit is 512 MiB, which leaves about 134 MiB for the rest of
 ### What remains after these bounds
 
 - The hard memory limit applies on Linux, where the service runs. A build for another system extracts under the Go runtime's soft limit only.
-- A file that is slow to parse holds its slot for up to the 20-second budget, and the next request for it starts the same work again (failures are not cached). Repeated requests for such a file can keep both slots of a pod busy, one budget at a time; other requests then wait up to 5 seconds and answer `503` until a slot frees.
+- A file that is slow to fetch or to parse holds its slot for up to the fetch timeout plus the 20-second budget, and the next request for it starts the same work again (failures are not cached). Repeated requests for such files (one file, or several different ones, which do not share a read) can keep both slots of a pod busy; other text requests then wait up to 5 seconds and answer `503` until a slot frees. This limits these routes only: the slots, the child's memory limit and its lower priority keep the rest of the service's routes and its event processing out of it. There is no per-caller limit.
 - The PDF library decompresses a page's content in memory without a byte cap of its own; the child's memory limit is what bounds it.
 
 The decompression-bomb, never-ending-parse and busy-slot cases are pinned by `internal/extractproc/extractproc_test.go`; the child running in the service binary under the production memory limit by `cmd/meeting-api/api_itx_attachment_text_test.go`.
@@ -163,7 +163,7 @@ The decompression-bomb, never-ending-parse and busy-slot cases are pinned by `in
 
 ## Provider assumptions
 
-- The presigned link from ITX's download endpoint serves the uploaded bytes over `https` without further credentials, as it does for the download route's clients.
+- The presigned link from ITX's download endpoint serves the uploaded bytes over `https` without further credentials, as it does for the download route's clients. The service fetches the link ITX returns for an attachment its record shows as an uploaded file; an attachment's type cannot change after it is created (an update must repeat the stored type), so a link attachment's URL is never fetched.
 - `file_content_type`, `file_size`, `updated_at` and `file_uploaded_at` in the record describe the uploaded file; a re-upload changes at least one of them.
 
 ## What these routes do not change
