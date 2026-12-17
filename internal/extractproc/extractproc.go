@@ -39,6 +39,11 @@ const ChildArg = "__extract-text"
 // ErrBusy means no extraction slot came free within the slot wait.
 var ErrBusy = errors.New("no text extraction slot free")
 
+// ErrUnavailable means the extraction could not run: the child did not start,
+// refused to read the file without its memory limit, or failed on its own
+// input or output. It is a fault of the deployment, not of the file.
+var ErrUnavailable = errors.New("text extraction could not run")
+
 // ErrFailed means the extraction did not finish: the child was killed at the
 // time budget, died (past its memory limit, among others) or answered nothing
 // usable. The error carries nothing of the file.
@@ -148,7 +153,7 @@ func (r *Runner) run(ctx context.Context, format textextract.Format, data []byte
 
 	req, err := json.Marshal(childRequest{Format: format, MemoryLimitBytes: r.cfg.MemoryLimitBytes, Limits: r.cfg.Limits})
 	if err != nil {
-		return textextract.Result{}, fmt.Errorf("%w: %v", ErrFailed, err)
+		return textextract.Result{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	cmd := exec.CommandContext(ctx, r.cfg.Executable, ChildArg, string(req)) // #nosec G204 -- own binary, fixed arguments
 	// A non-nil Env replaces the parent's environment: empty unless a test sets a marker.
@@ -159,10 +164,10 @@ func (r *Runner) run(ctx context.Context, format textextract.Format, data []byte
 	cmd.WaitDelay = time.Second
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return textextract.Result{}, fmt.Errorf("%w: %v", ErrFailed, err)
+		return textextract.Result{}, fmt.Errorf("%w: %v", ErrUnavailable, err)
 	}
 	if err := cmd.Start(); err != nil {
-		return textextract.Result{}, fmt.Errorf("%w: start: %v", ErrFailed, err)
+		return textextract.Result{}, fmt.Errorf("%w: start: %v", ErrUnavailable, err)
 	}
 
 	// Decode while the child writes; the reader stops at a bound the child's
@@ -175,7 +180,11 @@ func (r *Runner) run(ctx context.Context, format textextract.Format, data []byte
 	switch {
 	case ctx.Err() != nil:
 		return textextract.Result{}, fmt.Errorf("%w: %s", ErrFailed, ctxReason(ctx))
+	case waitErr != nil && childRefused(waitErr):
+		return textextract.Result{}, fmt.Errorf("%w: child exited: %s", ErrUnavailable, exitReason(waitErr))
 	case waitErr != nil:
+		// A kill, or a Go runtime fatal error (exit status 2), which is how the
+		// child dies at its memory limit.
 		return textextract.Result{}, fmt.Errorf("%w: child exited: %s", ErrFailed, exitReason(waitErr))
 	case decodeErr != nil:
 		return textextract.Result{}, fmt.Errorf("%w: unreadable child output", ErrFailed)
@@ -231,6 +240,20 @@ func ctxReason(ctx context.Context) string {
 }
 
 // exitReason names how the child ended, without its output.
+// childRefused reports whether the child exited with one of its own failure
+// statuses (see RunChild) rather than dying or being killed.
+func childRefused(err error) bool {
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) {
+		return false
+	}
+	switch exitErr.ExitCode() {
+	case exitNoLimit, exitBadRequest, exitIO:
+		return true
+	}
+	return false
+}
+
 func exitReason(err error) string {
 	var exitErr *exec.ExitError
 	if errors.As(err, &exitErr) {

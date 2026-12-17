@@ -208,7 +208,12 @@ func (s *AttachmentTextService) getText(ctx context.Context, src attachmentSourc
 	})
 	if err != nil {
 		mapped := mapTextLoadError(err)
-		log.With(logging.ErrKey, err).WarnContext(ctx, "attachment text could not be read", "format", string(format))
+		if errors.Is(err, extractproc.ErrUnavailable) {
+			// The extraction cannot run in this deployment: no file is at fault.
+			log.With(logging.ErrKey, err).ErrorContext(ctx, "attachment text extraction could not run", "format", string(format))
+		} else {
+			log.With(logging.ErrKey, err).WarnContext(ctx, "attachment text could not be read", "format", string(format))
+		}
 		return nil, mapped
 	}
 	res := value.(textextract.Result)
@@ -248,7 +253,7 @@ func mapTextLoadError(err error) error {
 		return domain.NewNotFoundError(msgNoReadableFile)
 	default:
 		// ITX or the file host unavailable, a timeout, a 5xx, no free extraction
-		// slot, or the request ended while waiting.
+		// slot, the extraction unable to run, or the request ended while waiting.
 		return domain.NewUnavailableError(msgFileRetrievalFailed)
 	}
 }

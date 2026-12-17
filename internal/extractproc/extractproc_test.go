@@ -6,7 +6,9 @@ package extractproc
 import (
 	"context"
 	"errors"
+	"io"
 	"os"
+	"path/filepath"
 	"runtime"
 	"strconv"
 	"strings"
@@ -30,6 +32,9 @@ const formatSpin textextract.Format = "spin"
 // formatEnv makes the test child return its environment as the text.
 const formatEnv textextract.Format = "env"
 
+// formatRefuse makes the test child exit as when its memory limit cannot be set.
+const formatRefuse textextract.Format = "refuse"
+
 // formatAlloc makes the test child allocate and touch as many MiB as the file
 // holds bytes, then return.
 const formatAlloc textextract.Format = "alloc"
@@ -39,6 +44,9 @@ const formatAlloc textextract.Format = "alloc"
 func TestMain(m *testing.M) {
 	if os.Getenv("EXTRACTPROC_TEST_CHILD") == "1" && IsChild(os.Args) {
 		os.Exit(RunChild(os.Args[2:], os.Stdin, os.Stdout, func(f textextract.Format, data []byte, l textextract.Limits) (textextract.Result, error) {
+			if f == formatRefuse {
+				os.Exit(exitNoLimit)
+			}
 			if f == formatAlloc {
 				block := make([]byte, len(data)<<20)
 				for i := 0; i < len(block); i += 4096 {
@@ -69,9 +77,11 @@ func bytesOf(data []byte) FetchFunc {
 
 func newTestRunner(t *testing.T, cfg Config) *Runner {
 	t.Helper()
-	exe, err := os.Executable()
-	require.NoError(t, err)
-	cfg.Executable = exe
+	if cfg.Executable == "" {
+		exe, err := os.Executable()
+		require.NoError(t, err)
+		cfg.Executable = exe
+	}
 	cfg.Env = []string{childEnv}
 	if cfg.Limits == (textextract.Limits{}) {
 		cfg.Limits = testLimits
@@ -104,6 +114,17 @@ func TestRunner_Extract(t *testing.T) {
 
 		_, err = r.Extract(context.Background(), formatAlloc, bytesOf(make([]byte, 160)))
 		assert.ErrorIs(t, err, ErrFailed, "160 MiB more is past the allowance")
+	})
+
+	t.Run("a child that cannot start or refuses to run is unavailable, not a failed file", func(t *testing.T) {
+		r := newTestRunner(t, Config{})
+		_, err := r.Extract(context.Background(), formatRefuse, bytesOf([]byte("x")))
+		assert.ErrorIs(t, err, ErrUnavailable)
+		assert.NotErrorIs(t, err, ErrFailed)
+
+		missing := newTestRunner(t, Config{Executable: filepath.Join(t.TempDir(), "missing")})
+		_, err = missing.Extract(context.Background(), textextract.FormatPlain, bytesOf([]byte("x")))
+		assert.ErrorIs(t, err, ErrUnavailable)
 	})
 
 	t.Run("the child gets none of the parent's environment", func(t *testing.T) {
@@ -210,6 +231,11 @@ func TestRunner_ExtractFetchesUnderTheSlot(t *testing.T) {
 		assert.ErrorIs(t, err, boom)
 		assert.Equal(t, 0, len(r.slots))
 	})
+}
+
+func TestRunChild_OwnFailuresAvoidTheRuntimeStatus(t *testing.T) {
+	assert.Equal(t, exitBadRequest, RunChild(nil, strings.NewReader(""), io.Discard, textextract.Extract))
+	assert.Equal(t, exitBadRequest, RunChild([]string{"not json"}, strings.NewReader(""), io.Discard, textextract.Extract))
 }
 
 func TestIsChild(t *testing.T) {

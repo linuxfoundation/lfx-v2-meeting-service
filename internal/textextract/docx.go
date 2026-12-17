@@ -91,6 +91,8 @@ type paragraphWriter struct {
 	para  strings.Builder
 	cells []*tableRow // open table rows, innermost last
 	skip  int         // depth inside a skipped subtree (see skippedSubtree)
+	depth int         // depth inside paragraph elements
+	split bool        // the outer paragraph was ended early by a nested one
 }
 
 // markupCompatibilityNS is the namespace of mc:AlternateContent.
@@ -117,6 +119,14 @@ func (w *paragraphWriter) token(tok xml.Token) {
 	switch t := tok.(type) {
 	case xml.StartElement:
 		switch t.Name.Local {
+		case "p":
+			w.depth++
+			if w.depth > 1 && w.para.Len() > 0 {
+				// A paragraph inside a paragraph (a text box anchored in a run):
+				// the anchor's text read so far is its own line.
+				w.endParagraph()
+				w.split = true
+			}
 		case "r":
 			w.runs++
 		case "t":
@@ -145,6 +155,15 @@ func (w *paragraphWriter) token(tok xml.Token) {
 		case "t":
 			w.inT = false
 		case "p":
+			if w.depth > 0 {
+				w.depth--
+			}
+			if w.split && w.depth == 0 && w.para.Len() == 0 {
+				// The anchor ended after its text box with nothing more to write.
+				w.split = false
+				break
+			}
+			w.split = false
 			w.endParagraph()
 		case "tc":
 			if row := w.row(); row != nil {

@@ -22,6 +22,14 @@ func IsChild(args []string) bool {
 // ExtractFunc extracts the text of data, read as format.
 type ExtractFunc func(format textextract.Format, data []byte, limits textextract.Limits) (textextract.Result, error)
 
+// The child's own failure statuses. They avoid 2, the status of a Go runtime
+// fatal error, which is how the child dies at its memory limit.
+const (
+	exitNoLimit    = 3 // the memory limit could not be set: the file is not read
+	exitBadRequest = 4 // the request argument is missing or malformed
+	exitIO         = 5 // the file could not be read or the result written
+)
+
 // ChildMain runs the extraction mode: args are os.Args[2:], in carries the file
 // and out receives one JSON result. It returns the process exit status.
 func ChildMain(args []string, in io.Reader, out io.Writer) int {
@@ -37,11 +45,11 @@ func RunChild(args []string, in io.Reader, out io.Writer, extract ExtractFunc) i
 	runtime.GOMAXPROCS(1)
 
 	if len(args) != 1 {
-		return 2
+		return exitBadRequest
 	}
 	var req childRequest
 	if err := json.Unmarshal([]byte(args[0]), &req); err != nil {
-		return 2
+		return exitBadRequest
 	}
 	if req.MemoryLimitBytes > 0 {
 		// The Go runtime collects harder as the heap nears the soft limit; the hard
@@ -52,14 +60,14 @@ func RunChild(args []string, in io.Reader, out io.Writer, extract ExtractFunc) i
 		// shadow memory exceeds it); the service binary is never built so.
 		if !raceEnabled {
 			if err := limitProcess(req.MemoryLimitBytes); err != nil {
-				return 3 // never parse a hostile file without the limit
+				return exitNoLimit // never parse a hostile file without the limit
 			}
 		}
 	}
 
 	data, err := io.ReadAll(in)
 	if err != nil {
-		return 2
+		return exitIO
 	}
 	res, err := extract(req.Format, data, req.Limits)
 	result := childResult{Text: res.Text, PageCount: res.PageCount, Truncated: res.Truncated}
@@ -71,7 +79,7 @@ func RunChild(args []string, in io.Reader, out io.Writer, extract ExtractFunc) i
 		result = childResult{Error: errNoText}
 	}
 	if err := json.NewEncoder(out).Encode(result); err != nil {
-		return 2
+		return exitIO
 	}
 	return 0
 }

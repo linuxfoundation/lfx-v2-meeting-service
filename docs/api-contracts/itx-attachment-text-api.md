@@ -99,14 +99,14 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | `415 Unsupported Media Type` | A format not in the table above | `this file type cannot be read as text` |
 | `422 Unprocessable Entity` | The recorded size, or the downloaded size, is over 25 MiB | `this file is too large to read as text` |
 | `422 Unprocessable Entity` | No text extracted: a scanned PDF, an encrypted or damaged file, an empty document, or an extraction stopped at its time or memory limit | `no text could be extracted from this file` |
-| `503 Service Unavailable` | ITX or the file host unavailable, a timeout, a 5xx, or no extraction slot free within 5 seconds | `file could not be retrieved; please retry` |
+| `503 Service Unavailable` | ITX or the file host unavailable, a timeout, a 5xx, no extraction slot free within 5 seconds, or an extraction child that cannot start or run in the deployment (logged as an error) | `file could not be retrieved; please retry` |
 
 ## How a file is read
 
 1. The attachment's record is read from ITX on **every** request. Its type, upload status, media type and size decide the `404`, `415` and the size `422` before anything else, and before the cache.
 2. The text is looked up in the in-memory cache (below).
 3. On a miss, the request takes an extraction slot (at most 2 per pod; a request that waits more than 5 seconds for one answers `503`). Under the slot, the service asks ITX for the presigned link and fetches the file: `https` only, at most 5 redirects, each `https`, with the `Referer` header removed, 30 seconds for the whole exchange, and the body counted on the stream against the 25 MiB cap. The fetch client is a plain `net/http` client, deliberately not instrumented with `otelhttp`, whose spans would carry the full link.
-4. Still under the slot, the service starts its own binary again in a hidden extraction mode, with an empty environment, writes the file to the child's standard input and reads the text from its standard output. Before it reads the file, the child limits itself to one CPU, lowers the CPU priority of its threads and sets a hard limit on the memory it may add (`RLIMIT_DATA` at its starting data segment plus 128 MiB; a Go binary starts with tens of MiB of writable mappings that are mostly reserved, not resident). The parent kills the child at 20 seconds; past its memory limit the child dies by itself. Either way the request answers `422 no text could be extracted from this file`, and the slot is released once the process has been reaped.
+4. Still under the slot, the service starts its own binary again in a hidden extraction mode, with an empty environment, writes the file to the child's standard input and reads the text from its standard output. Before it reads the file, the child limits itself to one CPU, lowers the CPU priority of its threads and sets a hard limit on how far its data segment may grow (`RLIMIT_DATA` at its starting size plus 128 MiB). A Go binary starts with tens of MiB of writable mappings that are mostly reserved, not resident; pages of those mappings that become resident during the extraction do not grow the segment, so the limit does not bound them. The parent kills the child at 20 seconds; past its memory limit the child dies by itself. Either way the request answers `422 no text could be extracted from this file`, and the slot is released once the process has been reaped. A child that cannot start, or refuses to read the file because its limit could not be set, is a fault of the deployment, not of the file: the request answers `503` and the service logs an error.
 
 A slot is held at most for the ITX link request, the 30-second fetch, the 20-second extraction and the reaping of the child: a fixed time, whatever the file. Concurrent requests for the same file while it is being read wait for that one read. A failed read is not cached, so a file that cannot be read is tried again by the next request, under the same bounds.
 
@@ -136,21 +136,23 @@ One in-memory cache per pod, built to be shared with the past meeting transcript
 
 ### Memory budget
 
-The extraction children run in the service's container, so their memory counts against the pod's limit. With the defaults, this is an estimate of what these routes add to a pod at their peak, not a guaranteed maximum. A child's limit (`RLIMIT_DATA`) caps the private writable memory it adds, which is where the Go heap and stacks live. It does not cover the binary's code pages, which the child shares with the service's own, or the kernel's memory for the process.
+The extraction children run in the service's container, so their memory counts against the pod's limit. With the defaults, this is an estimate of what these routes add to a pod at their peak, not a guaranteed maximum. A child's limit (`RLIMIT_DATA`) caps how far its data segment grows after it starts, which is where new Go heap and stacks are mapped. It does not cover pages of its starting writable mappings that become resident later, the binary's code pages, which the child shares with the service's own, or the kernel's memory for the process.
 
 | Part | Estimate |
 |---|---|
-| 2 extraction children: 128 MiB each that the extraction may add, plus about 3 MiB resident at start | 262 MiB |
+| 2 extraction children: 128 MiB each that the data segment may grow, plus what is resident at start | 262 MiB |
 | In the service, per slot: the fetched file (25 MiB), the child's output being decoded (up to 12 MiB) and the decoded text (up to 8 MiB); 2 slots | 90 MiB |
 | The cache | 32 MiB |
 | **Total** | **about 384 MiB** |
 
-The chart's default limit is 512 MiB, which leaves about 128 MiB for the rest of the service. A deployment with a lower limit lowers `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY`, `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` or `TEXT_CACHE_MAX_MB`, or raises its limit; a deployment whose limit is below one child's limit cannot run these routes.
+The total does not count starting writable mappings of a child that become resident during an extraction.
+
+The chart's default limit is 512 MiB, which leaves about 128 MiB for the rest of the service. The pod's limit has to stay above the service's own peak use plus what the children and the cache use at their peak; below that, the container can be killed under load. A deployment with a lower limit lowers `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY`, `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` or `TEXT_CACHE_MAX_MB`, or raises its limit.
 
 ### What remains after these bounds
 
 - The hard memory limit applies on Linux, where the service runs. A build for another system extracts under the Go runtime's soft limit only.
-- A file that is slow to fetch or to parse holds its slot for up to the fetch timeout plus the 20-second budget, and the next request for it starts the same work again (failures are not cached). Repeated requests for such files (one file, or several different ones, which do not share a read) can keep both slots of a pod busy; other text requests then wait up to 5 seconds and answer `503` until a slot frees. This limits these routes only: the slots, the child's memory limit and its lower priority keep the rest of the service's routes and its event processing out of it. There is no per-caller limit.
+- A file that is slow to fetch or to parse holds its slot for up to the fetch timeout plus the 20-second budget, and the next request for it starts the same work again (failures are not cached: a kill at the budget can come from a busy node rather than the file, and a failure kept would hide a fixed deployment or a recovered host until it expired). Repeated requests for such files (one file, or several different ones, which do not share a read) can keep both slots of a pod busy; other text requests then wait up to 5 seconds and answer `503` until a slot frees. This limits these routes only: the slots, the child's memory limit and its lower priority keep the rest of the service's routes and its event processing out of it. There is no per-caller limit.
 - The PDF library decompresses a page's content in memory without a byte cap of its own; the child's memory limit is what bounds it.
 
 The decompression-bomb, never-ending-parse and busy-slot cases are pinned by `internal/extractproc/extractproc_test.go`; the child running in the service binary under the production memory limit by `cmd/meeting-api/api_itx_attachment_text_test.go`.
