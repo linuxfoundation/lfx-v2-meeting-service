@@ -123,6 +123,18 @@ var PreconditionFailedError = Type("PreconditionFailedError", func() {
 	Required("code", "message")
 })
 
+// TooManyRequestsError is the DSL type for a 429 Too Many Requests error: the caller
+// made more requests than its limit allows.
+var TooManyRequestsError = Type("TooManyRequestsError", func() {
+	Attribute("code", String, "HTTP status code", func() {
+		Example("429")
+	})
+	Attribute("message", String, "Error message", func() {
+		Example("too many requests; please try again shortly")
+	})
+	Required("code", "message")
+})
+
 // GoneError is the DSL type for a 410 Gone error: the record still names the resource,
 // but its upstream copy is no longer served.
 var GoneError = Type("GoneError", func() {

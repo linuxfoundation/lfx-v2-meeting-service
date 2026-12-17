@@ -712,6 +712,7 @@ func (c *Client) GetItxPastMeetingChat(ctx context.Context, p *GetItxPastMeeting
 //   - "Forbidden" (type *ForbiddenError): Forbidden
 //   - "NotFound" (type *NotFoundError): No transcript for this past meeting
 //   - "Gone" (type *GoneError): The recording provider no longer serves the transcript
+//   - "TooManyRequests" (type *TooManyRequestsError): The caller fetched too many files in the last minute
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable
 //   - error: internal error

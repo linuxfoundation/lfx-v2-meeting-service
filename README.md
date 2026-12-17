@@ -454,7 +454,7 @@ Access the live docs when the service is running:
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/itx/past_meetings/{past_meeting_id}/transcript` | GET | Get the transcript saved with the recording in speaker turns, paged by turns under 40,000 characters (no provider links; `410` when the provider no longer serves the file) |
+| `/itx/past_meetings/{past_meeting_id}/transcript` | GET | Get the transcript saved with the recording in speaker turns, paged by turns under 40,000 characters (no provider links; `410` when the provider no longer serves the file; `429` over the caller's fetch limit) |
 
 #### ITX Past Meeting Participant Operations
 
@@ -534,6 +534,12 @@ Load the private key from file: `export ITX_CLIENT_PRIVATE_KEY="$(cat path/to/pr
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `USER_SERVICE_BASE_URL` | v1 API gateway base URL for preferred-email RPC | Per `LFX_ENVIRONMENT` |
+
+### Text Fetch Rate Limit (Optional)
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `TEXT_FETCH_RATE_LIMIT` | Requests that fetch a file to read as text (the transcript route) a caller may make per minute, per replica; `0` turns it off; `429` over it | `10` |
 
 ### LFID Invite Configuration (Optional)
 

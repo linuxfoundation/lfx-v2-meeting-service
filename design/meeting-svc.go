@@ -1552,6 +1552,7 @@ var _ = Service("Meeting Service", func() {
 		Error("Forbidden", ForbiddenError, "Forbidden")
 		Error("NotFound", NotFoundError, "No transcript for this past meeting")
 		Error("Gone", GoneError, "The recording provider no longer serves the transcript")
+		Error("TooManyRequests", TooManyRequestsError, "The caller fetched too many files in the last minute")
 		Error("InternalServerError", InternalServerError, "Internal server error")
 		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable")
 
@@ -1567,6 +1568,7 @@ var _ = Service("Meeting Service", func() {
 			Response("Forbidden", StatusForbidden)
 			Response("NotFound", StatusNotFound)
 			Response("Gone", StatusGone)
+			Response("TooManyRequests", StatusTooManyRequests)
 			Response("InternalServerError", StatusInternalServerError)
 			Response("ServiceUnavailable", StatusServiceUnavailable)
 		})

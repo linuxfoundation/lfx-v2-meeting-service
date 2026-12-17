@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf8"
 
 	"github.com/stretchr/testify/assert"
@@ -18,6 +19,7 @@ import (
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain/models"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/ratelimit"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/models/itx"
 )
@@ -101,6 +103,33 @@ func twoSessionBodies() map[string]string {
 }
 
 func TestPastMeetingTranscriptService_GetPastMeetingTranscript(t *testing.T) {
+	t.Run("a caller over the fetch limit is 429 before any fetch; a request that does not fetch is not counted", func(t *testing.T) {
+		svc, _, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
+		svc.WithFetchLimit(ratelimit.New(1, time.Minute))
+		alice := context.WithValue(context.Background(), constants.PrincipalContextID, "alice")
+		bob := context.WithValue(context.Background(), constants.PrincipalContextID, "bob")
+
+		// A transcript that does not exist is answered without a fetch: not counted.
+		missing, _, _ := newTranscriptTestService(nil, nil)
+		missing.records = &fakeRecordingRecordReader{err: domain.ErrRecordingRecordNotFound}
+		missing.WithFetchLimit(svc.limiter)
+		_, err := missing.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+		require.Equal(t, domain.ErrorTypeNotFound, domain.GetErrorType(err))
+
+		_, err = svc.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+		require.NoError(t, err)
+		fetched := len(fetcher.calls)
+
+		_, err = svc.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+		require.Error(t, err)
+		assert.Equal(t, domain.ErrorTypeTooManyRequests, domain.GetErrorType(err))
+		assert.Equal(t, "too many requests; please try again shortly", err.Error())
+		assert.Len(t, fetcher.calls, fetched, "no fetch over the limit")
+
+		_, err = svc.GetPastMeetingTranscript(bob, chatID, defaultTranscriptWindow())
+		assert.NoError(t, err, "each caller has its own budget")
+	})
+
 	t.Run("returns the turns of all sessions in recording order", func(t *testing.T) {
 		svc, reader, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
 

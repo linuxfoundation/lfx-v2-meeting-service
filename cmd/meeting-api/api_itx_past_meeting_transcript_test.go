@@ -21,6 +21,7 @@ import (
 	meetingsvc "github.com/linuxfoundation/lfx-v2-meeting-service/gen/meeting_service"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain/models"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/ratelimit"
 	itxservice "github.com/linuxfoundation/lfx-v2-meeting-service/internal/service/itx"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 )
@@ -79,9 +80,20 @@ const wireTranscriptVTT = "WEBVTT\n\n1\n00:12:34.500 --> 00:12:36.000\nA. Person
 // way server.go does, with the JWT check stubbed out to put a principal on the context.
 func newTranscriptWireHandler(t *testing.T, records domain.RecordingRecordReader, fetcher domain.RecordingFileFetcher, itx *fakeITX) http.Handler {
 	t.Helper()
+	return newTranscriptWireHandlerOn(t, records, fetcher, itx, nil)
+}
+
+// newTranscriptWireHandlerWithLimit is newTranscriptWireHandler with a fetch limit.
+func newTranscriptWireHandlerWithLimit(t *testing.T, records domain.RecordingRecordReader, fetcher domain.RecordingFileFetcher, limiter *ratelimit.Limiter) http.Handler {
+	t.Helper()
+	return newTranscriptWireHandlerOn(t, records, fetcher, &fakeITX{}, limiter)
+}
+
+func newTranscriptWireHandlerOn(t *testing.T, records domain.RecordingRecordReader, fetcher domain.RecordingFileFetcher, itx *fakeITX, limiter *ratelimit.Limiter) http.Handler {
+	t.Helper()
 	api := newITXTestAPI(t, itx)
 	api.itxPastMeetingTranscriptService = itxservice.NewPastMeetingTranscriptService(records, fetcher,
-		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars)
+		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars).WithFetchLimit(limiter)
 
 	mux := goahttp.NewMuxer()
 	auth := func(ctx context.Context, _ string, _ *security.JWTScheme) (context.Context, error) {
@@ -178,6 +190,18 @@ func TestItxPastMeetingTranscriptWireBehavior(t *testing.T) {
 				assert.NotContains(t, rec.Body.String(), "secret-t")
 			})
 		}
+	})
+
+	t.Run("GET over the caller's fetch limit is 429 with the contract's message", func(t *testing.T) {
+		h := newTranscriptWireHandlerWithLimit(t, transcriptRecords{record: wireTranscriptRecord()}, transcriptFetcher{body: wireTranscriptVTT}, ratelimit.New(1, time.Minute))
+		rec := wireRequest(h, http.MethodGet, wireTranscriptPath, "", "")
+		require.Equal(t, http.StatusOK, rec.Code, "response body: %s", rec.Body.String())
+		rec = wireRequest(h, http.MethodGet, wireTranscriptPath, "", "")
+		require.Equal(t, http.StatusTooManyRequests, rec.Code, "response body: %s", rec.Body.String())
+		var body struct{ Code, Message string }
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		assert.Equal(t, "429", body.Code)
+		assert.Equal(t, "too many requests; please try again shortly", body.Message)
 	})
 
 	t.Run("GET rejects a limit out of range before the service", func(t *testing.T) {

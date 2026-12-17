@@ -83,6 +83,11 @@ func createResponse(code int, err error) error {
 			Code:    strconv.Itoa(code),
 			Message: err.Error(),
 		}
+	case http.StatusTooManyRequests:
+		return &meetingsvc.TooManyRequestsError{
+			Code:    strconv.Itoa(code),
+			Message: err.Error(),
+		}
 	case http.StatusPreconditionFailed:
 		return &meetingsvc.PreconditionFailedError{
 			Code:    strconv.Itoa(code),
@@ -110,7 +115,7 @@ func createResponse(code int, err error) error {
 
 // handleError converts a domain error to its HTTP representation and logs
 // the outcome via slog: 4xx-class errors (Validation, NotFound, Conflict,
-// PreconditionFailed, Forbidden, Gone) log at Warn; 5xx-class errors (Internal, Unavailable, and
+// PreconditionFailed, Forbidden, Gone, TooManyRequests) log at Warn; 5xx-class errors (Internal, Unavailable, and
 // unmapped) log at Error. This ensures every API failure is observable in
 // production without the caller having to add its own log statement.
 func handleError(ctx context.Context, err error) error {
@@ -132,6 +137,9 @@ func handleError(ctx context.Context, err error) error {
 	case domain.ErrorTypeGone:
 		slog.WarnContext(ctx, "gone")
 		return createResponse(http.StatusGone, err)
+	case domain.ErrorTypeTooManyRequests:
+		slog.WarnContext(ctx, "too many requests")
+		return createResponse(http.StatusTooManyRequests, err)
 	case domain.ErrorTypeUnavailable:
 		slog.ErrorContext(ctx, "service unavailable error")
 		return createResponse(http.StatusServiceUnavailable, err)

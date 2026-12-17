@@ -13,6 +13,7 @@ import (
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain/models"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/ratelimit"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/webvtt"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/models/itx"
@@ -54,6 +55,7 @@ type PastMeetingTranscriptService struct {
 	fetcher      domain.RecordingFileFetcher
 	maxBytes     int64
 	maxPageChars int
+	limiter      *ratelimit.Limiter // per-caller fetch limit; nil sets none
 }
 
 // NewPastMeetingTranscriptService creates a PastMeetingTranscriptService. records may
@@ -63,6 +65,13 @@ type PastMeetingTranscriptService struct {
 // constants.PastMeetingTranscriptMaxPageChars in production; tests pass small values).
 func NewPastMeetingTranscriptService(records domain.RecordingRecordReader, fetcher domain.RecordingFileFetcher, maxBytes int64, maxPageChars int) *PastMeetingTranscriptService {
 	return &PastMeetingTranscriptService{records: records, fetcher: fetcher, maxBytes: maxBytes, maxPageChars: maxPageChars}
+}
+
+// WithFetchLimit sets the per-caller limit on requests that fetch the transcript
+// files; nil (the default) sets none. It returns s.
+func (s *PastMeetingTranscriptService) WithFetchLimit(limiter *ratelimit.Limiter) *PastMeetingTranscriptService {
+	s.limiter = limiter
+	return s
 }
 
 // GetPastMeetingTranscript returns one page of a past meeting's transcript: the turns
@@ -120,6 +129,10 @@ func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, past
 	files := selectRecordingFiles(record.RecordingFiles, constants.RecordingFileTypeTranscript)
 	if len(files) == 0 {
 		return nil, domain.NewNotFoundError(msgNoTranscript)
+	}
+	// Only a request that goes on to fetch counts against the caller's limit.
+	if err := allowFetch(ctx, s.limiter); err != nil {
+		return nil, err
 	}
 
 	sessions := make([]transcriptSession, 0, len(files))

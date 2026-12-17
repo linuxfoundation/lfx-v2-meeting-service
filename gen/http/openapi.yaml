@@ -3941,6 +3941,13 @@ paths:
                         required:
                             - code
                             - message
+                "429":
+                    description: 'TooManyRequests: The caller fetched too many files in the last minute'
+                    schema:
+                        $ref: '#/definitions/TooManyRequestsError'
+                        required:
+                            - code
+                            - message
                 "500":
                     description: 'InternalServerError: Internal server error'
                     schema:
@@ -8152,6 +8159,24 @@ definitions:
         required:
             - start_time
             - end_time
+    TooManyRequestsError:
+        title: TooManyRequestsError
+        type: object
+        properties:
+            code:
+                type: string
+                description: HTTP status code
+                example: "429"
+            message:
+                type: string
+                description: Error message
+                example: too many requests; please try again shortly
+        example:
+            code: "429"
+            message: too many requests; please try again shortly
+        required:
+            - code
+            - message
     UnauthorizedError:
         title: UnauthorizedError
         type: object

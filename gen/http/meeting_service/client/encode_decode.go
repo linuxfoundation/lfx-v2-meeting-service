@@ -6485,6 +6485,7 @@ func EncodeGetItxPastMeetingTranscriptRequest(encoder func(*http.Request) goahtt
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
 //   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
+//   - "TooManyRequests" (type *meetingservice.TooManyRequestsError): http.StatusTooManyRequests
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - error: internal error
 func DecodeGetItxPastMeetingTranscriptResponse(decoder func(*http.Response) goahttp.Decoder, restoreBody bool) func(*http.Response) (any, error) {
@@ -6607,6 +6608,20 @@ func DecodeGetItxPastMeetingTranscriptResponse(decoder func(*http.Response) goah
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-transcript", err)
 			}
 			return nil, NewGetItxPastMeetingTranscriptServiceUnavailable(&body)
+		case http.StatusTooManyRequests:
+			var (
+				body GetItxPastMeetingTranscriptTooManyRequestsResponseBody
+				err  error
+			)
+			err = decoder(resp).Decode(&body)
+			if err != nil {
+				return nil, goahttp.ErrDecodingError("Meeting Service", "get-itx-past-meeting-transcript", err)
+			}
+			err = ValidateGetItxPastMeetingTranscriptTooManyRequestsResponseBody(&body)
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-transcript", err)
+			}
+			return nil, NewGetItxPastMeetingTranscriptTooManyRequests(&body)
 		case http.StatusUnauthorized:
 			var (
 				body GetItxPastMeetingTranscriptUnauthorizedResponseBody

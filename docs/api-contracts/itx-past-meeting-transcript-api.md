@@ -104,6 +104,7 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | `401 Unauthorized` / `403 Forbidden` | Heimdall: no valid token / no `transcript_viewer` relation | Heimdall's |
 | `404 Not Found` | No recording record for the identifier; a soft-deleted record (`_sdc_deleted_at` present, non-null and non-empty: the event pipeline's rule); a transcript tombstone (`transcript_deleted_at` set, whatever file entries remain); or a record with no `TRANSCRIPT` file (including `recording_files: null`). The route never says whether the past meeting itself exists | `no transcript for this past meeting` |
 | `410 Gone` | The link of a transcript file no longer serves the file, which a retry does not fix: the provider answers `403`, `404` or `410`, or answers a `2xx` with an HTML page instead of the file (by its `text/html` label or by its content). An expired link answers `200` with an HTML error page | `transcript is no longer available from the recording provider` |
+| `429 Too Many Requests` | The caller made more fetching requests in the last minute than its limit allows (see Rate limit). Checked after the record is read and a `TRANSCRIPT` file found, before any fetch | `too many requests; please try again shortly` |
 | `500 Internal Server Error` | The recording record exists but cannot be decoded (logged at error level with the identifier only, never the record contents) | `transcript record could not be decoded` |
 | `503 Service Unavailable` | NATS not configured at startup (no recording record reader); the `v1-objects` bucket not yet bound (bound lazily on first use, as for the chat route); a KV read failure; any other failure to fetch a transcript file as WebVTT: link not `https`, connection failure, timeout, any other non-2xx status (`5xx`, `401`, `429` and the rest, decided by the status whatever the body), a content type other than `text/*`, `text/html` or `application/octet-stream`, or a body without the `WEBVTT` signature. One failing file fails the whole request: never a partial transcript | `transcript could not be retrieved; please retry`, `recording record store unavailable`, `recording record could not be read` |
 
@@ -117,6 +118,13 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | Characters per page, and per turn | under 40,000 (`speaker` and `text` of each turn), at least one turn per page; only a single cue that alone reaches the bound exceeds it | `constants.PastMeetingTranscriptMaxPageChars` |
 | Redirects followed per fetch | at most 5, `https` only, with the `Referer` header removed | `internal/infrastructure/chatfile` |
 | Files per request | every `TRANSCRIPT` file of the record, fetched sequentially, each under its own timeout | `internal/service/itx/past_meeting_transcript_service.go` |
+| Fetching requests per caller | 10 in any minute; `0` turns the limit off | `TEXT_FETCH_RATE_LIMIT`, `constants.TextFetchRateLimit` |
+
+### Rate limit
+
+Each caller may make 10 requests that fetch files in any rolling minute, by default. The caller is the principal the gateway passes in its token. The budget is shared with the attachment text routes, once they exist: one count per caller across them. Only a request that goes on to fetch counts; one answered without a fetch (`400`, `404`, `500`, or a refused request) does not. A request over the limit answers `429` and is not counted, so waiting is enough.
+
+The count is kept in each replica's memory. The chart runs one replica by default; a deployment with several lets a caller make up to the limit on each of them.
 
 ## Provider assumptions
 

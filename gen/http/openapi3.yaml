@@ -6401,6 +6401,15 @@ paths:
                             example:
                                 code: "410"
                                 message: The resource is no longer available.
+                "429":
+                    description: 'TooManyRequests: The caller fetched too many files in the last minute'
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/TooManyRequestsError'
+                            example:
+                                code: "429"
+                                message: too many requests; please try again shortly
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -9785,6 +9794,23 @@ components:
             required:
                 - start_time
                 - end_time
+        TooManyRequestsError:
+            type: object
+            properties:
+                code:
+                    type: string
+                    description: HTTP status code
+                    example: "429"
+                message:
+                    type: string
+                    description: Error message
+                    example: too many requests; please try again shortly
+            example:
+                code: "429"
+                message: too many requests; please try again shortly
+            required:
+                - code
+                - message
         UnauthorizedError:
             type: object
             properties:

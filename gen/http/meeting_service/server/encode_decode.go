@@ -5535,6 +5535,19 @@ func EncodeGetItxPastMeetingTranscriptError(encoder func(context.Context, http.R
 			w.Header().Set("goa-error", res.GoaErrorName())
 			w.WriteHeader(http.StatusServiceUnavailable)
 			return enc.Encode(body)
+		case "TooManyRequests":
+			var res *meetingservice.TooManyRequestsError
+			errors.As(v, &res)
+			enc := encoder(ctx, w)
+			var body any
+			if formatter != nil {
+				body = formatter(ctx, res)
+			} else {
+				body = NewGetItxPastMeetingTranscriptTooManyRequestsResponseBody(res)
+			}
+			w.Header().Set("goa-error", res.GoaErrorName())
+			w.WriteHeader(http.StatusTooManyRequests)
+			return enc.Encode(body)
 		case "Unauthorized":
 			var res *meetingservice.UnauthorizedError
 			errors.As(v, &res)

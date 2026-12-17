@@ -3403,6 +3403,16 @@ type GetItxPastMeetingTranscriptServiceUnavailableResponseBody struct {
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
 }
 
+// GetItxPastMeetingTranscriptTooManyRequestsResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "TooManyRequests" error.
+type GetItxPastMeetingTranscriptTooManyRequestsResponseBody struct {
+	// HTTP status code
+	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
+	// Error message
+	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+}
+
 // GetItxPastMeetingTranscriptUnauthorizedResponseBody is the type of the
 // "Meeting Service" service "get-itx-past-meeting-transcript" endpoint HTTP
 // response body for the "Unauthorized" error.
@@ -8384,6 +8394,17 @@ func NewGetItxPastMeetingTranscriptNotFound(body *GetItxPastMeetingTranscriptNot
 // service get-itx-past-meeting-transcript endpoint ServiceUnavailable error.
 func NewGetItxPastMeetingTranscriptServiceUnavailable(body *GetItxPastMeetingTranscriptServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
 	v := &meetingservice.ServiceUnavailableError{
+		Code:    *body.Code,
+		Message: *body.Message,
+	}
+
+	return v
+}
+
+// NewGetItxPastMeetingTranscriptTooManyRequests builds a Meeting Service
+// service get-itx-past-meeting-transcript endpoint TooManyRequests error.
+func NewGetItxPastMeetingTranscriptTooManyRequests(body *GetItxPastMeetingTranscriptTooManyRequestsResponseBody) *meetingservice.TooManyRequestsError {
+	v := &meetingservice.TooManyRequestsError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
@@ -13633,6 +13654,18 @@ func ValidateGetItxPastMeetingTranscriptNotFoundResponseBody(body *GetItxPastMee
 // validations defined on
 // GetItxPastMeetingTranscriptServiceUnavailableResponseBody
 func ValidateGetItxPastMeetingTranscriptServiceUnavailableResponseBody(body *GetItxPastMeetingTranscriptServiceUnavailableResponseBody) (err error) {
+	if body.Code == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
+	}
+	if body.Message == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("message", "body"))
+	}
+	return
+}
+
+// ValidateGetItxPastMeetingTranscriptTooManyRequestsResponseBody runs the
+// validations defined on GetItxPastMeetingTranscriptTooManyRequestsResponseBody
+func ValidateGetItxPastMeetingTranscriptTooManyRequestsResponseBody(body *GetItxPastMeetingTranscriptTooManyRequestsResponseBody) (err error) {
 	if body.Code == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("code", "body"))
 	}

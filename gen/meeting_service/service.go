@@ -1934,6 +1934,13 @@ type SummaryData struct {
 	EditedContent *string
 }
 
+type TooManyRequestsError struct {
+	// HTTP status code
+	Code string
+	// Error message
+	Message string
+}
+
 type UnauthorizedError struct {
 	// HTTP status code
 	Code string
@@ -2409,6 +2416,23 @@ func (e *ServiceUnavailableError) ErrorName() string {
 // GoaErrorName returns the error name.
 func (e *ServiceUnavailableError) GoaErrorName() string {
 	return "ServiceUnavailable"
+}
+
+// Error returns an error description.
+func (e *TooManyRequestsError) Error() string {
+	return ""
+}
+
+// ErrorName returns the error name.
+//
+// Deprecated: Use GoaErrorName - https://github.com/goadesign/goa/issues/3105
+func (e *TooManyRequestsError) ErrorName() string {
+	return e.GoaErrorName()
+}
+
+// GoaErrorName returns the error name.
+func (e *TooManyRequestsError) GoaErrorName() string {
+	return "TooManyRequests"
 }
 
 // Error returns an error description.

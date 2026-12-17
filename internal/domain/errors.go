@@ -20,6 +20,7 @@ const (
 	ErrorTypeUnavailable                         // Service unavailable errors (503 Service Unavailable)
 	ErrorTypePreconditionFailed                  // If-Match precondition failed: the resource changed since it was read (412 Precondition Failed)
 	ErrorTypeGone                                // The resource existed but its upstream copy is no longer available (410 Gone)
+	ErrorTypeTooManyRequests                     // The caller made more requests than its limit allows (429 Too Many Requests)
 )
 
 // DomainError represents an error with semantic type information
@@ -87,6 +88,8 @@ func (t ErrorType) String() string {
 		return "internal"
 	case ErrorTypeGone:
 		return "gone"
+	case ErrorTypeTooManyRequests:
+		return "too_many_requests"
 	default:
 		return "internal"
 	}
@@ -127,6 +130,11 @@ func NewForbiddenError(message string, err ...error) *DomainError {
 // served (410 Gone), such as a recording file the provider has removed.
 func NewGoneError(message string, err ...error) *DomainError {
 	return &DomainError{Type: ErrorTypeGone, Message: message, Err: errors.Join(err...)}
+}
+
+// NewTooManyRequestsError creates an error for a caller over its request limit (429 Too Many Requests).
+func NewTooManyRequestsError(message string, err ...error) *DomainError {
+	return &DomainError{Type: ErrorTypeTooManyRequests, Message: message, Err: errors.Join(err...)}
 }
 
 // ErrUserNotFound is returned by UserReader when no registered user matches the lookup.

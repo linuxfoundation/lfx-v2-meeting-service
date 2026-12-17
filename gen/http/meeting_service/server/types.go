@@ -3407,6 +3407,16 @@ type GetItxPastMeetingTranscriptServiceUnavailableResponseBody struct {
 	Message string `form:"message" json:"message" xml:"message"`
 }
 
+// GetItxPastMeetingTranscriptTooManyRequestsResponseBody is the type of the
+// "Meeting Service" service "get-itx-past-meeting-transcript" endpoint HTTP
+// response body for the "TooManyRequests" error.
+type GetItxPastMeetingTranscriptTooManyRequestsResponseBody struct {
+	// HTTP status code
+	Code string `form:"code" json:"code" xml:"code"`
+	// Error message
+	Message string `form:"message" json:"message" xml:"message"`
+}
+
 // GetItxPastMeetingTranscriptUnauthorizedResponseBody is the type of the
 // "Meeting Service" service "get-itx-past-meeting-transcript" endpoint HTTP
 // response body for the "Unauthorized" error.
@@ -8336,6 +8346,17 @@ func NewGetItxPastMeetingTranscriptNotFoundResponseBody(res *meetingservice.NotF
 // endpoint of the "Meeting Service" service.
 func NewGetItxPastMeetingTranscriptServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *GetItxPastMeetingTranscriptServiceUnavailableResponseBody {
 	body := &GetItxPastMeetingTranscriptServiceUnavailableResponseBody{
+		Code:    res.Code,
+		Message: res.Message,
+	}
+	return body
+}
+
+// NewGetItxPastMeetingTranscriptTooManyRequestsResponseBody builds the HTTP
+// response body from the result of the "get-itx-past-meeting-transcript"
+// endpoint of the "Meeting Service" service.
+func NewGetItxPastMeetingTranscriptTooManyRequestsResponseBody(res *meetingservice.TooManyRequestsError) *GetItxPastMeetingTranscriptTooManyRequestsResponseBody {
+	body := &GetItxPastMeetingTranscriptTooManyRequestsResponseBody{
 		Code:    res.Code,
 		Message: res.Message,
 	}
