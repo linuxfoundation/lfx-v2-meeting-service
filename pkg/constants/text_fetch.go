@@ -12,9 +12,12 @@ import "time"
 const (
 	// TextFetchRateLimit is the number of fetching requests a caller may make per
 	// TextFetchRateWindow (environment: TEXT_FETCH_RATE_LIMIT; 0 turns it off).
-	// The routes are for on-demand reads, and the pages of a transcript after the
-	// first come from the cache, so a few fetches a minute are enough.
-	TextFetchRateLimit = 5
+	// The bound on fetches at once (TextFetchMaxConcurrent, sized to memory)
+	// protects the service's memory; this limit shares the fetches between
+	// callers. At about a second per fetch a replica does a few hundred fetches a
+	// minute, so 10 keeps one caller to a small share while letting an agent read
+	// a few meetings a minute; the pages after the first come from the cache.
+	TextFetchRateLimit = 10
 	// TextFetchRateWindow is the sliding window the limit counts over.
 	TextFetchRateWindow = time.Minute
 	// TextFetchRetryAfterBusy is the wait a refused request is told to take
