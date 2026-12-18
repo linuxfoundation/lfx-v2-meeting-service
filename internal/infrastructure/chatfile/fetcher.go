@@ -17,6 +17,7 @@
 package chatfile
 
 import (
+	"bufio"
 	"bytes"
 	"context"
 	"errors"
@@ -103,7 +104,7 @@ type Fetcher struct {
 }
 
 // Verify interface compliance at compile time.
-var _ domain.RecordingFileFetcher = (*Fetcher)(nil)
+var _ domain.RecordingFileStreamer = (*Fetcher)(nil)
 
 // NewFetcher creates a Fetcher whose every fetch, body included, is bounded by timeout.
 // transport may be nil, in which case a plain http.Transport is used; it must not be
@@ -154,45 +155,13 @@ func NewFetcher(timeout time.Duration, transport http.RoundTripper) *Fetcher {
 // streamed and counted, so a missing or understated Content-Length cannot defeat
 // the cap; the sniff reads only the bytes within it.
 func (f *Fetcher) FetchText(ctx context.Context, downloadURL string, maxBytes int64) ([]byte, bool, error) {
-	if !isHTTPSLink(downloadURL) {
-		return nil, false, ErrInvalidLink
-	}
-
-	// WithTimeout takes the sooner of the caller's deadline and ours, so a shorter
-	// request deadline still applies.
 	ctx, cancel := context.WithTimeout(ctx, f.timeout)
 	defer cancel()
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+	resp, err := f.openText(ctx, downloadURL, maxBytes)
 	if err != nil {
-		return nil, false, ErrInvalidLink
-	}
-	req.Header.Set("Accept", "text/plain, text/*;q=0.9, application/octet-stream;q=0.8")
-
-	resp, err := f.client.Do(req)
-	if err != nil {
-		// err is a *url.Error carrying the URL: classify it and drop it.
-		return nil, false, classifyTransportError(ctx, err)
+		return nil, false, err
 	}
 	defer func() { _ = resp.Body.Close() }()
-
-	if resp.StatusCode < 200 || resp.StatusCode > 299 {
-		return nil, false, &StatusError{StatusCode: resp.StatusCode}
-	}
-	contentType := resp.Header.Get("Content-Type")
-	if isHTMLContentType(contentType) {
-		return nil, false, ErrHTMLType
-	}
-	if !isAcceptableContentType(contentType) {
-		// Any other label is refused, but an HTML page under it (an error page
-		// mislabelled as JSON, say) is still reported as one: the first bytes are
-		// sniffed, bounded by htmlSniffBytes and the cap.
-		sniff, err := io.ReadAll(io.LimitReader(resp.Body, min(htmlSniffBytes, maxBytes)))
-		if err == nil && isHTMLDocument(sniff) {
-			return nil, false, ErrHTMLBody
-		}
-		return nil, false, ErrNotText
-	}
 
 	// Read one byte past the cap to learn whether the body continues.
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBytes+1))
@@ -209,6 +178,119 @@ func (f *Fetcher) FetchText(ctx context.Context, downloadURL string, maxBytes in
 	}
 	return data, false, nil
 }
+
+// StreamText fetches downloadURL as FetchText does and calls read with its body as
+// it arrives, cut at maxBytes, instead of returning it whole. The HTML check runs
+// on the first bytes (htmlSniffBytes, within the cap) before read is called; a
+// body that opens like HTML is ErrHTMLBody and read never runs. Errors reading the
+// body are this package's sentinels. truncated, once the body is exhausted,
+// reports whether the file was longer than maxBytes.
+func (f *Fetcher) StreamText(ctx context.Context, downloadURL string, maxBytes int64, read func(body io.Reader, truncated func() bool) error) error {
+	ctx, cancel := context.WithTimeout(ctx, f.timeout)
+	defer cancel()
+	resp, err := f.openText(ctx, downloadURL, maxBytes)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	body := bufio.NewReaderSize(&classifiedReader{ctx: ctx, r: resp.Body}, htmlSniffBytes)
+	head, err := body.Peek(int(min(htmlSniffBytes, maxBytes)))
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, bufio.ErrBufferFull) {
+		return err
+	}
+	if isHTMLDocument(head) {
+		return ErrHTMLBody
+	}
+	capped := &capReader{r: body, left: maxBytes}
+	return read(capped, capped.truncated)
+}
+
+// openText sends the request and checks the answer's status and label, as
+// FetchText describes. The caller closes the body.
+func (f *Fetcher) openText(ctx context.Context, downloadURL string, maxBytes int64) (*http.Response, error) {
+	if !isHTTPSLink(downloadURL) {
+		return nil, ErrInvalidLink
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, downloadURL, nil)
+	if err != nil {
+		return nil, ErrInvalidLink
+	}
+	req.Header.Set("Accept", "text/plain, text/*;q=0.9, application/octet-stream;q=0.8")
+
+	resp, err := f.client.Do(req)
+	if err != nil {
+		// err is a *url.Error carrying the URL: classify it and drop it.
+		return nil, classifyTransportError(ctx, err)
+	}
+	fail := func(err error) (*http.Response, error) {
+		_ = resp.Body.Close()
+		return nil, err
+	}
+
+	if resp.StatusCode < 200 || resp.StatusCode > 299 {
+		return fail(&StatusError{StatusCode: resp.StatusCode})
+	}
+	contentType := resp.Header.Get("Content-Type")
+	if isHTMLContentType(contentType) {
+		return fail(ErrHTMLType)
+	}
+	if !isAcceptableContentType(contentType) {
+		// Any other label is refused, but an HTML page under it (an error page
+		// mislabelled as JSON, say) is still reported as one: the first bytes are
+		// sniffed, bounded by htmlSniffBytes and the cap.
+		sniff, err := io.ReadAll(io.LimitReader(resp.Body, min(htmlSniffBytes, maxBytes)))
+		if err == nil && isHTMLDocument(sniff) {
+			return fail(ErrHTMLBody)
+		}
+		return fail(ErrNotText)
+	}
+	return resp, nil
+}
+
+// classifiedReader replaces an error reading the body with this package's
+// sentinel: the transport's own errors may carry the URL.
+type classifiedReader struct {
+	ctx context.Context
+	r   io.Reader
+}
+
+func (c *classifiedReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	if err != nil && !errors.Is(err, io.EOF) {
+		err = classifyTransportError(c.ctx, err)
+	}
+	return n, err
+}
+
+// capReader gives at most left bytes of r. Once they are given, it reads one more
+// byte to learn whether the body continues (truncated).
+type capReader struct {
+	r    io.Reader
+	left int64
+	more bool
+}
+
+func (c *capReader) Read(p []byte) (int, error) {
+	if c.left <= 0 {
+		var one [1]byte
+		n, err := c.r.Read(one[:])
+		if n > 0 {
+			c.more = true
+		} else if err != nil && !errors.Is(err, io.EOF) {
+			return 0, err
+		}
+		return 0, io.EOF
+	}
+	if int64(len(p)) > c.left {
+		p = p[:c.left]
+	}
+	n, err := c.r.Read(p)
+	c.left -= int64(n)
+	return n, err
+}
+
+func (c *capReader) truncated() bool { return c.more }
 
 // isHTTPSLink reports whether s parses as an absolute https URL with a host.
 func isHTTPSLink(s string) bool {

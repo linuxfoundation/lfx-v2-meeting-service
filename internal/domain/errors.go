@@ -6,6 +6,7 @@ package domain
 import (
 	"errors"
 	"log/slog"
+	"time"
 )
 
 // ErrorType represents the semantic category of an error
@@ -34,6 +35,26 @@ type DomainError struct {
 	// as an email address echoed in a response body): the detailed Message still reaches
 	// the caller through Error(), but a log attribute shows only LogMessage.
 	LogMessage string
+
+	// RetryAfter, when set, is how long the caller should wait before trying again
+	// (an HTTP Retry-After), for an error that waiting resolves.
+	RetryAfter time.Duration
+}
+
+// WithRetryAfter sets how long the caller should wait before trying again. It
+// returns e.
+func (e *DomainError) WithRetryAfter(d time.Duration) *DomainError {
+	e.RetryAfter = d
+	return e
+}
+
+// RetryAfterOf returns the wait a domain error in err's chain sets, if any.
+func RetryAfterOf(err error) (time.Duration, bool) {
+	var de *DomainError
+	if errors.As(err, &de) && de.RetryAfter > 0 {
+		return de.RetryAfter, true
+	}
+	return 0, false
 }
 
 func (e *DomainError) Error() string {

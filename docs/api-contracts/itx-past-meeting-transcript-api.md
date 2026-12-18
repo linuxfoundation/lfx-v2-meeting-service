@@ -2,7 +2,7 @@
 
 This document details the contract of the past meeting transcript endpoint of the LFX v2 Meeting Service. Like the [saved-chat route](itx-past-meeting-chat-api.md), and unlike the other `itx-*` contracts, this route is **not** proxied to the ITX Zoom API: the service reads the past meeting's recording record, fetches the transcript file(s) from the recording provider server side for the authorized caller, and returns the transcript compacted into speaker turns, one page at a time. The parsed turns are kept in memory for a short time (see Cache); nothing is stored or indexed.
 
-The route is for on-demand reads of one meeting's transcript by a signed-in caller (an LFX MCP tool is the first consumer). It is not meant for polling or bulk export: every request fetches the files from the provider again.
+The route is for **on-demand reads**: a person, or an agent acting for one, asking to read this meeting's transcript now (an LFX MCP tool is the first consumer). It is not meant for bulk export or background polling: a request the cache does not answer fetches the files from the provider again, and the bounds below (a few fetches per caller per minute, a few at once per replica) are sized for reads on request, not for a crawler.
 
 ## Why the service fetches the transcript
 
@@ -90,6 +90,7 @@ The transcript file is WebVTT (`internal/webvtt`):
 - Blocks are separated by blank lines. A cue is an optional identifier line, a timing line `start --> end` (start as `HH:MM:SS.mmm`, hours of two or more digits, or `MM:SS.mmm`; cue settings after the end time are ignored), then its text lines. The header block, and `NOTE`, `STYLE` and `REGION` blocks (recognised by their first line: the keyword alone, or followed by a space or a tab), are skipped whatever follows. Any other block without a timing line in its first two lines, or whose start time does not parse, is not a cue and is skipped too.
 - The cue text is `Speaker: text` (the provider's layout): the speaker is what comes before the first `": "`. A cue without that prefix (text that only ends in a colon included) keeps its whole text and has an empty speaker. A cue with no text is skipped.
 - Windows line endings and lone carriage returns are tolerated. A file with only the header is a session with `turn_count: 0`.
+- The body is read line by line as it arrives, never held whole: each block is parsed at the blank line that ends it, and each cue merged into the turns as it comes. A test checks this parser against the whole-body parser it replaced, on every fixture and on bodies cut at every byte.
 - When the byte cap cuts a file, the block after its last blank line is dropped, so a cue is never returned with part of its text missing, and the response is `truncated: true`.
 
 ---
@@ -104,9 +105,9 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | `401 Unauthorized` / `403 Forbidden` | Heimdall: no valid token / no `transcript_viewer` relation | Heimdall's |
 | `404 Not Found` | No recording record for the identifier; a soft-deleted record (`_sdc_deleted_at` present, non-null and non-empty: the event pipeline's rule); a transcript tombstone (`transcript_deleted_at` set, whatever file entries remain); or a record with no `TRANSCRIPT` file (including `recording_files: null`). The route never says whether the past meeting itself exists | `no transcript for this past meeting` |
 | `410 Gone` | The link of a transcript file no longer serves the file, which a retry does not fix: the provider answers `403`, `404` or `410`, or answers a `2xx` with an HTML page instead of the file (by its `text/html` label or by its content). An expired link answers `200` with an HTML error page | `transcript is no longer available from the recording provider` |
-| `429 Too Many Requests` | The caller made more fetching requests in the last minute than its limit allows (see Rate limit). Checked after the record is read and a `TRANSCRIPT` file found, on a request the cache does not answer, before any fetch | `too many requests; please try again shortly` |
+| `429 Too Many Requests` | The caller made more fetching requests in the last minute than its limit allows (see Rate limit). Checked after the record is read and a `TRANSCRIPT` file found, on a request the cache does not answer, before any fetch. A `Retry-After` header gives the seconds until the caller's next request is allowed | `too many requests; please try again shortly` |
 | `500 Internal Server Error` | The recording record exists but cannot be decoded (logged at error level with the identifier only, never the record contents) | `transcript record could not be decoded` |
-| `503 Service Unavailable` | NATS not configured at startup (no recording record reader); the `v1-objects` bucket not yet bound (bound lazily on first use, as for the chat route); a KV read failure; any other failure to fetch a transcript file as WebVTT: link not `https`, connection failure, timeout, any other non-2xx status (`5xx`, `401`, `429` and the rest, decided by the status whatever the body), a content type other than `text/*`, `text/html` or `application/octet-stream`, or a body without the `WEBVTT` signature; the replica already running as many fetches as it allows at once (see Fetches at once), checked before the caller's limit so it spends none of it. One failing file fails the whole request: never a partial transcript | `transcript could not be retrieved; please retry`, `recording record store unavailable`, `recording record could not be read` |
+| `503 Service Unavailable` | NATS not configured at startup (no recording record reader); the `v1-objects` bucket not yet bound (bound lazily on first use, as for the chat route); a KV read failure; any other failure to fetch a transcript file as WebVTT: link not `https`, connection failure, timeout, any other non-2xx status (`5xx`, `401`, `429` and the rest, decided by the status whatever the body), a content type other than `text/*`, `text/html` or `application/octet-stream`, or a body without the `WEBVTT` signature; the record's transcript files together over the per-record bound (see Bounds), refused whole; the replica already running as many fetches as it allows at once (see Fetches at once), checked before the caller's limit so it spends none of it, and answered with a `Retry-After` header of 5 seconds (no other `503` carries one: waiting does not fix them). One failing file fails the whole request: never a partial transcript | `transcript could not be retrieved; please retry`, `recording record store unavailable`, `recording record could not be read` |
 
 ## Bounds
 
@@ -118,14 +119,15 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | Characters per page, and per turn | under 40,000 (`speaker` and `text` of each turn), at least one turn per page; only a single cue that alone reaches the bound exceeds it | `constants.PastMeetingTranscriptMaxPageChars` |
 | Redirects followed per fetch | at most 5, `https` only, with the `Referer` header removed | `internal/infrastructure/chatfile` |
 | Files per request | every `TRANSCRIPT` file of the record, fetched sequentially, each under its own timeout | `internal/service/itx/past_meeting_transcript_service.go` |
-| Fetching requests per caller | 10 in any minute; `0` turns the limit off | `TEXT_FETCH_RATE_LIMIT`, `constants.TextFetchRateLimit` |
-| Fetching requests at once, across callers, per replica | 3; `0` sets no bound | `TEXT_FETCH_MAX_CONCURRENT`, `constants.TextFetchMaxConcurrent` |
+| Bytes read per record | 8 MiB for all its `TRANSCRIPT` files together, each counted up to its own cap. A record over it is `503`, refused whole: before any fetch when the sizes the record gives are over it, else when the fetch reaches it | `constants.PastMeetingTranscriptMaxRecordBytes` |
+| Fetching requests per caller | 5 in any minute; `0` turns the limit off | `TEXT_FETCH_RATE_LIMIT`, `constants.TextFetchRateLimit` |
+| Fetching requests at once, across callers, per replica | at most 3, fewer when the container's memory holds fewer, never below 1; `0` sets no ceiling | `TEXT_FETCH_MAX_CONCURRENT`, `constants.TextFetchMaxConcurrent` |
 
 ### Rate limit
 
-Each caller may make 10 requests that fetch files in any rolling minute, by default. The caller is the principal the gateway passes in its token. Only a request that goes on to fetch counts; one answered without a fetch (`400`, `404`, `500`, a cached transcript, or a refused request) does not. A request over the limit answers `429` and is not counted, so waiting is enough.
+Each caller may make 5 requests that fetch files in any rolling minute, by default. The caller is the principal the gateway passes in its token. Only a request that goes on to fetch counts; one answered without a fetch (`400`, `404`, `500`, a cached transcript, or a refused request) does not. A request over the limit answers `429`, with a `Retry-After` header, and is not counted, so waiting that long is enough. The pages of a transcript after the first come from the cache and do not count, so 5 a minute is room for reading several transcripts, not only several pages of one.
 
-The count is kept in each replica's memory. The chart runs one replica by default; a deployment with several lets a caller make up to the limit on each of them.
+The count is kept in each replica's memory. The chart runs one replica by default; a deployment with several lets a caller make up to the limit on each of them (with three replicas, up to 15 a minute in all).
 
 ### Cache
 
@@ -138,14 +140,28 @@ The parsed turns of a past meeting's transcript are kept in the service's in-mem
 
 ### Fetches at once
 
-The per-caller limit does not bound the memory of many callers at once, so each replica also runs at most 3 fetching requests at a time, by default, across all callers. A request the cache answers takes no place. A request that would fetch while 3 are running answers `503` at once, without waiting and without spending the caller's budget. Its place is held from before the first file is fetched until the last one is parsed.
+The per-caller limit does not bound the memory of many callers at once, so each replica also runs a bounded number of fetching requests at a time, across all callers. A request the cache answers takes no place. A request that would fetch while the bound is reached answers `503` at once, with a `Retry-After` of 5 seconds, without waiting and without spending the caller's budget. Its place is held from before the first file is fetched until the last one is parsed, even when the request ends first (the fetch then goes on for the cache, and still holds the place).
 
-What one request holds, for one `TRANSCRIPT` file at the 5 MB cap:
-- the file's bytes;
-- about 36 MiB allocated while it is read and parsed, most of it short-lived; about 18 MiB is live at its peak;
-- about 5 MiB of turns, kept until the page is built and the cache holds them.
+The bound is sized at startup from the container's memory limit, read from its cgroup: as many places of 16 MiB as fit beside a reserve of 128 MiB for the rest of the service (`TEXT_SERVICE_RESERVE_MB`) and the text cache, at most `TEXT_FETCH_MAX_CONCURRENT` (3) and never fewer than 1. With no limit to read, the configured value stands. A bound lowered from the configured one is logged.
 
-Each further file of the record adds its own turns. `BenchmarkParseAtCap` in `internal/webvtt` measures these (`go test -run '^$' -bench ParseAtCap ./internal/webvtt/`). Typical transcripts are far below the cap.
+What one place holds, for one `TRANSCRIPT` file at the 5 MB cap, read line by line (`BenchmarkParseAtCap` in `internal/webvtt`; `go test -run '^$' -bench ParseAtCap ./internal/webvtt/`):
+- under 9 MiB live at the peak (8.3 to 8.9 MiB in four runs), against 17.5 to 20.7 MiB for the whole-body parser it replaced, measured the same way;
+- about 4 MiB of turns, kept until the page is built and the cache holds them;
+- about 31 MB allocated while it is read and parsed, most of it short-lived (49 MB before).
+
+A place is counted at 16 MiB: the turns of a record at its 8 MiB bound, with what parsing holds beside them. Typical transcripts are far below the cap.
+
+### Memory
+
+At startup the service also sets Go's memory limit to nine tenths of the container's memory limit, unless `GOMEMLIMIT` is set, so the collector works harder before the container's limit is reached.
+
+| Container memory limit | Text cache | Fetching requests at once | Go memory limit |
+|---|---|---|---|
+| 256 MiB | 32 MiB (an eighth) | 3 (96 MiB beside the reserve and the cache holds 6 places of 16 MiB; the ceiling is 3) | about 230 MiB |
+| 512 MiB (the chart's default) | 32 MiB | 3 | about 460 MiB |
+| 128 MiB or less | an eighth | 1 | nine tenths |
+
+With 3 places, the fetching requests hold at most about 48 MiB together at their peak, beside the cache's 32 MiB.
 
 ## Provider assumptions
 

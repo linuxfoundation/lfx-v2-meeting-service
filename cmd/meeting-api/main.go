@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"sync"
 	"syscall"
 	"time"
@@ -213,11 +214,8 @@ func run() int {
 	// The transcript route reads the same record and fetches with the same fetcher and bounds.
 	// One per-caller budget, one bound on fetches at once, and one text cache, for
 	// every route that fetches a file to read as text.
-	fetchBounds := textFetchBounds{
-		limiter: ratelimit.New(parseTextFetchRateLimit(), constants.TextFetchRateWindow),
-		places:  parseTextFetchMaxConcurrent(),
-	}
-	fetchBounds.gate = ratelimit.NewGate(fetchBounds.places)
+	// The cache and the bound on fetches at once are sized from the container's
+	// memory limit, read from its cgroup; the configured values are ceilings.
 	containerLimits := readContainerLimits(ctx)
 	configuredCacheBytes := parseTextCacheMaxBytes()
 	textCacheBytes := textCacheBytesFor(configuredCacheBytes, containerLimits.MemoryBytes)
@@ -225,9 +223,23 @@ func run() int {
 		slog.WarnContext(ctx, "text cache bound lowered to fit the container's memory limit", "cache_bytes", textCacheBytes)
 	}
 	textCache := textcache.New(textCacheBytes, constants.TextCacheMaxEntryBytes, constants.TextCacheTTL)
+	textServiceReserve := parseTextServiceReserveBytes()
+	configuredPlaces := parseTextFetchMaxConcurrent()
+	fetchBounds := textFetchBounds{
+		limiter: ratelimit.New(parseTextFetchRateLimit(), constants.TextFetchRateWindow),
+		places: textFetchPlacesFor(configuredPlaces, containerLimits.MemoryBytes, textServiceReserve,
+			textCacheBytes, constants.TextFetchServiceBytes),
+	}
+	fetchBounds.gate = ratelimit.NewGate(fetchBounds.places)
+	if fetchBounds.places != configuredPlaces {
+		slog.WarnContext(ctx, "text fetch bound sized to the container's memory limit",
+			"places", fetchBounds.places, "configured", configuredPlaces)
+	}
 	itxPastMeetingTranscriptService := itxservice.NewPastMeetingTranscriptService(recordingRecords, chatFileFetcher,
 		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars).
+		WithRecordLimit(constants.PastMeetingTranscriptMaxRecordBytes).
 		WithFetchLimit(fetchBounds.limiter).WithFetchGate(fetchBounds.gate).WithCache(textCache)
+	setGoMemoryLimit(ctx, containerLimits.MemoryBytes, 0)
 	itxPastMeetingParticipantService := itxservice.NewPastMeetingParticipantService(itxClient.Participants(), idMapper, userMetadataReader)
 	itxMeetingAttachmentService := itxservice.NewMeetingAttachmentService(itxClient.MeetingAttachments(), userMetadataReader)
 	itxPastMeetingAttachmentService := itxservice.NewPastMeetingAttachmentService(itxClient.PastMeetingAttachments(), userMetadataReader)
@@ -484,6 +496,46 @@ func textCacheBytesFor(configured, memoryLimitBytes int64) int64 {
 		return memoryLimitBytes / 8
 	}
 	return configured
+}
+
+// textFetchPlacesFor sizes the bound on fetches at once from the container's
+// memory limit, as many reads of perPlace bytes as fit beside the service's
+// reserve and the text cache, never fewer than one (the route needs one to work
+// at all) and never more than configured. configured 0 sets no ceiling. With no
+// known limit, the configured value stands.
+func textFetchPlacesFor(configured int, memoryLimitBytes, reserveBytes, cacheBytes, perPlaceBytes int64) int {
+	if memoryLimitBytes <= 0 || perPlaceBytes <= 0 {
+		return configured
+	}
+	fit := max(1, int((memoryLimitBytes-reserveBytes-cacheBytes)/perPlaceBytes))
+	if configured > 0 && configured < fit {
+		return configured
+	}
+	return fit
+}
+
+// goMemoryLimitFor is the Go memory limit for a container of memoryLimitBytes
+// whose child processes may use childBytes of it: nine tenths of the rest, so
+// the collector works harder before the container's limit is reached. 0 when
+// the container's limit is unknown.
+func goMemoryLimitFor(memoryLimitBytes, childBytes int64) int64 {
+	rest := memoryLimitBytes - childBytes
+	if memoryLimitBytes <= 0 || rest <= 0 {
+		return 0
+	}
+	return rest / 10 * 9
+}
+
+// setGoMemoryLimit sets Go's memory limit from the container's, unless GOMEMLIMIT
+// is set, in which case the runtime has already applied it.
+func setGoMemoryLimit(ctx context.Context, memoryLimitBytes, childBytes int64) {
+	if os.Getenv("GOMEMLIMIT") != "" {
+		return
+	}
+	if limit := goMemoryLimitFor(memoryLimitBytes, childBytes); limit > 0 {
+		debug.SetMemoryLimit(limit)
+		slog.InfoContext(ctx, "Go memory limit set from the container's", "limit_bytes", limit)
+	}
 }
 
 // textFetchBounds are the bounds shared by every route that fetches a file to read

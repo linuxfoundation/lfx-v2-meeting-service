@@ -170,6 +170,15 @@ func parseTextCacheMaxBytes() int64 {
 	return int64(parseNonNegativeInt("TEXT_CACHE_MAX_MB", int(constants.TextCacheMaxBytes/mib))) * mib
 }
 
+// parseTextServiceReserveBytes parses TEXT_SERVICE_RESERVE_MB, the memory kept for
+// the rest of the service when the text routes' bounds are sized from the
+// container's memory limit, in MiB. Unset, negative or unparsable gives the
+// default (logged when invalid).
+func parseTextServiceReserveBytes() int64 {
+	const mib = 1 << 20
+	return int64(parseNonNegativeInt("TEXT_SERVICE_RESERVE_MB", int(constants.TextServiceReserveBytes/mib))) * mib
+}
+
 // parseNonNegativeInt reads the environment variable name as an integer of 0 or
 // more. Unset gives def; a negative or unparsable value is logged and gives def.
 func parseNonNegativeInt(name string, def int) int {

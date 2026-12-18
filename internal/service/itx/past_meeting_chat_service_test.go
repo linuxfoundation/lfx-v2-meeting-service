@@ -4,10 +4,12 @@
 package itx
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -55,6 +57,15 @@ func (f *fakeRecordingFileFetcher) FetchText(_ context.Context, link string, max
 		return []byte(body[:maxBytes]), true, nil
 	}
 	return []byte(body), false, nil
+}
+
+// StreamText serves the same bodies as FetchText, handed to read cut at maxBytes.
+func (f *fakeRecordingFileFetcher) StreamText(ctx context.Context, link string, maxBytes int64, read func(io.Reader, func() bool) error) error {
+	data, truncated, err := f.FetchText(ctx, link, maxBytes)
+	if err != nil {
+		return err
+	}
+	return read(bytes.NewReader(data), func() bool { return truncated })
 }
 
 const (

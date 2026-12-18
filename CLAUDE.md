@@ -141,7 +141,7 @@ The service follows a clean architecture pattern with:
 - **ITX Past Meeting Summary Operations**: Retrieve and update AI-generated meeting summaries
 - **ITX Past Meeting Artifact Deletion**: Delete a past meeting's recording, transcript or AI summary (`organizer` on the past meeting). ITX deletes the asset from Zoom and keeps a tombstone (`deleted_at` / `deleted_by`); the service stamps `deleted_by` from the principal and the event pipeline indexes the tombstone with no files, URLs or content (see [Recording and Transcript Deletion](docs/api-contracts/itx-past-meeting-recordings-api.md), [Summary Deletion](docs/api-contracts/itx-past-meeting-summaries-api.md))
 - **Past Meeting Chat**: Returns the chat saved with a past meeting's recording as parsed text. Not an ITX proxy: the service reads the recording record from the `v1-objects` KV bucket, fetches the `CHAT` file(s) from the provider server side (15 s, 5 MB, `text/*` or `application/octet-stream`, HTML refused by label and by content), returns only messages sent to everyone, and never returns or logs the provider link (see [Past Meeting Chat API contract](docs/api-contracts/itx-past-meeting-chat-api.md))
-- **Past Meeting Transcript**: Returns the transcript saved with a past meeting's recording, compacted into speaker turns and paged (`offset`/`limit` in turns, under 40,000 characters per page). Not an ITX proxy: the service reads the recording record from the `v1-objects` KV bucket and fetches the WebVTT `TRANSCRIPT` file(s) with the saved-chat route's fetcher and bounds; a transcript tombstone is `404`, a link the provider no longer serves (403, 404, 410, or an HTML page such as an expired link's) is `410`; a caller over the per-caller fetch limit (`internal/ratelimit`, 10 per minute, `TEXT_FETCH_RATE_LIMIT`) is `429`, and a request past the replica's bound on fetches at once (3, `TEXT_FETCH_MAX_CONCURRENT`) is `503`; the parsed turns are kept in the shared text cache (`internal/textcache`), keyed by the record's transcript files, after the record read on each request; nothing is stored, and the provider link is never returned or logged (see [Past Meeting Transcript API contract](docs/api-contracts/itx-past-meeting-transcript-api.md))
+- **Past Meeting Transcript**: Returns the transcript saved with a past meeting's recording, compacted into speaker turns and paged (`offset`/`limit` in turns, under 40,000 characters per page). Not an ITX proxy: the service reads the recording record from the `v1-objects` KV bucket and fetches the WebVTT `TRANSCRIPT` file(s) with the saved-chat route's fetcher and bounds; a transcript tombstone is `404`, a link the provider no longer serves (403, 404, 410, or an HTML page such as an expired link's) is `410`; a caller over the per-caller fetch limit (`internal/ratelimit`, 5 per minute, `TEXT_FETCH_RATE_LIMIT`) is `429` with a `Retry-After`, and a request past the replica's bound on fetches at once (at most 3, `TEXT_FETCH_MAX_CONCURRENT`, sized at startup from the container's memory limit) is `503` with a `Retry-After`; each file is read line by line as it arrives (`internal/webvtt.ReadTurns`), and a record's files together are capped at 8 MiB (`503` over it, never a partial transcript); the parsed turns are kept in the shared text cache (`internal/textcache`), keyed by the record's transcript files, after the record read on each request; nothing is stored, and the provider link is never returned or logged (see [Past Meeting Transcript API contract](docs/api-contracts/itx-past-meeting-transcript-api.md))
 - **ITX Attachment Operations**: Create, read, update, delete, presign, and download attachments on both active meetings and past meetings, and list the attachments of an active meeting. A meeting attachment applies to all occurrences or, through an optional `occurrence_id`, to one single occurrence
 - **Event Processing**: NATS JetStream KV bucket watching for v1→v2 data sync (see [Event Processing Documentation](docs/event-processing.md))
 - **LFID Invite Feature**: Outbound LFID invites for unregistered registrants, plus `invite_accepted` subscriber to enrich records when invites are accepted. Every acceptance is re-verified against the invite service before any ITX write — this is defense in depth, not a complete origin control: it only becomes one once NATS subject authorization (or a signed acceptance) is in place. See [Event verification](docs/event-processing.md#event-verification-defense-in-depth-not-a-complete-origin-control).
@@ -164,7 +164,7 @@ The service follows a clean architecture pattern with:
 
 - Core domain request/response models in `models/` (`CreateITXMeetingRequest`, `Committee`, `UpdatePastMeetingParticipant`)
 - ITX wire types (enums, meeting types, recurrence) in `pkg/models/itx/`
-- Domain interfaces: `ITXProxyClient`, `IDMapper`, `UserMetadataReader`, `UserServiceClient`, `InviteAcceptanceClient`, `InviteEmailSender`, `InviteLookup`, `ProjectLookup`, `V1UserLookup`, `RecordingRecordReader`, `RecordingFileFetcher`
+- Domain interfaces: `ITXProxyClient`, `IDMapper`, `UserMetadataReader`, `UserServiceClient`, `InviteAcceptanceClient`, `InviteEmailSender`, `InviteLookup`, `ProjectLookup`, `V1UserLookup`, `RecordingRecordReader`, `RecordingFileFetcher`, `RecordingFileStreamer`
 
 **Service Layer** (`internal/service/`)
 
@@ -181,7 +181,7 @@ The service follows a clean architecture pattern with:
 - Optional NATS-based ID mapping (`idmapper/`)
 - Event publishing infrastructure (`eventing/`) for indexer and FGA-sync, with OpenTelemetry tracing
 - NATS subsystem (`nats/`): preferred-email responder, user-metadata reader, invite sender, invite lookup, recording record reader (on-demand read of the `v1-objects` KV bucket, bound lazily on first use), interfaces
-- Recording file fetcher (`chatfile/`) — bounded https fetch of a text recording file (saved chat, transcript) from the provider link in the recording record; the link is never logged, traced or returned; a non-2xx answer is a `*StatusError` carrying the status alone, and an HTML page matches `domain.ErrRecordingFileHTML`
+- Recording file fetcher (`chatfile/`) — bounded https fetch of a text recording file (saved chat, transcript) from the provider link in the recording record; the link is never logged, traced or returned; a non-2xx answer is a `*StatusError` carrying the status alone, and an HTML page matches `domain.ErrRecordingFileHTML`; `StreamText` hands the body to the caller as it arrives, cut at the cap, after checking its first bytes for HTML (the transcript route reads it this way)
 - Shared v1 record shapes (`v1objects/`) — raw `v1-objects` recording record types and numeric/timestamp coercions, used by both the event pipeline and the recording record reader
 - User service HTTP client (`userservice/`) — calls v1 API gateway AS the user for preferred-email reads/writes
 
@@ -197,7 +197,7 @@ The service follows a clean architecture pattern with:
 **Text reads** (`internal/textcache/`, `internal/cgrouplimits/`, `internal/ratelimit/`)
 
 - `textcache` — the bounded, expiring in-memory text cache with single-flight loads, consulted only after the gateway and the recording record read
-- `cgrouplimits` — reads the container's memory and CPU limits (cgroup v2, else v1), which bound the text cache
+- `cgrouplimits` — reads the container's memory and CPU limits (cgroup v2, else v1), from which `main` sizes the text cache, the bound on fetches at once and Go's memory limit (unless `GOMEMLIMIT` is set)
 - `ratelimit` — the per-caller sliding-window fetch limit and the gate on fetches at once
 
 **Middleware** (`internal/middleware/`)
@@ -519,9 +519,11 @@ The service includes event processing for v1→v2 data synchronization. See [Eve
 
 ### Text Fetch Rate Limit (Optional)
 
-- `TEXT_FETCH_RATE_LIMIT`: Requests that fetch a file to read as text (the transcript route) a caller may make per minute, counted per replica in memory (default: `10`; `0` turns it off). Over the limit the route answers `429 too many requests; please try again shortly`
-- `TEXT_FETCH_MAX_CONCURRENT`: Those requests that may fetch and parse files at once on one replica, across all callers (default: `3`; `0` sets no bound). A request past it answers `503` without spending the caller's limit. It bounds the memory those requests hold together (see the transcript contract's "Fetches at once")
+- `TEXT_FETCH_RATE_LIMIT`: Requests that fetch a file to read as text (the transcript route) a caller may make per minute, counted per replica in memory (default: `5`; `0` turns it off). Over the limit the route answers `429 too many requests; please try again shortly` with a `Retry-After`
+- `TEXT_FETCH_MAX_CONCURRENT`: Those requests that may fetch and parse files at once on one replica, across all callers: a ceiling, lowered at startup to the reads of 16 MiB that fit in the container's memory limit beside the reserve and the cache, never below 1 (default: `3`; `0` sets no ceiling). A request past it answers `503` with `Retry-After: 5`, without spending the caller's limit. It bounds the memory those requests hold together (see the transcript contract's "Fetches at once")
 - `TEXT_CACHE_MAX_MB`: Total size of the in-memory text cache, in MiB, lowered to an eighth of the container's memory limit when that is smaller; `0` keeps nothing (default: `32`)
+- `TEXT_SERVICE_RESERVE_MB`: Memory kept for the rest of the service when the bound on fetches at once is sized from the container's memory limit, in MiB (default: `128`)
+- `GOMEMLIMIT`: When unset, the service sets Go's memory limit to nine tenths of the container's memory limit at startup
 
 ### LFID Invite Configuration (Optional)
 

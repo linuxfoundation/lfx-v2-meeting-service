@@ -7,27 +7,42 @@ import "time"
 
 // The per-caller limit on fetching files to read as text, shared by every route
 // that does (the past meeting transcript route): one budget per caller across
-// them. A request answered without fetching (from a cache, or refused
-// before the fetch) does not count. It is kept per replica, in memory.
+// them. A request answered without fetching (from the cache, or refused before
+// the fetch) does not count. It is kept per replica, in memory.
 const (
 	// TextFetchRateLimit is the number of fetching requests a caller may make per
 	// TextFetchRateWindow (environment: TEXT_FETCH_RATE_LIMIT; 0 turns it off).
-	TextFetchRateLimit = 10
+	// The routes are for on-demand reads, and the pages of a transcript after the
+	// first come from the cache, so a few fetches a minute are enough.
+	TextFetchRateLimit = 5
 	// TextFetchRateWindow is the sliding window the limit counts over.
 	TextFetchRateWindow = time.Minute
-	// TextFetchMaxConcurrent is the number of requests, across all callers and
-	// every route that fetches files to read as text, that may fetch and parse
-	// at once on one replica
-	// (environment: TEXT_FETCH_MAX_CONCURRENT; 0 sets no bound). It bounds the
-	// memory those requests hold together: for one TRANSCRIPT file at its 5 MiB
-	// cap, parsing allocates about 36 MiB on top of the bytes read, about 18 MiB
-	// is live at the peak, and the turns keep about 5 MiB until the page is built
-	// (BenchmarkParseAtCap in internal/webvtt).
+	// TextFetchRetryAfterBusy is the wait a refused request is told to take
+	// (Retry-After) when the replica is already running as many fetching
+	// requests as it allows: about one fetch's time.
+	TextFetchRetryAfterBusy = 5 * time.Second
+)
+
+// The bound on requests that fetch and parse files at once, across all callers,
+// on one replica, and the memory it is sized from.
+const (
+	// TextFetchMaxConcurrent is the most fetching requests a replica runs at once
+	// (environment: TEXT_FETCH_MAX_CONCURRENT; 0 sets no ceiling). It is a
+	// ceiling: at startup the bound is lowered to the number of reads of
+	// TextFetchServiceBytes that fit in the container's memory limit beside
+	// TextServiceReserveBytes and the text cache, and never below 1.
 	TextFetchMaxConcurrent = 3
-	// TextFetchServiceBytes is what one transcript read holds in the service at
-	// its peak at the 5 MiB cap (about 18 MiB measured), with margin for a second
-	// file's turns.
-	TextFetchServiceBytes = 28 << 20
+	// TextFetchServiceBytes is what one fetching request may hold at its peak:
+	// the turns of a record's transcript files at their per-record bound
+	// (PastMeetingTranscriptMaxRecordBytes, 8 MiB), with what parsing holds
+	// beside them. Reading a 5 MiB file line by line holds under 9 MiB live at
+	// the peak, about 4 MiB of it the turns kept (BenchmarkParseAtCap in
+	// internal/webvtt).
+	TextFetchServiceBytes int64 = 16 << 20
+	// TextServiceReserveBytes is the memory kept for the rest of the service when
+	// the text routes' bounds are sized from the container's memory limit
+	// (environment: TEXT_SERVICE_RESERVE_MB, in MiB).
+	TextServiceReserveBytes int64 = 128 << 20
 )
 
 // The shared in-memory text cache (internal/textcache): the parsed turns of a
@@ -39,9 +54,9 @@ const (
 	// TextCacheMaxBytes bounds the cache's total size (environment:
 	// TEXT_CACHE_MAX_MB, in MiB). It is lowered to an eighth of the container's
 	// memory limit when that is smaller.
-	TextCacheMaxBytes int64 = 32 * 1024 * 1024
+	TextCacheMaxBytes int64 = 32 << 20
 
 	// TextCacheMaxEntryBytes is the largest entry the cache keeps; a larger text is
-	// served but not kept.
-	TextCacheMaxEntryBytes int64 = 10 * 1024 * 1024
+	// served but not kept. A transcript at its per-record bound fits.
+	TextCacheMaxEntryBytes int64 = 10 << 20
 )

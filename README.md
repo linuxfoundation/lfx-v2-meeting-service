@@ -454,7 +454,7 @@ Access the live docs when the service is running:
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/itx/past_meetings/{past_meeting_id}/transcript` | GET | Get the transcript saved with the recording in speaker turns, paged by turns under 40,000 characters (no provider links; `410` when the provider no longer serves the file; `429` over the caller's fetch limit) |
+| `/itx/past_meetings/{past_meeting_id}/transcript` | GET | Get the transcript saved with the recording in speaker turns, paged by turns under 40,000 characters (no provider links; `410` when the provider no longer serves the file; `429` over the caller's fetch limit and `503` when the replica is busy, each with `Retry-After`) |
 
 #### ITX Past Meeting Participant Operations
 
@@ -539,9 +539,10 @@ Load the private key from file: `export ITX_CLIENT_PRIVATE_KEY="$(cat path/to/pr
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `TEXT_FETCH_RATE_LIMIT` | Requests that fetch a file to read as text (the transcript route) a caller may make per minute, per replica; `0` turns it off; `429` over it | `10` |
-| `TEXT_FETCH_MAX_CONCURRENT` | Those requests that may fetch and parse files at once on one replica, across all callers; `0` sets no bound; `503` past it, without spending the caller's limit | `3` |
+| `TEXT_FETCH_RATE_LIMIT` | Requests that fetch a file to read as text (the transcript route) a caller may make per minute, per replica; `0` turns it off; `429` with `Retry-After` over it | `5` |
+| `TEXT_FETCH_MAX_CONCURRENT` | Most of those requests that may fetch and parse files at once on one replica, across all callers, lowered at startup to what the container's memory holds (never below 1); `0` sets no ceiling; `503` with `Retry-After` past it, without spending the caller's limit | `3` |
 | `TEXT_CACHE_MAX_MB` | Total size of the in-memory text cache (parsed transcripts), in MiB, lowered to an eighth of the container's memory limit when smaller; `0` keeps nothing | `32` |
+| `TEXT_SERVICE_RESERVE_MB` | Memory kept for the rest of the service when the bound on fetches at once is sized from the container's memory limit, in MiB | `128` |
 
 ### LFID Invite Configuration (Optional)
 

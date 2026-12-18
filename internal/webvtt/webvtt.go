@@ -12,9 +12,11 @@
 package webvtt
 
 import (
+	"bufio"
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -54,53 +56,134 @@ type Turn struct {
 //
 // The file must open (after an optional UTF-8 byte-order mark) with "WEBVTT",
 // alone on its line or followed by a space or a tab; anything else is
-// ErrNotWebVTT. Blocks are separated by blank lines. A block whose timing line
-// ("start --> end") is missing or whose start time does not parse is not a cue
-// and is skipped, as are the header block and NOTE, STYLE and REGION blocks
-// (recognised by their first line, whatever follows). A cue with no text is
-// skipped too.
+// ErrNotWebVTT. Lines end at "\n", "\r\n" or a lone "\r". Blocks are separated
+// by blank lines. A block whose timing line ("start --> end") is missing or
+// whose start time does not parse is not a cue and is skipped, as are the header
+// block and NOTE, STYLE and REGION blocks (recognised by their first line,
+// whatever follows). A cue with no text is skipped too.
+//
+// Parse reads data the way ReadTurns reads a body, and collects the cues.
 func Parse(data []byte, truncated bool) ([]Cue, error) {
-	data = bytes.TrimPrefix(data, []byte("\xEF\xBB\xBF"))
-	text := strings.ReplaceAll(string(data), "\r\n", "\n")
-	text = strings.ReplaceAll(text, "\r", "\n")
-
-	if !hasSignature(text) {
-		return nil, ErrNotWebVTT
-	}
-	if truncated {
-		if i := strings.LastIndex(text, "\n\n"); i >= 0 {
-			text = text[:i]
-		} else {
-			// Only the header survived the cut: no complete cue.
-			return []Cue{}, nil
-		}
-	}
-
-	blocks := strings.Split(text, "\n\n")
-	cues := make([]Cue, 0, len(blocks))
-	// The first block is the header (WEBVTT and any header lines).
-	for _, block := range blocks[1:] {
-		if cue, ok := parseBlock(block); ok {
-			cues = append(cues, cue)
-		}
+	cues := make([]Cue, 0)
+	err := scanCues(bytes.NewReader(data), func() bool { return truncated }, func(c Cue) {
+		cues = append(cues, c)
+	})
+	if err != nil {
+		return nil, err
 	}
 	return cues, nil
 }
 
-// hasSignature reports whether text opens with the WebVTT file signature.
-func hasSignature(text string) bool {
-	const signature = "WEBVTT"
-	if !strings.HasPrefix(text, signature) {
-		return false
+// ReadTurns reads a WebVTT transcript from r line by line and returns its turns,
+// as Turns(Parse(body, truncated), maxChars) would for the whole body, without
+// holding the body: each block is parsed when the blank line after it arrives,
+// and each cue merged into the turns as it comes. truncated is called once r is
+// exhausted and says whether the body was cut at a byte cap; the block after the
+// last blank line is then dropped, as Parse drops it. An error from r is returned
+// wrapped; a body that is not WebVTT is ErrNotWebVTT.
+func ReadTurns(r io.Reader, truncated func() bool, maxChars int) ([]Turn, error) {
+	b := newTurnBuilder(maxChars)
+	if err := scanCues(r, truncated, b.add); err != nil {
+		return nil, err
 	}
-	rest := text[len(signature):]
-	return rest == "" || rest[0] == ' ' || rest[0] == '\t' || rest[0] == '\n'
+	return b.finish(), nil
 }
 
-// parseBlock parses one blank-line-separated block as a cue: an optional
-// identifier line, the timing line, then the text lines.
-func parseBlock(block string) (Cue, bool) {
-	lines := strings.Split(strings.Trim(block, "\n"), "\n")
+// maxLineBytes bounds one line of the body. The callers cap the body itself (the
+// transcript route at 5 MiB a file), so no real line comes near it.
+const maxLineBytes = 64 << 20
+
+// scanCues reads r line by line and calls emit for each cue, in order. It holds
+// the lines of one block at a time.
+func scanCues(r io.Reader, truncated func() bool, emit func(Cue)) error {
+	sc := bufio.NewScanner(r)
+	sc.Buffer(make([]byte, 0, 64<<10), maxLineBytes)
+	sc.Split(scanLines)
+
+	if !sc.Scan() {
+		if err := sc.Err(); err != nil {
+			return fmt.Errorf("reading transcript: %w", err)
+		}
+		return ErrNotWebVTT
+	}
+	if !hasSignature(bytes.TrimPrefix(sc.Bytes(), []byte("\xEF\xBB\xBF"))) {
+		return ErrNotWebVTT
+	}
+
+	inHeader := true // the first block is the header (WEBVTT and any header lines)
+	var lines []string
+	for sc.Scan() {
+		line := sc.Bytes()
+		if len(line) > 0 {
+			if !inHeader {
+				lines = append(lines, string(line))
+			}
+			continue
+		}
+		// A blank line ends the block.
+		inHeader = false
+		if len(lines) > 0 {
+			if cue, ok := parseBlock(lines); ok {
+				emit(cue)
+			}
+			lines = lines[:0]
+		}
+	}
+	if err := sc.Err(); err != nil {
+		return fmt.Errorf("reading transcript: %w", err)
+	}
+	// The last block has no blank line after it. A body cut at a cap may have cut
+	// it short, so it is dropped then.
+	if len(lines) > 0 && !truncated() {
+		if cue, ok := parseBlock(lines); ok {
+			emit(cue)
+		}
+	}
+	return nil
+}
+
+// scanLines is a bufio.SplitFunc for lines ended by "\n", "\r\n" or a lone
+// "\r"; the terminator is not part of the line. A "\r" at the end of the data
+// read so far waits for more data, to tell "\r\n" from a lone "\r".
+func scanLines(data []byte, atEOF bool) (advance int, token []byte, err error) {
+	if atEOF && len(data) == 0 {
+		return 0, nil, nil
+	}
+	if i := bytes.IndexAny(data, "\r\n"); i >= 0 {
+		if data[i] == '\n' {
+			return i + 1, data[:i], nil
+		}
+		if i+1 < len(data) {
+			if data[i+1] == '\n' {
+				return i + 2, data[:i], nil
+			}
+			return i + 1, data[:i], nil
+		}
+		if atEOF {
+			return i + 1, data[:i], nil
+		}
+		return 0, nil, nil // a "\r" last: wait for the next byte
+	}
+	if atEOF {
+		return len(data), data, nil
+	}
+	return 0, nil, nil
+}
+
+// hasSignature reports whether the first line opens with the WebVTT file
+// signature: "WEBVTT" alone, or followed by a space or a tab.
+func hasSignature(first []byte) bool {
+	const signature = "WEBVTT"
+	if !bytes.HasPrefix(first, []byte(signature)) {
+		return false
+	}
+	rest := first[len(signature):]
+	return len(rest) == 0 || rest[0] == ' ' || rest[0] == '\t'
+}
+
+// parseBlock parses the lines of one block as a cue: an optional identifier
+// line, the timing line, then the text lines.
+func parseBlock(lines []string) (Cue, bool) {
 	if isMetadataBlock(lines[0]) {
 		return Cue{}, false // a comment or a style or region definition, never text
 	}
@@ -214,29 +297,62 @@ func allDigits(s string) bool {
 // speaker, starting at its first cue. A turn therefore stays under maxChars
 // unless a single cue alone reaches it. The result is never nil.
 func Turns(cues []Cue, maxChars int) []Turn {
-	turns := make([]Turn, 0)
-	var texts []string
-	var current Turn
-	chars := 0 // characters of current's speaker and joined text
-	flush := func() {
-		if len(texts) > 0 {
-			current.Text = strings.Join(texts, " ")
-			turns = append(turns, current)
-		}
-		texts = nil
-	}
+	b := newTurnBuilder(maxChars)
 	for _, c := range cues {
-		textChars := utf8.RuneCountInString(c.Text)
-		if len(texts) > 0 && c.Speaker == current.Speaker && chars+1+textChars < maxChars {
-			texts = append(texts, c.Text)
-			chars += 1 + textChars // the joining space and the cue's text
-			continue
-		}
-		flush()
-		current = Turn{Start: c.Start, Speaker: c.Speaker}
-		texts = []string{c.Text}
-		chars = utf8.RuneCountInString(c.Speaker) + textChars
+		b.add(c)
 	}
-	flush()
-	return turns
+	return b.finish()
+}
+
+// turnBuilder merges cues into turns as they come (the rule of Turns). Each turn's
+// text is joined once, when the turn ends, and each speaker's name is kept once.
+type turnBuilder struct {
+	maxChars int
+	turns    []Turn
+	current  Turn
+	texts    []string // the current turn's cue texts, reused from turn to turn
+	chars    int      // characters of current's speaker and joined text
+	speakers map[string]string
+}
+
+func newTurnBuilder(maxChars int) *turnBuilder {
+	return &turnBuilder{maxChars: maxChars, turns: make([]Turn, 0), speakers: map[string]string{}}
+}
+
+func (b *turnBuilder) add(c Cue) {
+	textChars := utf8.RuneCountInString(c.Text)
+	if len(b.texts) > 0 && c.Speaker == b.current.Speaker && b.chars+1+textChars < b.maxChars {
+		b.texts = append(b.texts, c.Text)
+		b.chars += 1 + textChars // the joining space and the cue's text
+		return
+	}
+	b.flush()
+	b.current = Turn{Start: c.Start, Speaker: b.speaker(c.Speaker)}
+	b.texts = append(b.texts, c.Text)
+	b.chars = utf8.RuneCountInString(c.Speaker) + textChars
+}
+
+// speaker returns one shared copy of a speaker's name, so a turn does not keep
+// alive the cue line its name was cut from.
+func (b *turnBuilder) speaker(name string) string {
+	if kept, ok := b.speakers[name]; ok {
+		return kept
+	}
+	kept := strings.Clone(name)
+	b.speakers[kept] = kept
+	return kept
+}
+
+func (b *turnBuilder) flush() {
+	if len(b.texts) > 0 {
+		b.current.Text = strings.Join(b.texts, " ")
+		b.turns = append(b.turns, b.current)
+	}
+	clear(b.texts)
+	b.texts = b.texts[:0]
+}
+
+func (b *turnBuilder) finish() []Turn {
+	b.flush()
+	return b.turns
 }

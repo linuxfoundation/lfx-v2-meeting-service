@@ -32,8 +32,16 @@ func New(limit int, window time.Duration) *Limiter {
 // Allow records a request for key and reports whether it is within the limit. A
 // request over the limit is not recorded, so it does not extend the wait.
 func (l *Limiter) Allow(key string) bool {
+	ok, _ := l.Try(key)
+	return ok
+}
+
+// Try is Allow that also says, for a request over the limit, how long until the
+// key's next request is allowed: until its oldest request in the window leaves
+// it.
+func (l *Limiter) Try(key string) (bool, time.Duration) {
 	if l == nil || l.limit <= 0 {
-		return true
+		return true, 0
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -49,10 +57,10 @@ func (l *Limiter) Allow(key string) bool {
 	hits = hits[first:]
 	if len(hits) >= l.limit {
 		l.hits[key] = hits
-		return false
+		return false, hits[0].Sub(cutoff)
 	}
 	l.hits[key] = append(hits, now)
-	return true
+	return true, 0
 }
 
 // sweep drops, once per window, the keys with no request left in the window, so

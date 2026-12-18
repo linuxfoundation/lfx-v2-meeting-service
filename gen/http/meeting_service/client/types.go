@@ -8392,22 +8392,24 @@ func NewGetItxPastMeetingTranscriptNotFound(body *GetItxPastMeetingTranscriptNot
 
 // NewGetItxPastMeetingTranscriptServiceUnavailable builds a Meeting Service
 // service get-itx-past-meeting-transcript endpoint ServiceUnavailable error.
-func NewGetItxPastMeetingTranscriptServiceUnavailable(body *GetItxPastMeetingTranscriptServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
-	v := &meetingservice.ServiceUnavailableError{
+func NewGetItxPastMeetingTranscriptServiceUnavailable(body *GetItxPastMeetingTranscriptServiceUnavailableResponseBody, retryAfter *int) *meetingservice.TextFetchUnavailableError {
+	v := &meetingservice.TextFetchUnavailableError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
+	v.RetryAfter = retryAfter
 
 	return v
 }
 
 // NewGetItxPastMeetingTranscriptTooManyRequests builds a Meeting Service
 // service get-itx-past-meeting-transcript endpoint TooManyRequests error.
-func NewGetItxPastMeetingTranscriptTooManyRequests(body *GetItxPastMeetingTranscriptTooManyRequestsResponseBody) *meetingservice.TooManyRequestsError {
+func NewGetItxPastMeetingTranscriptTooManyRequests(body *GetItxPastMeetingTranscriptTooManyRequestsResponseBody, retryAfter *int) *meetingservice.TooManyRequestsError {
 	v := &meetingservice.TooManyRequestsError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
+	v.RetryAfter = retryAfter
 
 	return v
 }

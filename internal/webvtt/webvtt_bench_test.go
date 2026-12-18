@@ -31,50 +31,94 @@ func transcriptAtCap(size int) []byte {
 }
 
 // BenchmarkParseAtCap measures what one TRANSCRIPT file at the byte cap costs
-// the transcript route: B/op is what Parse and Turns allocate for it,
-// retained-MiB/op is what its turns keep alive until the page is built, and
-// peak-live-MiB/op is the most that reading the body (as the fetcher does) and
-// parsing it hold live at once, sampled by forcing collections while it runs. The
-// route's bound on fetches at once (constants.TextFetchMaxConcurrent) and what
-// the startup check counts per fetch place (constants.TextFetchServiceBytes) are
-// sized from these. Run it with: go test -run '^$' -bench ParseAtCap ./internal/webvtt/
+// the transcript route, for the line-by-line parser the route uses (ReadTurns,
+// reading the body as it arrives) and, for comparison, the whole-body parser it
+// replaced (webvtt_reference_test.go, which held the body, its string copy and
+// its blocks at once). B/op is what parsing allocates, retained-MiB/op is what
+// the turns keep alive until the page is built, and peak-live-MiB/op is the most
+// that reading and parsing the body hold live at once, sampled by forcing
+// collections while it runs. The route's bound on fetches at once
+// (constants.TextFetchMaxConcurrent) and the memory counted per fetch place
+// (constants.TextFetchServiceBytes) are sized from the line-by-line figures. Run
+// it with: go test -run '^$' -bench ParseAtCap ./internal/webvtt/
 func BenchmarkParseAtCap(b *testing.B) {
 	data := transcriptAtCap(capBytes)
-	b.ReportAllocs()
-	b.SetBytes(int64(len(data)))
-	for b.Loop() {
-		cues, err := Parse(data, true)
-		if err != nil {
-			b.Fatal(err)
-		}
-		benchTurns = Turns(cues, 40000)
+	// The body the provider sends: one byte past the cap, as the fetcher reads it.
+	body := append(append([]byte{}, data...), '\n')
+	parsers := []struct {
+		name  string
+		parse func() []Turn
+	}{
+		{"line-by-line", func() []Turn {
+			r := &capReader{r: bytes.NewReader(body), left: capBytes}
+			turns, err := ReadTurns(r, r.truncated, 40000)
+			if err != nil {
+				b.Fatal(err)
+			}
+			return turns
+		}},
+		{"whole-body", func() []Turn {
+			read, _ := io.ReadAll(io.LimitReader(bytes.NewReader(body), capBytes+1))
+			cues, err := refParse(read[:min(len(read), capBytes)], len(read) > capBytes)
+			if err != nil {
+				b.Fatal(err)
+			}
+			return refTurns(cues, 40000)
+		}},
 	}
-	b.StopTimer()
+	for _, p := range parsers {
+		b.Run(p.name, func(b *testing.B) {
+			b.ReportAllocs()
+			b.SetBytes(int64(len(data)))
+			for b.Loop() {
+				benchTurns = p.parse()
+			}
+			b.StopTimer()
+			benchTurns = nil
 
-	benchTurns = nil
-	var before, after runtime.MemStats
-	runtime.GC()
-	runtime.ReadMemStats(&before)
-	cues, _ := Parse(data, true)
-	turns := Turns(cues, 40000)
-	cues = nil
-	runtime.GC()
-	runtime.ReadMemStats(&after)
-	b.ReportMetric(float64(int64(after.HeapAlloc)-int64(before.HeapAlloc))/(1<<20), "retained-MiB/op")
-	// data stays alive through both readings, so only the turns are counted.
-	runtime.KeepAlive(data)
-	runtime.KeepAlive(turns)
-	runtime.KeepAlive(cues)
-	turns = nil
+			var before, after runtime.MemStats
+			runtime.GC()
+			runtime.ReadMemStats(&before)
+			turns := p.parse()
+			runtime.GC()
+			runtime.ReadMemStats(&after)
+			b.ReportMetric(float64(int64(after.HeapAlloc)-int64(before.HeapAlloc))/(1<<20), "retained-MiB/op")
+			runtime.KeepAlive(turns)
+			turns = nil
 
-	b.ReportMetric(float64(peakLive(func() {
-		body, _ := io.ReadAll(io.LimitReader(bytes.NewReader(data), capBytes+1))
-		cues, _ := Parse(body, len(body) > capBytes)
-		benchTurns = Turns(cues, 40000)
-	}))/(1<<20), "peak-live-MiB/op")
-	benchTurns = nil
-	runtime.KeepAlive(turns)
+			b.ReportMetric(float64(peakLive(func() { benchTurns = p.parse() }))/(1<<20), "peak-live-MiB/op")
+			benchTurns = nil
+			runtime.KeepAlive(turns)
+		})
+	}
+	// body stays alive through every reading, so it is never counted.
+	runtime.KeepAlive(body)
 }
+
+// capReader gives at most left bytes of r, as the fetcher cuts a body at its cap,
+// and reports once it is exhausted whether r had more.
+type capReader struct {
+	r    io.Reader
+	left int64
+	more bool
+}
+
+func (c *capReader) Read(p []byte) (int, error) {
+	if c.left <= 0 {
+		var one [1]byte
+		n, _ := c.r.Read(one[:])
+		c.more = c.more || n > 0
+		return 0, io.EOF
+	}
+	if int64(len(p)) > c.left {
+		p = p[:c.left]
+	}
+	n, err := c.r.Read(p)
+	c.left -= int64(n)
+	return n, err
+}
+
+func (c *capReader) truncated() bool { return c.more }
 
 // peakLive runs work and returns the most heap it held live above what was live
 // before it started, sampled by forcing a collection about every millisecond.

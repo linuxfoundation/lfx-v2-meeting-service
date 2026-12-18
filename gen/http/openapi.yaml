@@ -3948,6 +3948,11 @@ paths:
                         required:
                             - code
                             - message
+                    headers:
+                        Retry-After:
+                            description: Seconds until the caller's next request is allowed (Retry-After header)
+                            type: integer
+                            format: int64
                 "500":
                     description: 'InternalServerError: Internal server error'
                     schema:
@@ -3958,10 +3963,15 @@ paths:
                 "503":
                     description: 'ServiceUnavailable: Service unavailable'
                     schema:
-                        $ref: '#/definitions/ServiceUnavailableError'
+                        $ref: '#/definitions/TextFetchUnavailableError'
                         required:
                             - code
                             - message
+                    headers:
+                        Retry-After:
+                            description: Seconds to wait before retrying, when waiting helps (Retry-After header)
+                            type: integer
+                            format: int64
             schemes:
                 - http
             security:
@@ -8159,6 +8169,24 @@ definitions:
         required:
             - start_time
             - end_time
+    TextFetchUnavailableError:
+        title: TextFetchUnavailableError
+        type: object
+        properties:
+            code:
+                type: string
+                description: HTTP status code
+                example: "503"
+            message:
+                type: string
+                description: Error message
+                example: transcript could not be retrieved; please retry
+        example:
+            code: "503"
+            message: transcript could not be retrieved; please retry
+        required:
+            - code
+            - message
     TooManyRequestsError:
         title: TooManyRequestsError
         type: object

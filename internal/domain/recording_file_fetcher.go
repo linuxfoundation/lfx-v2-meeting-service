@@ -6,6 +6,7 @@ package domain
 import (
 	"context"
 	"errors"
+	"io"
 )
 
 // RecordingFileFetcher downloads a text recording file (such as a saved chat) from
@@ -23,6 +24,19 @@ type RecordingFileFetcher interface {
 	// the first maxBytes bytes and the caller decides where to cut. An error means
 	// the file could not be fetched as text and the caller must fail the request.
 	FetchText(ctx context.Context, downloadURL string, maxBytes int64) (data []byte, truncated bool, err error)
+}
+
+// RecordingFileStreamer is a RecordingFileFetcher that hands the body to the caller
+// as it arrives, instead of returning it whole, under the same bounds and with the
+// same errors.
+type RecordingFileStreamer interface {
+	RecordingFileFetcher
+	// StreamText fetches the file at downloadURL and calls read with its body, cut
+	// at maxBytes. truncated, valid once body is exhausted, reports whether the
+	// file was longer than maxBytes. An error reading body is one of the
+	// fetcher's own (no URL); StreamText returns read's error, or the fetch's
+	// error when read never ran.
+	StreamText(ctx context.Context, downloadURL string, maxBytes int64, read func(body io.Reader, truncated func() bool) error) error
 }
 
 // ErrRecordingFileHTML matches a RecordingFileFetcher error for a 2xx answer that is

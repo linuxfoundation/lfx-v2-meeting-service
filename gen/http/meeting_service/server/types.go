@@ -8344,7 +8344,7 @@ func NewGetItxPastMeetingTranscriptNotFoundResponseBody(res *meetingservice.NotF
 // NewGetItxPastMeetingTranscriptServiceUnavailableResponseBody builds the HTTP
 // response body from the result of the "get-itx-past-meeting-transcript"
 // endpoint of the "Meeting Service" service.
-func NewGetItxPastMeetingTranscriptServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *GetItxPastMeetingTranscriptServiceUnavailableResponseBody {
+func NewGetItxPastMeetingTranscriptServiceUnavailableResponseBody(res *meetingservice.TextFetchUnavailableError) *GetItxPastMeetingTranscriptServiceUnavailableResponseBody {
 	body := &GetItxPastMeetingTranscriptServiceUnavailableResponseBody{
 		Code:    res.Code,
 		Message: res.Message,
