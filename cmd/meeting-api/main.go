@@ -219,10 +219,14 @@ func run() int {
 	itxPastMeetingSummaryService := itxservice.NewPastMeetingSummaryService(itxClient.PastMeetingSummaries(), userMetadataReader, pastMeetingAuthz)
 	itxPastMeetingChatService := itxservice.NewPastMeetingChatService(recordingRecords, chatFileFetcher, constants.PastMeetingChatMaxBytes)
 	// The transcript route reads the same record and fetches with the same fetcher and bounds.
-	// One per-caller budget, and one text cache, for every route that fetches a file
-	// to read as text: the transcript route and the attachment text routes.
-	textFetchLimiter := ratelimit.New(parseTextFetchRateLimit(), constants.TextFetchRateWindow)
-	textFetchGate := ratelimit.NewGate(parseTextFetchMaxConcurrent())
+	// One per-caller budget, one bound on fetches at once, and one text cache, for
+	// every route that fetches a file to read as text: the transcript route and the
+	// attachment text routes.
+	fetchBounds := textFetchBounds{
+		limiter: ratelimit.New(parseTextFetchRateLimit(), constants.TextFetchRateWindow),
+		places:  parseTextFetchMaxConcurrent(),
+	}
+	fetchBounds.gate = ratelimit.NewGate(fetchBounds.places)
 	containerLimits := readContainerLimits(ctx)
 	textCacheBytes := textCacheBytesFor(env.AttachmentTextConfig.CacheMaxBytes, containerLimits.MemoryBytes)
 	if textCacheBytes < env.AttachmentTextConfig.CacheMaxBytes {
@@ -231,13 +235,13 @@ func run() int {
 	textCache := textcache.New(textCacheBytes, constants.TextCacheMaxEntryBytes, constants.TextCacheTTL)
 	itxPastMeetingTranscriptService := itxservice.NewPastMeetingTranscriptService(recordingRecords, chatFileFetcher,
 		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars).
-		WithFetchLimit(textFetchLimiter).WithFetchGate(textFetchGate).WithCache(textCache)
+		WithFetchLimit(fetchBounds.limiter).WithFetchGate(fetchBounds.gate).WithCache(textCache)
 	itxPastMeetingParticipantService := itxservice.NewPastMeetingParticipantService(itxClient.Participants(), idMapper, userMetadataReader)
 	itxMeetingAttachmentService := itxservice.NewMeetingAttachmentService(itxClient.MeetingAttachments(), userMetadataReader)
 	itxPastMeetingAttachmentService := itxservice.NewPastMeetingAttachmentService(itxClient.PastMeetingAttachments(), userMetadataReader)
 	attachmentTextCfg := env.AttachmentTextConfig
 	attachmentTextCfg.CacheMaxBytes = textCacheBytes
-	itxAttachmentTextService := newAttachmentTextService(ctx, attachmentTextCfg, containerLimits, itxClient, textCache, textFetchLimiter)
+	itxAttachmentTextService := newAttachmentTextService(ctx, attachmentTextCfg, containerLimits, itxClient, textCache, fetchBounds)
 	authService := service.NewAuthService(jwtAuth)
 	slog.InfoContext(ctx, "ITX proxy client initialized")
 
@@ -495,23 +499,35 @@ func textCacheBytesFor(configured, memoryLimitBytes int64) int64 {
 	return configured
 }
 
+// textFetchBounds are the bounds shared by every route that fetches a file to read
+// as text: the per-caller limit, and the gate on fetches at once with its number
+// of places (0: no bound).
+type textFetchBounds struct {
+	limiter *ratelimit.Limiter
+	gate    *ratelimit.Gate
+	places  int
+}
+
 // newAttachmentTextService wires the attachment text routes: a fetcher with the
 // attachment bounds, the extraction child processes, the shared text cache and the
-// shared fetch limit. It reads the container's limits first and runs only the
-// extraction slots that fit under them; when none fits, or the extraction cannot be
-// set up, the routes are off (503 "attachment text is not available in this
+// shared fetch bounds. It reads the container's limits first and runs only the
+// extraction slots that fit under them, beside a transcript read in each fetch
+// place the slots leave free; when none fits, or the extraction cannot be set up,
+// the routes are off (503 "attachment text is not available in this
 // environment") and the rest of the service runs as usual. Either is logged once.
 func newAttachmentTextService(ctx context.Context, cfg attachmentTextConfig, limits cgrouplimits.Limits, itxClient *itxclient.Client,
-	cache *textcache.Cache, limiter *ratelimit.Limiter) *itxservice.AttachmentTextService {
+	cache *textcache.Cache, bounds textFetchBounds) *itxservice.AttachmentTextService {
 	off := func(reason string) *itxservice.AttachmentTextService {
 		slog.WarnContext(ctx, "attachment text routes are off in this environment", "reason", reason)
-		return newAttachmentTextServiceWith(itxClient, nil, cache, limiter)
+		return newAttachmentTextServiceWith(itxClient, nil, cache, bounds)
 	}
 
 	slots, reason := extractproc.SlotsFor(limits.MemoryBytes, limits.CPUMillicores, extractproc.Needs{
 		ReserveBytes:     cfg.ServiceReserve,
 		CacheBytes:       cfg.CacheMaxBytes,
 		SlotBytes:        cfg.ExtractMemoryBytes + constants.AttachmentTextChildStartBytes + constants.AttachmentTextServiceSlotBytes,
+		FetchPlaces:      bounds.places,
+		FetchBytes:       constants.TextFetchServiceBytes,
 		MinCPUMillicores: cfg.MinCPUMillicores,
 	}, cfg.ExtractConcurrency)
 	if slots == 0 {
@@ -538,12 +554,12 @@ func newAttachmentTextService(ctx context.Context, cfg attachmentTextConfig, lim
 		return off("the extraction could not be set up")
 	}
 	slog.InfoContext(ctx, "attachment text routes are on", "slots", slots)
-	return newAttachmentTextServiceWith(itxClient, runner, cache, limiter)
+	return newAttachmentTextServiceWith(itxClient, runner, cache, bounds)
 }
 
 // newAttachmentTextServiceWith builds the service on extractor (nil: routes off).
 func newAttachmentTextServiceWith(itxClient *itxclient.Client, extractor itxservice.TextExtractor,
-	cache *textcache.Cache, limiter *ratelimit.Limiter) *itxservice.AttachmentTextService {
+	cache *textcache.Cache, bounds textFetchBounds) *itxservice.AttachmentTextService {
 	return itxservice.NewAttachmentTextService(
 		itxClient.MeetingAttachments(),
 		itxClient.PastMeetingAttachments(),
@@ -554,5 +570,5 @@ func newAttachmentTextServiceWith(itxClient *itxclient.Client, extractor itxserv
 			MaxFileBytes: constants.AttachmentTextMaxFileBytes,
 			BreakWindow:  constants.AttachmentTextBreakWindow,
 		},
-	).WithFetchLimit(limiter)
+	).WithFetchLimit(bounds.limiter).WithFetchGate(bounds.gate)
 }

@@ -152,20 +152,13 @@ func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, past
 	if len(files) == 0 {
 		return nil, domain.NewNotFoundError(msgNoTranscript)
 	}
+	busy := domain.NewUnavailableError(msgTranscriptFetchFailed)
 	if s.cache == nil {
-		// The gate first: a request refused because the service is busy does not
-		// spend the caller's budget.
-		leave, ok := s.gate.TryEnter()
-		if !ok {
-			slog.WarnContext(ctx, "transcript fetch refused: too many fetches at once",
-				"meeting_and_occurrence_id", pastMeetingID)
-			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
-		}
-		defer leave()
-		// Only a request that goes on to fetch counts against the caller's limit.
-		if err := allowFetch(ctx, s.limiter); err != nil {
+		place, err := enterFetch(ctx, s.gate, s.limiter, busy)
+		if err != nil {
 			return nil, err
 		}
+		defer place.done()
 		return s.fetchSessions(ctx, pastMeetingID, files)
 	}
 
@@ -173,20 +166,22 @@ func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, past
 	// is answered before the cache; the key names the files, so a changed set of
 	// files is read again.
 	key := transcriptCacheKey(pastMeetingID, files)
+	var place *fetchPlace
 	if !s.cache.Contains(key) {
-		leave, ok := s.gate.TryEnter()
-		if !ok {
-			slog.WarnContext(ctx, "transcript fetch refused: too many fetches at once",
-				"meeting_and_occurrence_id", pastMeetingID)
-			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
-		}
-		defer leave()
-		// Only a request that goes on to fetch counts against the caller's limit.
-		if err := allowFetch(ctx, s.limiter); err != nil {
+		// Only a request that goes on to fetch takes a place and counts against the
+		// caller's limit.
+		if place, err = enterFetch(ctx, s.gate, s.limiter, busy); err != nil {
 			return nil, err
 		}
+		defer place.done()
 	}
 	value, err := s.cache.GetOrLoad(ctx, key, func(loadCtx context.Context) (any, int64, error) {
+		// The load holds the place until it ends, even past this request.
+		leave, err := place.forLoad(s.gate, busy)
+		if err != nil {
+			return nil, 0, err
+		}
+		defer leave()
 		sessions, err := s.fetchSessions(loadCtx, pastMeetingID, files)
 		if err != nil {
 			return nil, 0, err

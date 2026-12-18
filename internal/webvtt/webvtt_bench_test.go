@@ -4,10 +4,14 @@
 package webvtt
 
 import (
+	"bytes"
 	"fmt"
+	"io"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // capBytes is the byte cap of one TRANSCRIPT file (constants.PastMeetingTranscriptMaxBytes).
@@ -27,10 +31,13 @@ func transcriptAtCap(size int) []byte {
 }
 
 // BenchmarkParseAtCap measures what one TRANSCRIPT file at the byte cap costs
-// the transcript route: B/op is what Parse and Turns allocate for it, and
-// retained-MiB/op is what its turns keep alive until the page is built. The
-// route's bound on fetches at once (constants.TextFetchMaxConcurrent) is sized
-// from these. Run it with: go test -run '^$' -bench ParseAtCap ./internal/webvtt/
+// the transcript route: B/op is what Parse and Turns allocate for it,
+// retained-MiB/op is what its turns keep alive until the page is built, and
+// peak-live-MiB/op is the most that reading the body (as the fetcher does) and
+// parsing it hold live at once, sampled by forcing collections while it runs. The
+// route's bound on fetches at once (constants.TextFetchMaxConcurrent) and what
+// the startup check counts per fetch place (constants.TextFetchServiceBytes) are
+// sized from these. Run it with: go test -run '^$' -bench ParseAtCap ./internal/webvtt/
 func BenchmarkParseAtCap(b *testing.B) {
 	data := transcriptAtCap(capBytes)
 	b.ReportAllocs()
@@ -58,6 +65,47 @@ func BenchmarkParseAtCap(b *testing.B) {
 	runtime.KeepAlive(data)
 	runtime.KeepAlive(turns)
 	runtime.KeepAlive(cues)
+	turns = nil
+
+	b.ReportMetric(float64(peakLive(func() {
+		body, _ := io.ReadAll(io.LimitReader(bytes.NewReader(data), capBytes+1))
+		cues, _ := Parse(body, len(body) > capBytes)
+		benchTurns = Turns(cues, 40000)
+	}))/(1<<20), "peak-live-MiB/op")
+	benchTurns = nil
+	runtime.KeepAlive(turns)
+}
+
+// peakLive runs work and returns the most heap it held live above what was live
+// before it started, sampled by forcing a collection about every millisecond.
+func peakLive(work func()) int64 {
+	var base runtime.MemStats
+	runtime.GC()
+	runtime.ReadMemStats(&base)
+	var peak atomic.Int64
+	stop, stopped := make(chan struct{}), make(chan struct{})
+	go func() {
+		defer close(stopped)
+		for {
+			var m runtime.MemStats
+			runtime.GC()
+			runtime.ReadMemStats(&m)
+			if live := int64(m.HeapAlloc) - int64(base.HeapAlloc); live > peak.Load() {
+				peak.Store(live)
+			}
+			select {
+			case <-stop:
+				return
+			case <-time.After(time.Millisecond):
+			}
+		}
+	}()
+	for range 3 {
+		work()
+	}
+	close(stop)
+	<-stopped
+	return peak.Load()
 }
 
 // benchTurns keeps the benchmark loop's result, so the work is not optimised away.

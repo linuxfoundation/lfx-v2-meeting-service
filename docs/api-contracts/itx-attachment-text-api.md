@@ -105,7 +105,7 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | `422 Unprocessable Entity` | The file does not parse as its format: damaged, truncated, or of another type than its record claims (a missing or malformed main part, a parser panic) | `this file is damaged or is not the type it claims` |
 | `422 Unprocessable Entity` | The extraction spent its limits: the `.docx`/`.pptx` entry cap, or the 20-second budget or the child's memory limit | `this file is too complex to read within the service's limits` |
 | `429 Too Many Requests` | The caller is over its fetch limit (below), on a request the cache does not answer | `too many requests; please try again shortly` |
-| `503 Service Unavailable` | ITX or the file host unavailable, a timeout of the ITX request or the file fetch (an extraction past its 20-second budget answers `422` instead), another non-2xx, no extraction slot free within 5 seconds, the temporary file that cannot be written, or an extraction child that cannot start or run in the deployment (logged as an error) | `file could not be retrieved; please retry` |
+| `503 Service Unavailable` | ITX or the file host unavailable, a timeout of the ITX request or the file fetch (an extraction past its 20-second budget answers `422` instead), another non-2xx, no extraction slot free within 5 seconds, the replica already running as many fetching requests as it allows at once (`TEXT_FETCH_MAX_CONCURRENT`, shared with the transcript route; checked before the caller's limit, so it spends none of it), the temporary file that cannot be written, or an extraction child that cannot start or run in the deployment (logged as an error) | `file could not be retrieved; please retry` |
 | `503 Service Unavailable` | The container's limits cannot hold one extraction, so the routes are off in this environment (below) | `attachment text is not available in this environment` |
 
 ## How a file is read
@@ -142,6 +142,7 @@ At startup the service reads its container's memory and CPU limits from its cgro
 
 - a slot needs the child's allowance (`ATTACHMENT_TEXT_EXTRACT_MEMORY_MB`) plus what a child holds at start (4 MiB) plus what the service holds for it (20 MiB): 152 MiB with the defaults;
 - beside the slots, the service keeps a reserve for everything else it does (`ATTACHMENT_TEXT_SERVICE_RESERVE_MB`, 128 MiB) and the cache's bound (32 MiB);
+- each fetch place the slots leave free (`TEXT_FETCH_MAX_CONCURRENT`, 3, shared with the transcript route) may hold a transcript read at the same time: 28 MiB each (about 18 MiB measured live at its peak at the 5 MB cap, counted with margin; see the transcript contract's "Fetches at once"). With no bound set (`0`), nothing is counted for them;
 - a CPU limit below `ATTACHMENT_TEXT_MIN_CPU_MILLICORES` (250m: at that share, the 20-second budget is 5 seconds of CPU time; `0` skips the check) runs no slot.
 
 When fewer slots fit than `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY` asks for, it runs those (logged once at startup). When none fits, the attachment text routes are off: both answer `503 attachment text is not available in this environment`, before any read. The rest of the service, the transcript route included, runs as usual; that is logged once at startup. No limit set, or none readable, runs the slots as configured (an unreadable limit is logged).
@@ -158,6 +159,7 @@ When fewer slots fit than `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY` asks for, it run
 | Temporary directory / its volume | `/tmp/attachment-text` / 64 MiB `emptyDir` | `ATTACHMENT_TEXT_TMP_DIR`, chart `attachmentText.tempDir` |
 | Service reserve / minimum CPU, for the slots that fit | 128 MiB / 250m | `ATTACHMENT_TEXT_SERVICE_RESERVE_MB`, `ATTACHMENT_TEXT_MIN_CPU_MILLICORES` |
 | Fetches per caller | 10 per minute, per replica | `TEXT_FETCH_RATE_LIMIT` |
+| Fetching requests at once, across callers and the transcript route, per replica | 3; a request past it answers `503` without spending the caller's budget | `TEXT_FETCH_MAX_CONCURRENT` |
 | Wait for a slot | 5 s | `ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT` |
 | Extracted text | 2,000,000 characters | `constants.AttachmentTextMaxChars` |
 | `.docx` / `.pptx` archive | 5,000 entries; 100 MiB decompressed over all parts read | `constants.AttachmentTextMaxZipEntries`, `constants.AttachmentTextMaxZipBytes` |
@@ -172,8 +174,9 @@ The extraction children run in the service's container, so their memory counts a
 |---|---|
 | 2 extraction children: 128 MiB each that the data segment may grow, plus what is resident at start (4 MiB) | 264 MiB |
 | In the service, per slot: the child's output being decoded (up to 12 MiB) and the decoded text (up to 8 MiB); the fetched file is on disk; 2 slots | 40 MiB |
+| A transcript read in the fetch place the 2 slots leave free (3 places) | 28 MiB |
 | The cache | 32 MiB |
-| **Total** | **about 336 MiB** |
+| **Total** | **about 364 MiB** |
 
 The total does not count starting writable mappings of a child that become resident during an extraction.
 
@@ -181,18 +184,19 @@ What a deployment needs, with the defaults (the same rule the service applies at
 
 | | Memory limit | CPU limit |
 |---|---|---|
-| Below this, the routes are off | 312 MiB (reserve 128 + cache 32 + one slot 152) | 250m |
-| Both slots | 464 MiB | 250m |
+| Below this, the routes are off | 368 MiB (reserve 128 + cache 32 + one slot 152 + two transcript reads 56) | 250m |
+| Both slots | 492 MiB (reserve 128 + cache 32 + two slots 304 + one transcript read 28) | 250m |
 | Recommended | 512 MiB (the chart's default) | 500m (the chart's default) |
 
-The temporary volume needs 64 MiB of the node's ephemeral storage. The chart's default limit, 512 MiB, holds both slots with 48 MiB beside the 128 MiB reserve; that is not guaranteed headroom for the rest of the service, since the estimate leaves out the resident pages above. The pod's limit has to stay above the service's own peak use plus what the children and the cache use at their peak; below that, the container can be killed under load. The startup check turns the routes off rather than run slots that do not fit, and `ATTACHMENT_TEXT_SERVICE_RESERVE_MB` sets how much it keeps for the rest of the service.
+The temporary volume needs 64 MiB of the node's ephemeral storage. The chart's default limit, 512 MiB, holds both slots and a transcript read with 20 MiB beside the 128 MiB reserve; that is not guaranteed headroom for the rest of the service, since the estimate leaves out the resident pages above. The pod's limit has to stay above the service's own peak use plus what the children and the cache use at their peak; below that, the container can be killed under load. The startup check turns the routes off rather than run slots that do not fit, and `ATTACHMENT_TEXT_SERVICE_RESERVE_MB` sets how much it keeps for the rest of the service.
 
 ### What remains after these bounds
 
 - The hard memory limit applies on Linux, where the service runs. A build for another system extracts under the Go runtime's soft limit only.
-- A file that is slow to fetch or to parse holds its slot for up to the fetch timeout plus the 20-second budget, and a request after that work has failed starts it again (failures are not cached: a kill at the budget can come from a busy node rather than the file, and a failure kept would hide a fixed deployment or a recovered host until it expired). Repeated requests for such files (one file, or several different ones, which do not share a read) can keep both slots of a pod busy; other text requests then wait up to 5 seconds and answer `503` until a slot frees. The slots bound how many extractions run, the child's memory limit how far each one grows, and its lower priority its claim on the CPU; the children still share the service's container, so if their memory and the service's together pass the pod's limit, the container is killed with every route in it (see Memory budget). The per-caller fetch limit bounds how often one caller starts such work, per replica; several callers together are bounded only by the slots.
+- A file that is slow to fetch or to parse holds its slot for up to the fetch timeout plus the 20-second budget, and a request after that work has failed starts it again (failures are not cached: a kill at the budget can come from a busy node rather than the file, and a failure kept would hide a fixed deployment or a recovered host until it expired). Repeated requests for such files (one file, or several different ones, which do not share a read) can keep both slots of a pod busy; other text requests then wait up to 5 seconds and answer `503` until a slot frees. The slots bound how many extractions run, the child's memory limit how far each one grows, and its lower priority its claim on the CPU; the children still share the service's container, so if their memory and the service's together pass the pod's limit, the container is killed with every route in it (see Memory budget). The per-caller fetch limit bounds how often one caller starts such work, per replica; several callers together are bounded by the slots and by the bound on fetching requests at once, which the transcript route shares: transcript reads can take its places and leave attachment requests answering `503` until one frees, and the other way round.
 - A request whose client disconnects does not stop the work it started: the fetch and the extraction finish, and a text read is cached. A retry while that work runs joins it rather than starting another.
 - The PDF library decompresses a page's content in memory without a byte cap of its own; the child's memory limit is what bounds it.
+- The child is bounded in memory, CPU, time and environment, not in what it can reach: it runs as the service's user, in the service's filesystem and network namespaces, with the same access as the service itself. This is accepted by design: the parsers are pure Go (memory-safe, no cgo), and the child starts with an empty environment and reads one file by path. A read-only root filesystem for the container, or a separate extraction worker, would isolate it further. Both are deployment choices outside this change.
 
 The decompression-bomb, never-ending-parse and busy-slot cases are pinned by `internal/extractproc/extractproc_test.go`; the child running in the service binary under the production memory limit by `cmd/meeting-api/api_itx_attachment_text_test.go`.
 

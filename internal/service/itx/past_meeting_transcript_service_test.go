@@ -201,6 +201,29 @@ func TestPastMeetingTranscriptService_GetPastMeetingTranscript(t *testing.T) {
 		assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err))
 	})
 
+	t.Run("with the shared cache: a fetch that outlives its request keeps its place until it ends", func(t *testing.T) {
+		release := make(chan struct{})
+		reader := &fakeRecordingRecordReader{record: twoSessionTranscriptRecord()}
+		gate := ratelimit.NewGate(1)
+		svc := NewPastMeetingTranscriptService(reader, blockingTextFetcher{release: release}, 1<<20, 40000).
+			WithCache(textcache.New(1<<20, 1<<20, time.Minute)).WithFetchGate(gate)
+		ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+		defer cancel()
+		_, err := svc.GetPastMeetingTranscript(ctx, chatID, defaultTranscriptWindow())
+		require.Error(t, err)
+
+		_, ok := gate.TryEnter()
+		assert.False(t, ok, "the fetch goes on after its request and still holds the place")
+		close(release)
+		assert.Eventually(t, func() bool {
+			leave, ok := gate.TryEnter()
+			if ok {
+				leave()
+			}
+			return ok
+		}, time.Second, 5*time.Millisecond, "the place is given back when the fetch ends")
+	})
+
 	t.Run("with the shared cache: a failed fetch is not cached", func(t *testing.T) {
 		svc, _, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), map[string]string{transcriptLinkA: vttSessionA})
 		svc.WithCache(textcache.New(1<<20, 1<<20, time.Minute))

@@ -506,7 +506,7 @@ Copy `.env.example` to `.env` for local development. All variables can also be e
 
 ### Attachment Text Configuration (Optional)
 
-The extraction child processes run in the service's container: their memory counts against the pod's limit. With the defaults they add an estimated 336 MiB at their peak; each child's hard limit caps the private writable memory it adds beyond its start (see [Memory budget](docs/api-contracts/itx-attachment-text-api.md#memory-budget)). At startup the service reads the container's memory and CPU limits and runs only the slots that fit: below 312 MiB or 250m CPU the routes answer `503 attachment text is not available in this environment`. Each fetched file is written to `ATTACHMENT_TEXT_TMP_DIR` for its request only, then deleted (the chart mounts a 64 MiB `emptyDir` there).
+The extraction child processes run in the service's container: their memory counts against the pod's limit. With the defaults these routes add an estimated 364 MiB at their peak, with a transcript read in the fetch place the extractions leave free; each child's hard limit caps the private writable memory it adds beyond its start (see [Memory budget](docs/api-contracts/itx-attachment-text-api.md#memory-budget)). At startup the service reads the container's memory and CPU limits and runs only the slots that fit: below 368 MiB or 250m CPU the routes answer `503 attachment text is not available in this environment`. Each fetched file is written to `ATTACHMENT_TEXT_TMP_DIR` for its request only, then deleted (the chart mounts a 64 MiB `emptyDir` there).
 
 | Variable | Description | Default |
 |----------|-------------|---------|
@@ -558,7 +558,7 @@ Load the private key from file: `export ITX_CLIENT_PRIVATE_KEY="$(cat path/to/pr
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `TEXT_FETCH_RATE_LIMIT` | Requests that fetch a file to read as text (the transcript and attachment text routes, one budget; cached answers do not count) a caller may make per minute, per replica; `0` turns it off; `429` over it | `10` |
-| `TEXT_FETCH_MAX_CONCURRENT` | Those requests that may fetch and parse files at once on one replica, across all callers; `0` sets no bound; `503` past it, without spending the caller's limit | `4` |
+| `TEXT_FETCH_MAX_CONCURRENT` | Those requests that may fetch and parse files at once on one replica, across all callers and both routes; `0` sets no bound; `503` past it, without spending the caller's limit | `3` |
 
 ### LFID Invite Configuration (Optional)
 

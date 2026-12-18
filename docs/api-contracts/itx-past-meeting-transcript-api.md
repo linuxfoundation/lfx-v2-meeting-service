@@ -119,7 +119,7 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | Redirects followed per fetch | at most 5, `https` only, with the `Referer` header removed | `internal/infrastructure/chatfile` |
 | Files per request | every `TRANSCRIPT` file of the record, fetched sequentially, each under its own timeout | `internal/service/itx/past_meeting_transcript_service.go` |
 | Fetching requests per caller | 10 in any minute; `0` turns the limit off | `TEXT_FETCH_RATE_LIMIT`, `constants.TextFetchRateLimit` |
-| Fetching requests at once, across callers, per replica | 4; `0` sets no bound | `TEXT_FETCH_MAX_CONCURRENT`, `constants.TextFetchMaxConcurrent` |
+| Fetching requests at once, across callers and the attachment text routes, per replica | 3; `0` sets no bound | `TEXT_FETCH_MAX_CONCURRENT`, `constants.TextFetchMaxConcurrent` |
 
 ### Rate limit
 
@@ -138,9 +138,14 @@ The parsed turns of a past meeting's transcript are kept in the service's in-mem
 
 ### Fetches at once
 
-The per-caller limit does not bound the memory of many callers at once, so each replica also runs at most 4 fetching requests at a time, by default, across all callers. A request that would fetch while 4 are running answers `503` at once, without waiting and without spending the caller's budget. Its place is held from before the first file is fetched until the last one is parsed.
+The per-caller limit does not bound the memory of many callers at once, so each replica also runs at most 3 fetching requests at a time, by default, across all callers. The attachment text routes share this bound. A request the cache answers takes no place. A request that would fetch while 3 are running answers `503` at once, without waiting and without spending the caller's budget. Its place is held from before the first file is fetched until the last one is parsed.
 
-What one request holds: for one `TRANSCRIPT` file at the 5 MB cap, the file's bytes, about 36 MiB allocated while it is parsed (most of it short-lived), and about 5 MiB of turns kept until the page is built, per file of the record. `BenchmarkParseAtCap` in `internal/webvtt` measures these (`go test -run '^$' -bench ParseAtCap ./internal/webvtt/`). Typical transcripts are far below the cap. The bound and the chart's `TEXT_FETCH_MAX_CONCURRENT` are set together with the container's memory limit.
+What one request holds, for one `TRANSCRIPT` file at the 5 MB cap:
+- the file's bytes;
+- about 36 MiB allocated while it is read and parsed, most of it short-lived; about 18 MiB is live at its peak;
+- about 5 MiB of turns, kept until the page is built and the cache holds them.
+
+Each further file of the record adds its own turns. `BenchmarkParseAtCap` in `internal/webvtt` measures these (`go test -run '^$' -bench ParseAtCap ./internal/webvtt/`). Typical transcripts are far below the cap. The attachment text contract's memory budget counts the places the extractions leave free at 28 MiB each, and its startup check runs only the extraction slots that fit beside them.
 
 ## Provider assumptions
 

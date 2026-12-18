@@ -81,6 +81,7 @@ type AttachmentTextService struct {
 	extractor TextExtractor // nil when the routes are off in this environment
 	cache     *textcache.Cache
 	limiter   *ratelimit.Limiter // per-caller fetch limit; nil sets none
+	gate      *ratelimit.Gate    // bound on fetches at once, shared with the transcript route; nil sets none
 	cfg       AttachmentTextConfig
 }
 
@@ -96,6 +97,13 @@ func NewAttachmentTextService(meetings domain.ITXMeetingAttachmentClient, past d
 // with the transcript route; nil (the default) sets none. It returns s.
 func (s *AttachmentTextService) WithFetchLimit(limiter *ratelimit.Limiter) *AttachmentTextService {
 	s.limiter = limiter
+	return s
+}
+
+// WithFetchGate sets the bound on requests that fetch at once, shared with the
+// transcript route; nil (the default) sets none. It returns s.
+func (s *AttachmentTextService) WithFetchGate(gate *ratelimit.Gate) *AttachmentTextService {
+	s.gate = gate
 	return s
 }
 
@@ -230,14 +238,25 @@ func (s *AttachmentTextService) getText(ctx context.Context, src attachmentSourc
 	}
 
 	key := attachmentCacheKey(src, attachmentID, file, format)
-	// Only a request that will fetch counts against the caller's limit: one the
-	// cache answers does not.
+	// Only a request that will fetch takes a place and counts against the caller's
+	// limit: one the cache answers does not. The place is held while it waits for a
+	// slot and extracts.
+	busy := domain.NewUnavailableError(msgFileRetrievalFailed)
+	var place *fetchPlace
 	if !s.cache.Contains(key) {
-		if err := allowFetch(ctx, s.limiter); err != nil {
+		var err error
+		if place, err = enterFetch(ctx, s.gate, s.limiter, busy); err != nil {
 			return nil, err
 		}
+		defer place.done()
 	}
 	value, err := s.cache.GetOrLoad(ctx, key, func(loadCtx context.Context) (any, int64, error) {
+		// The load holds the place until it ends, even past this request.
+		leave, err := place.forLoad(s.gate, busy)
+		if err != nil {
+			return nil, 0, err
+		}
+		defer leave()
 		res, err := s.load(loadCtx, src, format)
 		if err != nil {
 			return nil, 0, err

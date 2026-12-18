@@ -322,6 +322,32 @@ func TestAttachmentTextService_Get(t *testing.T) {
 		assert.Equal(t, 2, h.fetcher.fetches)
 	})
 
+	t.Run("the bound on fetches at once is shared: a full gate is 503 before the link or the fetch, a cached text is still served", func(t *testing.T) {
+		h := newTextHarness()
+		gate := ratelimit.NewGate(1)
+		h.svc.WithFetchGate(gate).WithFetchLimit(ratelimit.New(1, time.Minute))
+		alice := context.WithValue(ctx, constants.PrincipalContextID, "alice")
+		_, err := h.svc.GetMeetingAttachmentText(alice, textMeetingID, textAttachmentID, defaultTextWindow)
+		require.NoError(t, err)
+
+		leave, ok := gate.TryEnter() // a transcript read takes the one place
+		require.True(t, ok)
+		_, err = h.svc.GetMeetingAttachmentText(alice, textMeetingID, textAttachmentID, defaultTextWindow)
+		require.NoError(t, err, "a cached text takes no place")
+		h.meetings.record.FileSize = 4321
+		bob := context.WithValue(ctx, constants.PrincipalContextID, "bob")
+		_, err = h.svc.GetMeetingAttachmentText(bob, textMeetingID, textAttachmentID, defaultTextWindow)
+		assertDomainError(t, err, domain.ErrorTypeUnavailable, "file could not be retrieved; please retry")
+		assert.Equal(t, 1, h.meetings.linkReads)
+		assert.Equal(t, 1, h.fetcher.fetches)
+
+		leave()
+		_, err = h.svc.GetMeetingAttachmentText(bob, textMeetingID, textAttachmentID, defaultTextWindow)
+		require.NoError(t, err, "the refused request spent none of the caller's budget")
+		_, ok = gate.TryEnter()
+		assert.True(t, ok, "the load gave its place back")
+	})
+
 	t.Run("a request answered before the cache (404, 415, 422 by size) is not counted", func(t *testing.T) {
 		h := newTextHarness()
 		h.svc.WithFetchLimit(ratelimit.New(1, time.Minute))
