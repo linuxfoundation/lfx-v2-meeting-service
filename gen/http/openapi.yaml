@@ -989,7 +989,7 @@ paths:
                             - code
                             - message
                 "404":
-                    description: 'NotFound: No readable file for this attachment (no such attachment, or a link attachment), or a file never fully uploaded'
+                    description: 'NotFound: No readable file for this attachment (no such attachment), or a file never fully uploaded'
                     schema:
                         $ref: '#/definitions/NotFoundError'
                         required:
@@ -1010,7 +1010,7 @@ paths:
                             - code
                             - message
                 "422":
-                    description: 'UnprocessableEntity: The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service''s limits'
+                    description: 'UnprocessableEntity: The attachment cannot be read as text: a link attachment (its document lives at the link), or a file too large, with no text in it, password-protected, damaged, or too complex for the service''s limits'
                     schema:
                         $ref: '#/definitions/UnprocessableEntityError'
                         required:
@@ -2937,7 +2937,7 @@ paths:
                             - code
                             - message
                 "404":
-                    description: 'NotFound: No readable file for this attachment (no such attachment, or a link attachment), or a file never fully uploaded'
+                    description: 'NotFound: No readable file for this attachment (no such attachment), or a file never fully uploaded'
                     schema:
                         $ref: '#/definitions/NotFoundError'
                         required:
@@ -2958,7 +2958,7 @@ paths:
                             - code
                             - message
                 "422":
-                    description: 'UnprocessableEntity: The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service''s limits'
+                    description: 'UnprocessableEntity: The attachment cannot be read as text: a link attachment (its document lives at the link), or a file too large, with no text in it, password-protected, damaged, or too complex for the service''s limits'
                     schema:
                         $ref: '#/definitions/UnprocessableEntityError'
                         required:

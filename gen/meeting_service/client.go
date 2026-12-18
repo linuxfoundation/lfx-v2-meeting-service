@@ -939,10 +939,10 @@ func (c *Client) GetItxMeetingAttachmentDownload(ctx context.Context, p *GetItxM
 //   - "BadRequest" (type *BadRequestError): Bad request
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
-//   - "NotFound" (type *NotFoundError): No readable file for this attachment (no such attachment, or a link attachment), or a file never fully uploaded
+//   - "NotFound" (type *NotFoundError): No readable file for this attachment (no such attachment), or a file never fully uploaded
 //   - "Gone" (type *GoneError): The storage no longer has the file its record says was uploaded
 //   - "UnsupportedMediaType" (type *UnsupportedMediaTypeError): The file type cannot be read as text
-//   - "UnprocessableEntity" (type *UnprocessableEntityError): The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service's limits
+//   - "UnprocessableEntity" (type *UnprocessableEntityError): The attachment cannot be read as text: a link attachment (its document lives at the link), or a file too large, with no text in it, password-protected, damaged, or too complex for the service's limits
 //   - "TooManyRequests" (type *TooManyRequestsError): The caller fetched too many files in the last minute
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *TextFetchUnavailableError): Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment
@@ -1075,10 +1075,10 @@ func (c *Client) GetItxPastMeetingAttachmentDownload(ctx context.Context, p *Get
 //   - "BadRequest" (type *BadRequestError): Bad request
 //   - "Unauthorized" (type *UnauthorizedError): Unauthorized
 //   - "Forbidden" (type *ForbiddenError): Forbidden
-//   - "NotFound" (type *NotFoundError): No readable file for this attachment (no such attachment, or a link attachment), or a file never fully uploaded
+//   - "NotFound" (type *NotFoundError): No readable file for this attachment (no such attachment), or a file never fully uploaded
 //   - "Gone" (type *GoneError): The storage no longer has the file its record says was uploaded
 //   - "UnsupportedMediaType" (type *UnsupportedMediaTypeError): The file type cannot be read as text
-//   - "UnprocessableEntity" (type *UnprocessableEntityError): The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service's limits
+//   - "UnprocessableEntity" (type *UnprocessableEntityError): The attachment cannot be read as text: a link attachment (its document lives at the link), or a file too large, with no text in it, password-protected, damaged, or too complex for the service's limits
 //   - "TooManyRequests" (type *TooManyRequestsError): The caller fetched too many files in the last minute
 //   - "InternalServerError" (type *InternalServerError): Internal server error
 //   - "ServiceUnavailable" (type *TextFetchUnavailableError): Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment
