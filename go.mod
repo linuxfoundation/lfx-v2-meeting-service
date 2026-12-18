@@ -11,6 +11,7 @@ require (
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/ledongthuc/pdf v0.0.0-20261209143936-5d80f2d4399e
 	github.com/linuxfoundation/lfx-v2-fga-sync v0.3.11
 	github.com/linuxfoundation/lfx-v2-indexer-service v0.5.3
 	github.com/linuxfoundation/lfx-v2-invite-service v0.2.3

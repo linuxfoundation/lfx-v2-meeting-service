@@ -81,6 +81,7 @@ The service is a stateless HTTP proxy built using a clean architecture pattern:
 - **Past Meeting Transcript**: Read the transcript saved with a past meeting's recording in speaker turns, paged, fetched server side from the recording record's TRANSCRIPT file (not proxied from ITX, nothing stored)
 - **ITX Past Meeting Participant Operations**: Add, update, and delete past meeting participants
 - **ITX Attachment Operations**: Create, read, update, delete, presign, and download attachments on both active meetings and past meetings, and list the attachments of an active meeting. A meeting attachment applies to all occurrences or, through an optional `occurrence_id`, to one single occurrence
+- **Attachment Text**: Returns the text of an attachment's file (PDF, plain text, Markdown, CSV, .docx, .pptx), paged in characters. The service fetches the file server side and extracts its text in a memory-limited child process of its own binary, killed at a time budget; the text is kept in memory for 15 minutes and no file link is returned (see [Attachment Text API contract](docs/api-contracts/itx-attachment-text-api.md))
 - **Event Processing**: NATS JetStream KV bucket watching for v1→v2 data sync (12 event families)
 - **LFID Invite Feature**: Outbound LFID invites for unregistered registrants, plus `invite_accepted` subscriber to enrich records when invites are accepted (acceptances are re-verified against the invite service before any ITX write — see [Event verification](docs/event-processing.md#event-verification-defense-in-depth-not-a-complete-origin-control))
 - **JWT Authentication**: Secure API access via Heimdall integration
@@ -476,6 +477,7 @@ Access the live docs when the service is running:
 | `/itx/meetings/{meeting_id}/attachments/{attachment_id}` | DELETE | Delete attachment |
 | `/itx/meetings/{meeting_id}/attachments/presign` | POST | Generate presigned upload URL |
 | `/itx/meetings/{meeting_id}/attachments/{attachment_id}/download` | GET | Get download URL |
+| `/itx/meetings/{meeting_id}/attachments/{attachment_id}/text` | GET | Get the file's text, extracted and paged in characters (`offset`, `limit`; PDF, text, Markdown, CSV, .docx, .pptx; no file link; `410` when the storage no longer has the file, `429` over the caller's fetch limit). See [Attachment Text API](docs/api-contracts/itx-attachment-text-api.md) |
 
 #### ITX Past Meeting Attachment Operations
 
@@ -487,6 +489,7 @@ Access the live docs when the service is running:
 | `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}` | DELETE | Delete attachment |
 | `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/presign` | POST | Generate presigned upload URL |
 | `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}/download` | GET | Get download URL |
+| `/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}/text` | GET | Get the file's text, extracted and paged in characters (as the meeting route) |
 
 ## 🔧 Configuration
 
@@ -500,6 +503,19 @@ Copy `.env.example` to `.env` for local development. All variables can also be e
 | `LFX_ENVIRONMENT` | Deployment environment (`dev`, `staging`, `prod`) | `prod` |
 | `PROJECT_LOGO_BASE_URL` | Base URL for project logo images | `https://lfx-one-project-logos-png-<env>.s3.us-west-2.amazonaws.com` |
 | `LFX_APP_ORIGIN` | LFX app origin URL — parsed but currently not consumed by any handler | `""` |
+
+### Attachment Text Configuration (Optional)
+
+The extraction child processes run in the service's container: their memory counts against the pod's limit. With the defaults these routes add an estimated 384 MiB at their peak, with a transcript read in each of the 3 fetch places the extractions leave free; each child's hard limit caps the private writable memory it adds beyond its start (see [Memory budget](docs/api-contracts/itx-attachment-text-api.md#memory-budget)). At startup the service reads the container's memory and CPU limits and runs only the slots that fit: below 376 MiB or 250m CPU the routes answer `503 attachment text is not available in this environment`. Each fetched file is written to `ATTACHMENT_TEXT_TMP_DIR` for its request only, then deleted (the chart mounts a 64 MiB `emptyDir` there).
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY` | Extraction child processes a pod runs at once | `2` |
+| `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` | Memory one extraction child may add beyond its start (hard limit), in MiB | `128` |
+| `ATTACHMENT_TEXT_EXTRACT_BUDGET` | Time an extraction child may run before it is killed | `20s` |
+| `ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT` | Time a request waits for a free extraction slot before it answers `503` | `5s` |
+| `ATTACHMENT_TEXT_TMP_DIR` | Directory each fetched file is written to for its request only; cleared at startup | `/tmp/attachment-text` |
+| `ATTACHMENT_TEXT_MIN_CPU_MILLICORES` | CPU limit below which the routes are off (`0` skips the check) | `250` |
 
 ### ITX Configuration (Required)
 
@@ -539,9 +555,9 @@ Load the private key from file: `export ITX_CLIENT_PRIVATE_KEY="$(cat path/to/pr
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `TEXT_FETCH_RATE_LIMIT` | Requests that fetch a file to read as text (the transcript route) a caller may make per minute, per replica; `0` turns it off; `429` with `Retry-After` over it | `10` |
-| `TEXT_FETCH_MAX_CONCURRENT` | Most of those requests that may fetch and parse files at once on one replica, across all callers, lowered at startup to what the container's memory holds (never below 1); `0` sets no ceiling; past it a request waits up to 2 s for a place, then answers `503` with `Retry-After`, without spending the caller's limit | `5` |
-| `TEXT_CACHE_MAX_MB` | Total size of the in-memory text cache (parsed transcripts), in MiB, lowered to an eighth of the container's memory limit when smaller; `0` keeps nothing | `32` |
+| `TEXT_FETCH_RATE_LIMIT` | Requests that fetch a file to read as text (the transcript and attachment text routes, one budget; cached answers do not count) a caller may make per minute, per replica; `0` turns it off; `429` with `Retry-After` over it | `10` |
+| `TEXT_FETCH_MAX_CONCURRENT` | Most of those requests that may fetch and parse files at once on one replica, across all callers, shared by both routes, lowered at startup to what the container's memory holds (never below 1); `0` sets no ceiling; past it a request waits up to 2 s for a place, then answers `503` with `Retry-After`, without spending the caller's limit | `5` |
+| `TEXT_CACHE_MAX_MB` | Total size of the in-memory text cache (parsed transcripts and attachment text), in MiB, lowered to an eighth of the container's memory limit when smaller; `0` keeps nothing | `32` |
 | `TEXT_SERVICE_RESERVE_MB` | Memory kept for the rest of the service when the bound on fetches at once is sized from the container's memory limit, in MiB | `128` |
 
 ### LFID Invite Configuration (Optional)
