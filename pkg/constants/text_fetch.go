@@ -31,7 +31,13 @@ const (
 	// ceiling: at startup the bound is lowered to the number of reads of
 	// TextFetchServiceBytes that fit in the container's memory limit beside
 	// TextServiceReserveBytes and the text cache, and never below 1.
-	TextFetchMaxConcurrent = 3
+	TextFetchMaxConcurrent = 5
+	// TextFetchGateWait is how long a request finding every place taken waits for
+	// one before it is refused as busy. A waiting request has fetched nothing.
+	TextFetchGateWait = 2 * time.Second
+	// TextFetchWaitersPerPlace bounds how many requests may wait for a place at
+	// once, per place in the bound; past it a request is refused at once.
+	TextFetchWaitersPerPlace = 2
 	// TextFetchServiceBytes is what one fetching request may hold at its peak:
 	// the turns of a record's transcript files at their per-record bound
 	// (PastMeetingTranscriptMaxRecordBytes, 8 MiB), with what parsing holds

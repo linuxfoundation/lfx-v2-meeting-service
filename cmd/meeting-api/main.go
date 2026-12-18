@@ -230,7 +230,8 @@ func run() int {
 		places: textFetchPlacesFor(configuredPlaces, containerLimits.MemoryBytes, textServiceReserve,
 			textCacheBytes, constants.TextFetchServiceBytes),
 	}
-	fetchBounds.gate = ratelimit.NewGate(fetchBounds.places)
+	fetchBounds.gate = ratelimit.NewWaitingGate(fetchBounds.places, constants.TextFetchGateWait,
+		constants.TextFetchWaitersPerPlace*fetchBounds.places)
 	if fetchBounds.places != configuredPlaces {
 		slog.WarnContext(ctx, "text fetch bound sized to the container's memory limit",
 			"places", fetchBounds.places, "configured", configuredPlaces)

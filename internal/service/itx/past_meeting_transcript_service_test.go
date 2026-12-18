@@ -317,6 +317,44 @@ func TestPastMeetingTranscriptService_GetPastMeetingTranscript(t *testing.T) {
 		assert.True(t, ok, "the request left the gate when it was done")
 	})
 
+	t.Run("a request waits for a place that frees within the gate's wait, and is served", func(t *testing.T) {
+		svc, _, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
+		gate := ratelimit.NewWaitingGate(1, 2*time.Second, 2)
+		svc.WithFetchGate(gate)
+
+		leave, ok := gate.TryEnter() // another request is fetching
+		require.True(t, ok)
+		freed := time.AfterFunc(50*time.Millisecond, leave)
+		defer freed.Stop()
+		_, err := svc.GetPastMeetingTranscript(context.Background(), chatID, defaultTranscriptWindow())
+		require.NoError(t, err, "the place freed while the request waited")
+		assert.Len(t, fetcher.calls, 2)
+		_, ok = gate.TryEnter()
+		assert.True(t, ok, "the request left the gate when it was done")
+	})
+
+	t.Run("a request still waiting at the end of the gate's wait is 503 with Retry-After, before any fetch and without spending the caller's budget", func(t *testing.T) {
+		svc, _, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
+		gate := ratelimit.NewWaitingGate(1, 50*time.Millisecond, 2)
+		svc.WithFetchGate(gate).WithFetchLimit(ratelimit.New(1, time.Minute))
+		alice := context.WithValue(context.Background(), constants.PrincipalContextID, "alice")
+
+		leave, ok := gate.TryEnter() // another request is fetching
+		require.True(t, ok)
+		_, err := svc.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+		require.Error(t, err)
+		assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err))
+		assert.Equal(t, "transcript could not be retrieved; please retry", err.Error())
+		wait, ok := domain.RetryAfterOf(err)
+		require.True(t, ok)
+		assert.Equal(t, constants.TextFetchRetryAfterBusy, wait)
+		assert.Empty(t, fetcher.calls)
+
+		leave()
+		_, err = svc.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+		require.NoError(t, err, "the refused request did not spend the caller's one request")
+	})
+
 	t.Run("with the shared cache: a cached transcript takes no place while the gate is full", func(t *testing.T) {
 		svc, _, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
 		gate := ratelimit.NewGate(1)

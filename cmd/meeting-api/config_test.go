@@ -179,10 +179,14 @@ func TestTextBoundsFromContainerMemory(t *testing.T) {
 		return textFetchPlacesFor(configured, limit, constants.TextServiceReserveBytes, cache, constants.TextFetchServiceBytes)
 	}
 
-	t.Run("a 256 MiB pod: 32 MiB of cache, the configured 3 places, a Go limit of 230 MiB", func(t *testing.T) {
+	t.Run("a 256 MiB pod: 32 MiB of cache, the configured 5 places, a Go limit of 230 MiB", func(t *testing.T) {
 		assert.Equal(t, 32*mib, textCacheBytesFor(constants.TextCacheMaxBytes, 256*mib))
-		assert.Equal(t, 3, places(constants.TextFetchMaxConcurrent, 256*mib))
+		assert.Equal(t, 5, places(constants.TextFetchMaxConcurrent, 256*mib))
 		assert.Equal(t, 256*mib/10*9, goMemoryLimitFor(256*mib, 0)) // 230.4 MiB
+	})
+	t.Run("a smaller pod: fewer places than the configured 5", func(t *testing.T) {
+		// (208 - 128 reserve - 26 cache, an eighth) / 16 per place.
+		assert.Equal(t, 3, places(constants.TextFetchMaxConcurrent, 208*mib))
 	})
 	t.Run("no ceiling: as many places as fit", func(t *testing.T) {
 		// (256 - 128 reserve - 32 cache) / 16 per place.
