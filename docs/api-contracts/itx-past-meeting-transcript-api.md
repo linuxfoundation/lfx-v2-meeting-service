@@ -120,15 +120,15 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | Redirects followed per fetch | at most 5, `https` only, with the `Referer` header removed | `internal/infrastructure/chatfile` |
 | Files per request | every `TRANSCRIPT` file of the record, fetched sequentially, each under its own timeout | `internal/service/itx/past_meeting_transcript_service.go` |
 | Bytes read per record | 8 MiB for all its `TRANSCRIPT` files together, each counted up to its own cap. A record over it is `503`, refused whole: before any fetch when the sizes the record gives are over it, else when the fetch reaches it | `constants.PastMeetingTranscriptMaxRecordBytes` |
-| Fetching requests per caller | 5 in any minute; `0` turns the limit off | `TEXT_FETCH_RATE_LIMIT`, `constants.TextFetchRateLimit` |
+| Fetching requests per caller | 10 in any minute; `0` turns the limit off | `TEXT_FETCH_RATE_LIMIT`, `constants.TextFetchRateLimit` |
 | Fetching requests at once, across callers, per replica | at most 5, fewer when the container's memory holds fewer, never below 1; `0` sets no ceiling | `TEXT_FETCH_MAX_CONCURRENT`, `constants.TextFetchMaxConcurrent` |
 | Wait for a place when all are taken | up to 2 seconds, then `503`; at most two requests per place wait at once, and past that a request is refused at once | `constants.TextFetchGateWait`, `constants.TextFetchWaitersPerPlace` |
 
 ### Rate limit
 
-Each caller may make 5 requests that fetch files in any rolling minute, by default. The caller is the principal the gateway passes in its token. Only a request that goes on to fetch counts; one answered without a fetch (`400`, `404`, `500`, a cached transcript, or a refused request) does not. A request over the limit answers `429`, with a `Retry-After` header, and is not counted, so waiting that long is enough. The pages of a transcript after the first come from the cache and do not count, so 5 a minute is room for reading several transcripts, not only several pages of one.
+Each caller may make 10 requests that fetch files in any rolling minute, by default. The caller is the principal the gateway passes in its token. Only a request that goes on to fetch counts; one answered without a fetch (`400`, `404`, `500`, a cached transcript, or a refused request) does not. A request over the limit answers `429`, with a `Retry-After` header, and is not counted, so waiting that long is enough. The pages of a transcript after the first come from the cache and do not count. The bound on fetches at once (below) protects the service's memory; this limit shares the fetches between callers. At about a second per fetch a replica does a few hundred fetches a minute, so 10 a minute keeps one caller to a small share while letting an agent read a few meetings a minute.
 
-The count is kept in each replica's memory. The chart runs one replica by default; a deployment with several lets a caller make up to the limit on each of them (with three replicas, up to 15 a minute in all).
+The count is kept in each replica's memory. The chart runs one replica by default; a deployment with several lets a caller make up to the limit on each of them (with three replicas, up to 30 a minute in all).
 
 ### Cache
 

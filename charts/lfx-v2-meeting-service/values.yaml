@@ -209,9 +209,9 @@ app:
     # TEXT_FETCH_RATE_LIMIT is the number of requests a caller may make per minute
     # that fetch a file to read as text (the transcript route), counted per
     # replica; over it the route answers 429. Quote the value: "0" turns it off
-    # (default: 5)
+    # (default: 10)
     TEXT_FETCH_RATE_LIMIT:
-      value: "5"
+      value: "10"
     # TEXT_FETCH_MAX_CONCURRENT is the number of those requests that may fetch
     # and parse files at once on one replica, across all callers; a request past
     # it waits up to 2 s for a place, then answers 503 and does not count against
