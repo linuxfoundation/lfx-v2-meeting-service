@@ -506,7 +506,7 @@ Copy `.env.example` to `.env` for local development. All variables can also be e
 
 ### Attachment Text Configuration (Optional)
 
-The extraction child processes run in the service's container: their memory counts against the pod's limit. With the defaults these routes add an estimated 364 MiB at their peak, with a transcript read in the fetch place the extractions leave free; each child's hard limit caps the private writable memory it adds beyond its start (see [Memory budget](docs/api-contracts/itx-attachment-text-api.md#memory-budget)). At startup the service reads the container's memory and CPU limits and runs only the slots that fit: below 368 MiB or 250m CPU the routes answer `503 attachment text is not available in this environment`. Each fetched file is written to `ATTACHMENT_TEXT_TMP_DIR` for its request only, then deleted (the chart mounts a 64 MiB `emptyDir` there).
+The extraction child processes run in the service's container: their memory counts against the pod's limit. With the defaults these routes add an estimated 352 MiB at their peak, with a transcript read in the fetch place the extractions leave free; each child's hard limit caps the private writable memory it adds beyond its start (see [Memory budget](docs/api-contracts/itx-attachment-text-api.md#memory-budget)). At startup the service reads the container's memory and CPU limits and runs only the slots that fit: below 344 MiB or 250m CPU the routes answer `503 attachment text is not available in this environment`. Each fetched file is written to `ATTACHMENT_TEXT_TMP_DIR` for its request only, then deleted (the chart mounts a 64 MiB `emptyDir` there).
 
 | Variable | Description | Default |
 |----------|-------------|---------|

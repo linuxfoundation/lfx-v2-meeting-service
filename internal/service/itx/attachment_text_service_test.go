@@ -251,12 +251,12 @@ func TestAttachmentTextService_Get(t *testing.T) {
 			{"no such attachment", func(h *textHarness) { h.meetings.err = domain.NewNotFoundError("x") }, textMeetingID, defaultTextWindow, domain.ErrorTypeNotFound, "no readable file for this attachment", false},
 			{"ITX unavailable", func(h *textHarness) { h.meetings.err = domain.NewUnavailableError("ITX service request failed") }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnavailable, "file could not be retrieved; please retry", false},
 			{"ITX internal error", func(h *textHarness) { h.meetings.err = domain.NewInternalError("HTTP 500 error") }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnavailable, "file could not be retrieved; please retry", false},
-			{"a link attachment", func(h *textHarness) { h.meetings.record.Type = "link" }, textMeetingID, defaultTextWindow, domain.ErrorTypeNotFound, "no readable file for this attachment", false},
+			{"a link attachment", func(h *textHarness) { h.meetings.record.Type = "link" }, textMeetingID, defaultTextWindow, domain.ErrorTypeUnprocessable, "this attachment is a link, not a stored file; its text is not read here", false},
 			{"an upload not completed", func(h *textHarness) { h.meetings.record.FileUploadStatus = "ongoing" }, textMeetingID, defaultTextWindow, domain.ErrorTypeNotFound, "this file was never fully uploaded", false},
 			{"a failed upload", func(h *textHarness) { h.meetings.record.FileUploadStatus = "failed" }, textMeetingID, defaultTextWindow, domain.ErrorTypeNotFound, "this file was never fully uploaded", false},
 			{"a link attachment never fully uploaded is still a link", func(h *textHarness) {
 				h.meetings.record.Type, h.meetings.record.FileUploadStatus = "link", ""
-			}, textMeetingID, defaultTextWindow, domain.ErrorTypeNotFound, "no readable file for this attachment", false},
+			}, textMeetingID, defaultTextWindow, domain.ErrorTypeUnprocessable, "this attachment is a link, not a stored file; its text is not read here", false},
 			{"the storage no longer has a file recorded as uploaded", func(h *textHarness) {
 				h.fetcher.err = fmt.Errorf("status: %w: HTTP 403", domain.ErrFileGone)
 			}, textMeetingID, defaultTextWindow, domain.ErrorTypeGone, "this file is no longer stored", true},
@@ -338,6 +338,9 @@ func TestAttachmentTextService_Get(t *testing.T) {
 		bob := context.WithValue(ctx, constants.PrincipalContextID, "bob")
 		_, err = h.svc.GetMeetingAttachmentText(bob, textMeetingID, textAttachmentID, defaultTextWindow)
 		assertDomainError(t, err, domain.ErrorTypeUnavailable, "file could not be retrieved; please retry")
+		wait, ok := domain.RetryAfterOf(err)
+		assert.True(t, ok, "a busy replica is worth waiting for")
+		assert.Equal(t, constants.TextFetchRetryAfterBusy, wait)
 		assert.Equal(t, 1, h.meetings.linkReads)
 		assert.Equal(t, 1, h.fetcher.fetches)
 

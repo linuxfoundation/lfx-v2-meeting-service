@@ -945,7 +945,7 @@ func (c *Client) GetItxMeetingAttachmentDownload(ctx context.Context, p *GetItxM
 //   - "UnprocessableEntity" (type *UnprocessableEntityError): The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service's limits
 //   - "TooManyRequests" (type *TooManyRequestsError): The caller fetched too many files in the last minute
 //   - "InternalServerError" (type *InternalServerError): Internal server error
-//   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment
+//   - "ServiceUnavailable" (type *TextFetchUnavailableError): Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment
 //   - error: internal error
 func (c *Client) GetItxMeetingAttachmentText(ctx context.Context, p *GetItxMeetingAttachmentTextPayload) (res *ITXAttachmentText, err error) {
 	var ires any
@@ -1081,7 +1081,7 @@ func (c *Client) GetItxPastMeetingAttachmentDownload(ctx context.Context, p *Get
 //   - "UnprocessableEntity" (type *UnprocessableEntityError): The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service's limits
 //   - "TooManyRequests" (type *TooManyRequestsError): The caller fetched too many files in the last minute
 //   - "InternalServerError" (type *InternalServerError): Internal server error
-//   - "ServiceUnavailable" (type *ServiceUnavailableError): Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment
+//   - "ServiceUnavailable" (type *TextFetchUnavailableError): Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment
 //   - error: internal error
 func (c *Client) GetItxPastMeetingAttachmentText(ctx context.Context, p *GetItxPastMeetingAttachmentTextPayload) (res *ITXAttachmentText, err error) {
 	var ires any

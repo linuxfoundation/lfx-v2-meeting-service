@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strconv"
 	"testing"
 	"time"
 
@@ -226,7 +227,7 @@ func TestItxAttachmentTextWireBehavior(t *testing.T) {
 			{"no such attachment", wireTextMeetingAttachments{err: domain.NewNotFoundError("x")}, wireTextFetcher{}, okExtractor, wireTextMeetingPath,
 				http.StatusNotFound, "no readable file for this attachment"},
 			{"a link attachment", wireTextMeetingAttachments{record: link}, wireTextFetcher{}, okExtractor, wireTextMeetingPath,
-				http.StatusNotFound, "no readable file for this attachment"},
+				http.StatusUnprocessableEntity, "this attachment is a link, not a stored file; its text is not read here"},
 			{"a type that cannot be read", wireTextMeetingAttachments{record: image}, wireTextFetcher{}, okExtractor, wireTextMeetingPath,
 				http.StatusUnsupportedMediaType, "this file type cannot be read as text"},
 			{"too large", wireTextMeetingAttachments{record: tooBig}, wireTextFetcher{}, okExtractor, wireTextMeetingPath,
@@ -245,6 +246,8 @@ func TestItxAttachmentTextWireBehavior(t *testing.T) {
 				http.StatusUnprocessableEntity, "this file is too complex to read within the service's limits"},
 			{"file host unavailable", wireTextMeetingAttachments{record: wireTextRecord()}, wireTextFetcher{err: fmt.Errorf("HTTP 503")}, okExtractor, wireTextMeetingPath,
 				http.StatusServiceUnavailable, "file could not be retrieved; please retry"},
+			{"no extraction slot free in time", wireTextMeetingAttachments{record: wireTextRecord()}, wireTextFetcher{data: []byte("x")}, wireTextExtractor{err: extractproc.ErrBusy}, wireTextMeetingPath,
+				http.StatusServiceUnavailable, "file could not be retrieved; please retry"},
 			{"invalid meeting id", wireTextMeetingAttachments{record: wireTextRecord()}, wireTextFetcher{}, okExtractor, "/itx/meetings/9636%2F5872728/attachments/" + wireTextAttachmentID + "/text",
 				http.StatusBadRequest, "invalid meeting ID"},
 		} {
@@ -259,6 +262,12 @@ func TestItxAttachmentTextWireBehavior(t *testing.T) {
 				assert.Equal(t, fmt.Sprint(tc.status), body.Code)
 				assert.Equal(t, tc.message, body.Message)
 				assert.NotContains(t, rec.Body.String(), "secret-sig")
+				// Only a busy replica is worth waiting for.
+				wantRetryAfter := ""
+				if tc.name == "no extraction slot free in time" {
+					wantRetryAfter = "5"
+				}
+				assert.Equal(t, wantRetryAfter, rec.Header().Get("Retry-After"))
 			})
 		}
 	})
@@ -277,6 +286,9 @@ func TestItxAttachmentTextWireBehavior(t *testing.T) {
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 		assert.Equal(t, "429", body.Code)
 		assert.Equal(t, "too many requests; please try again shortly", body.Message)
+		retryAfter, err := strconv.Atoi(rec.Header().Get("Retry-After"))
+		require.NoError(t, err)
+		assert.InDelta(t, 60, retryAfter, 2)
 	})
 
 	t.Run("routes off in this environment: 503 with the contract's message on both routes", func(t *testing.T) {
@@ -287,6 +299,7 @@ func TestItxAttachmentTextWireBehavior(t *testing.T) {
 			var body struct{ Code, Message string }
 			require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 			assert.Equal(t, "attachment text is not available in this environment", body.Message)
+			assert.Empty(t, rec.Header().Get("Retry-After"), "waiting does not turn the routes on")
 		}
 	})
 

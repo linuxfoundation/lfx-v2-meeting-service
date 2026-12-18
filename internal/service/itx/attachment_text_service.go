@@ -28,6 +28,7 @@ import (
 const (
 	msgInvalidMeetingID      = "invalid meeting ID"
 	msgNoReadableFile        = "no readable file for this attachment"
+	msgAttachmentIsLink      = "this attachment is a link, not a stored file; its text is not read here"
 	msgFileNeverUploaded     = "this file was never fully uploaded"
 	msgFileTypeNotReadable   = "this file type cannot be read as text"
 	msgFileTooLarge          = "this file is too large to read as text"
@@ -189,8 +190,9 @@ func validParentID(id string) bool {
 //
 // Outcomes, in the order they are decided: the routes off in this environment is
 // unavailable (503); a window out of range is a validation error (400); no such
-// attachment or a link attachment is not found (404), as is an upload not completed,
-// with its own message; a format that is not readable is unsupported (415), checked
+// attachment is not found (404), as is an upload not completed, with its own
+// message; a link attachment is unprocessable (422): the document lives at its link
+// and is not read here; a format that is not readable is unsupported (415), checked
 // before the size; a file recorded or streamed over the size cap is unprocessable
 // (422); a caller over its fetch limit, on a request the cache does not answer, is
 // too many requests (429); a file the storage no longer serves is gone (410); a file
@@ -219,8 +221,8 @@ func (s *AttachmentTextService) getText(ctx context.Context, src attachmentSourc
 		return nil, domain.NewUnavailableError(msgFileRetrievalFailed)
 	}
 	if file.fileType != attachmentTypeFile {
-		// A link attachment: links are never fetched.
-		return nil, domain.NewNotFoundError(msgNoReadableFile)
+		// A link attachment: the document lives at its link, which is never fetched.
+		return nil, domain.NewUnprocessableError(msgAttachmentIsLink)
 	}
 	if file.uploadStatus != attachmentUploadComplete {
 		return nil, domain.NewNotFoundError(msgFileNeverUploaded)
@@ -241,7 +243,8 @@ func (s *AttachmentTextService) getText(ctx context.Context, src attachmentSourc
 	// Only a request that will fetch takes a place and counts against the caller's
 	// limit: one the cache answers does not. The place is held while it waits for a
 	// slot and extracts.
-	busy := domain.NewUnavailableError(msgFileRetrievalFailed)
+	// Refused while the replica runs as many fetches as it allows: a short wait helps.
+	busy := domain.NewUnavailableError(msgFileRetrievalFailed).WithRetryAfter(constants.TextFetchRetryAfterBusy)
 	var place *fetchPlace
 	if !s.cache.Contains(key) {
 		var err error
@@ -299,6 +302,10 @@ func (s *AttachmentTextService) load(ctx context.Context, src attachmentSource, 
 // mapTextLoadError maps a failed load to the client's error.
 func mapTextLoadError(err error) error {
 	switch {
+	case domain.GetErrorType(err) == domain.ErrorTypeUnavailable && hasRetryAfter(err):
+		// The shared bound refused the load (its request had ended and the bound
+		// was reached meanwhile): already the busy answer, Retry-After included.
+		return err
 	case errors.Is(err, domain.ErrFileTooLarge):
 		return domain.NewUnprocessableError(msgFileTooLarge)
 	case errors.Is(err, textextract.ErrUnsupported):
@@ -318,11 +325,20 @@ func mapTextLoadError(err error) error {
 	case domain.GetErrorType(err) == domain.ErrorTypeNotFound:
 		// Deleted between the metadata read and the link request.
 		return domain.NewNotFoundError(msgNoReadableFile)
+	case errors.Is(err, extractproc.ErrBusy):
+		// No extraction slot came free in time: a short wait helps.
+		return domain.NewUnavailableError(msgFileRetrievalFailed).WithRetryAfter(constants.TextFetchRetryAfterBusy)
 	default:
 		// ITX or the file host unavailable, a timeout, a 5xx, no free extraction
 		// slot, the extraction unable to run, or the request ended while waiting.
 		return domain.NewUnavailableError(msgFileRetrievalFailed)
 	}
+}
+
+// hasRetryAfter reports whether err sets a Retry-After.
+func hasRetryAfter(err error) bool {
+	_, ok := domain.RetryAfterOf(err)
+	return ok
 }
 
 // attachmentCacheKey identifies the material and its file: a replaced or restored

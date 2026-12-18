@@ -4226,8 +4226,6 @@ type GetItxMeetingAttachmentTextTooManyRequestsResponseBody struct {
 	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
 	// Error message
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
-	// Seconds until the caller's next request is allowed (Retry-After header)
-	RetryAfter *int `form:"retry_after,omitempty" json:"retry_after,omitempty" xml:"retry_after,omitempty"`
 }
 
 // GetItxMeetingAttachmentTextUnauthorizedResponseBody is the type of the
@@ -4702,8 +4700,6 @@ type GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody struct {
 	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
 	// Error message
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
-	// Seconds until the caller's next request is allowed (Retry-After header)
-	RetryAfter *int `form:"retry_after,omitempty" json:"retry_after,omitempty" xml:"retry_after,omitempty"`
 }
 
 // GetItxPastMeetingAttachmentTextUnauthorizedResponseBody is the type of the
@@ -9824,23 +9820,24 @@ func NewGetItxMeetingAttachmentTextNotFound(body *GetItxMeetingAttachmentTextNot
 
 // NewGetItxMeetingAttachmentTextServiceUnavailable builds a Meeting Service
 // service get-itx-meeting-attachment-text endpoint ServiceUnavailable error.
-func NewGetItxMeetingAttachmentTextServiceUnavailable(body *GetItxMeetingAttachmentTextServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
-	v := &meetingservice.ServiceUnavailableError{
+func NewGetItxMeetingAttachmentTextServiceUnavailable(body *GetItxMeetingAttachmentTextServiceUnavailableResponseBody, retryAfter *int) *meetingservice.TextFetchUnavailableError {
+	v := &meetingservice.TextFetchUnavailableError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
+	v.RetryAfter = retryAfter
 
 	return v
 }
 
 // NewGetItxMeetingAttachmentTextTooManyRequests builds a Meeting Service
 // service get-itx-meeting-attachment-text endpoint TooManyRequests error.
-func NewGetItxMeetingAttachmentTextTooManyRequests(body *GetItxMeetingAttachmentTextTooManyRequestsResponseBody) *meetingservice.TooManyRequestsError {
+func NewGetItxMeetingAttachmentTextTooManyRequests(body *GetItxMeetingAttachmentTextTooManyRequestsResponseBody, retryAfter *int) *meetingservice.TooManyRequestsError {
 	v := &meetingservice.TooManyRequestsError{
-		Code:       *body.Code,
-		Message:    *body.Message,
-		RetryAfter: body.RetryAfter,
+		Code:    *body.Code,
+		Message: *body.Message,
 	}
+	v.RetryAfter = retryAfter
 
 	return v
 }
@@ -10490,23 +10487,24 @@ func NewGetItxPastMeetingAttachmentTextNotFound(body *GetItxPastMeetingAttachmen
 // NewGetItxPastMeetingAttachmentTextServiceUnavailable builds a Meeting
 // Service service get-itx-past-meeting-attachment-text endpoint
 // ServiceUnavailable error.
-func NewGetItxPastMeetingAttachmentTextServiceUnavailable(body *GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
-	v := &meetingservice.ServiceUnavailableError{
+func NewGetItxPastMeetingAttachmentTextServiceUnavailable(body *GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody, retryAfter *int) *meetingservice.TextFetchUnavailableError {
+	v := &meetingservice.TextFetchUnavailableError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
+	v.RetryAfter = retryAfter
 
 	return v
 }
 
 // NewGetItxPastMeetingAttachmentTextTooManyRequests builds a Meeting Service
 // service get-itx-past-meeting-attachment-text endpoint TooManyRequests error.
-func NewGetItxPastMeetingAttachmentTextTooManyRequests(body *GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody) *meetingservice.TooManyRequestsError {
+func NewGetItxPastMeetingAttachmentTextTooManyRequests(body *GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody, retryAfter *int) *meetingservice.TooManyRequestsError {
 	v := &meetingservice.TooManyRequestsError{
-		Code:       *body.Code,
-		Message:    *body.Message,
-		RetryAfter: body.RetryAfter,
+		Code:    *body.Code,
+		Message: *body.Message,
 	}
+	v.RetryAfter = retryAfter
 
 	return v
 }

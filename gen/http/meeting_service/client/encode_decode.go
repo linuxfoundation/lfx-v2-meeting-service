@@ -8930,7 +8930,7 @@ func EncodeGetItxMeetingAttachmentTextRequest(encoder func(*http.Request) goahtt
 //   - "Gone" (type *meetingservice.GoneError): http.StatusGone
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
-//   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
+//   - "ServiceUnavailable" (type *meetingservice.TextFetchUnavailableError): http.StatusServiceUnavailable
 //   - "TooManyRequests" (type *meetingservice.TooManyRequestsError): http.StatusTooManyRequests
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - "UnprocessableEntity" (type *meetingservice.UnprocessableEntityError): http.StatusUnprocessableEntity
@@ -9055,7 +9055,24 @@ func DecodeGetItxMeetingAttachmentTextResponse(decoder func(*http.Response) goah
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-meeting-attachment-text", err)
 			}
-			return nil, NewGetItxMeetingAttachmentTextServiceUnavailable(&body)
+			var (
+				retryAfter *int
+			)
+			{
+				retryAfterRaw := resp.Header.Get("Retry-After")
+				if retryAfterRaw != "" {
+					v, err2 := strconv.ParseInt(retryAfterRaw, 10, strconv.IntSize)
+					if err2 != nil {
+						err = goa.MergeErrors(err, goa.InvalidFieldTypeError("retry_after", retryAfterRaw, "integer"))
+					}
+					pv := int(v)
+					retryAfter = &pv
+				}
+			}
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-meeting-attachment-text", err)
+			}
+			return nil, NewGetItxMeetingAttachmentTextServiceUnavailable(&body, retryAfter)
 		case http.StatusTooManyRequests:
 			var (
 				body GetItxMeetingAttachmentTextTooManyRequestsResponseBody
@@ -9069,7 +9086,24 @@ func DecodeGetItxMeetingAttachmentTextResponse(decoder func(*http.Response) goah
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-meeting-attachment-text", err)
 			}
-			return nil, NewGetItxMeetingAttachmentTextTooManyRequests(&body)
+			var (
+				retryAfter *int
+			)
+			{
+				retryAfterRaw := resp.Header.Get("Retry-After")
+				if retryAfterRaw != "" {
+					v, err2 := strconv.ParseInt(retryAfterRaw, 10, strconv.IntSize)
+					if err2 != nil {
+						err = goa.MergeErrors(err, goa.InvalidFieldTypeError("retry_after", retryAfterRaw, "integer"))
+					}
+					pv := int(v)
+					retryAfter = &pv
+				}
+			}
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-meeting-attachment-text", err)
+			}
+			return nil, NewGetItxMeetingAttachmentTextTooManyRequests(&body, retryAfter)
 		case http.StatusUnauthorized:
 			var (
 				body GetItxMeetingAttachmentTextUnauthorizedResponseBody
@@ -10370,7 +10404,7 @@ func EncodeGetItxPastMeetingAttachmentTextRequest(encoder func(*http.Request) go
 //   - "Gone" (type *meetingservice.GoneError): http.StatusGone
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
-//   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
+//   - "ServiceUnavailable" (type *meetingservice.TextFetchUnavailableError): http.StatusServiceUnavailable
 //   - "TooManyRequests" (type *meetingservice.TooManyRequestsError): http.StatusTooManyRequests
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - "UnprocessableEntity" (type *meetingservice.UnprocessableEntityError): http.StatusUnprocessableEntity
@@ -10495,7 +10529,24 @@ func DecodeGetItxPastMeetingAttachmentTextResponse(decoder func(*http.Response) 
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-attachment-text", err)
 			}
-			return nil, NewGetItxPastMeetingAttachmentTextServiceUnavailable(&body)
+			var (
+				retryAfter *int
+			)
+			{
+				retryAfterRaw := resp.Header.Get("Retry-After")
+				if retryAfterRaw != "" {
+					v, err2 := strconv.ParseInt(retryAfterRaw, 10, strconv.IntSize)
+					if err2 != nil {
+						err = goa.MergeErrors(err, goa.InvalidFieldTypeError("retry_after", retryAfterRaw, "integer"))
+					}
+					pv := int(v)
+					retryAfter = &pv
+				}
+			}
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-attachment-text", err)
+			}
+			return nil, NewGetItxPastMeetingAttachmentTextServiceUnavailable(&body, retryAfter)
 		case http.StatusTooManyRequests:
 			var (
 				body GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody
@@ -10509,7 +10560,24 @@ func DecodeGetItxPastMeetingAttachmentTextResponse(decoder func(*http.Response) 
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-attachment-text", err)
 			}
-			return nil, NewGetItxPastMeetingAttachmentTextTooManyRequests(&body)
+			var (
+				retryAfter *int
+			)
+			{
+				retryAfterRaw := resp.Header.Get("Retry-After")
+				if retryAfterRaw != "" {
+					v, err2 := strconv.ParseInt(retryAfterRaw, 10, strconv.IntSize)
+					if err2 != nil {
+						err = goa.MergeErrors(err, goa.InvalidFieldTypeError("retry_after", retryAfterRaw, "integer"))
+					}
+					pv := int(v)
+					retryAfter = &pv
+				}
+			}
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-attachment-text", err)
+			}
+			return nil, NewGetItxPastMeetingAttachmentTextTooManyRequests(&body, retryAfter)
 		case http.StatusUnauthorized:
 			var (
 				body GetItxPastMeetingAttachmentTextUnauthorizedResponseBody

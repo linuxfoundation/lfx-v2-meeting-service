@@ -20,7 +20,7 @@ func (s *MeetingsAPI) GetItxMeetingAttachmentText(ctx context.Context, p *meetin
 		Limit:  p.Limit,
 	})
 	if err != nil {
-		return nil, handleError(ctx, err)
+		return nil, textFetchError(handleError(ctx, err), err)
 	}
 	return service.ConvertAttachmentTextToGoa(resp), nil
 }
@@ -33,7 +33,7 @@ func (s *MeetingsAPI) GetItxPastMeetingAttachmentText(ctx context.Context, p *me
 		Limit:  p.Limit,
 	})
 	if err != nil {
-		return nil, handleError(ctx, err)
+		return nil, textFetchError(handleError(ctx, err), err)
 	}
 	return service.ConvertAttachmentTextToGoa(resp), nil
 }

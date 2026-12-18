@@ -1023,6 +1023,11 @@ paths:
                         required:
                             - code
                             - message
+                    headers:
+                        Retry-After:
+                            description: Seconds until the caller's next request is allowed (Retry-After header)
+                            type: integer
+                            format: int64
                 "500":
                     description: 'InternalServerError: Internal server error'
                     schema:
@@ -1033,10 +1038,15 @@ paths:
                 "503":
                     description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment'
                     schema:
-                        $ref: '#/definitions/ServiceUnavailableError'
+                        $ref: '#/definitions/TextFetchUnavailableError'
                         required:
                             - code
                             - message
+                    headers:
+                        Retry-After:
+                            description: Seconds to wait before retrying, when waiting helps (Retry-After header)
+                            type: integer
+                            format: int64
             schemes:
                 - http
             security:
@@ -2961,6 +2971,11 @@ paths:
                         required:
                             - code
                             - message
+                    headers:
+                        Retry-After:
+                            description: Seconds until the caller's next request is allowed (Retry-After header)
+                            type: integer
+                            format: int64
                 "500":
                     description: 'InternalServerError: Internal server error'
                     schema:
@@ -2971,10 +2986,15 @@ paths:
                 "503":
                     description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment'
                     schema:
-                        $ref: '#/definitions/ServiceUnavailableError'
+                        $ref: '#/definitions/TextFetchUnavailableError'
                         required:
                             - code
                             - message
+                    headers:
+                        Retry-After:
+                            description: Seconds to wait before retrying, when waiting helps (Retry-After header)
+                            type: integer
+                            format: int64
             schemes:
                 - http
             security:

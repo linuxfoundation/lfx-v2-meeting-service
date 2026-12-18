@@ -2234,7 +2234,7 @@ var _ = Service("Meeting Service", func() {
 		Error("UnprocessableEntity", UnprocessableEntityError, "The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service's limits")
 		Error("TooManyRequests", TooManyRequestsError, "The caller fetched too many files in the last minute")
 		Error("InternalServerError", InternalServerError, "Internal server error")
-		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment")
+		Error("ServiceUnavailable", TextFetchUnavailableError, "Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment")
 
 		HTTP(func() {
 			GET("/itx/meetings/{meeting_id}/attachments/{attachment_id}/text")
@@ -2252,9 +2252,13 @@ var _ = Service("Meeting Service", func() {
 			Response("Gone", StatusGone)
 			Response("UnsupportedMediaType", StatusUnsupportedMediaType)
 			Response("UnprocessableEntity", StatusUnprocessableEntity)
-			Response("TooManyRequests", StatusTooManyRequests)
+			Response("TooManyRequests", StatusTooManyRequests, func() {
+				Header("retry_after:Retry-After")
+			})
 			Response("InternalServerError", StatusInternalServerError)
-			Response("ServiceUnavailable", StatusServiceUnavailable)
+			Response("ServiceUnavailable", StatusServiceUnavailable, func() {
+				Header("retry_after:Retry-After")
+			})
 		})
 	})
 
@@ -2572,7 +2576,7 @@ var _ = Service("Meeting Service", func() {
 		Error("UnprocessableEntity", UnprocessableEntityError, "The file cannot be read as text: too large, no text in it, password-protected, damaged, or too complex for the service's limits")
 		Error("TooManyRequests", TooManyRequestsError, "The caller fetched too many files in the last minute")
 		Error("InternalServerError", InternalServerError, "Internal server error")
-		Error("ServiceUnavailable", ServiceUnavailableError, "Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment")
+		Error("ServiceUnavailable", TextFetchUnavailableError, "Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment")
 
 		HTTP(func() {
 			GET("/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}/text")
@@ -2590,9 +2594,13 @@ var _ = Service("Meeting Service", func() {
 			Response("Gone", StatusGone)
 			Response("UnsupportedMediaType", StatusUnsupportedMediaType)
 			Response("UnprocessableEntity", StatusUnprocessableEntity)
-			Response("TooManyRequests", StatusTooManyRequests)
+			Response("TooManyRequests", StatusTooManyRequests, func() {
+				Header("retry_after:Retry-After")
+			})
 			Response("InternalServerError", StatusInternalServerError)
-			Response("ServiceUnavailable", StatusServiceUnavailable)
+			Response("ServiceUnavailable", StatusServiceUnavailable, func() {
+				Header("retry_after:Retry-After")
+			})
 		})
 	})
 

@@ -121,17 +121,17 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | Files per request | every `TRANSCRIPT` file of the record, fetched sequentially, each under its own timeout | `internal/service/itx/past_meeting_transcript_service.go` |
 | Bytes read per record | 8 MiB for all its `TRANSCRIPT` files together, each counted up to its own cap. A record over it is `503`, refused whole: before any fetch when the sizes the record gives are over it, else when the fetch reaches it | `constants.PastMeetingTranscriptMaxRecordBytes` |
 | Fetching requests per caller | 5 in any minute; `0` turns the limit off | `TEXT_FETCH_RATE_LIMIT`, `constants.TextFetchRateLimit` |
-| Fetching requests at once, across callers, per replica | at most 3, fewer when the container's memory holds fewer, never below 1; `0` sets no ceiling | `TEXT_FETCH_MAX_CONCURRENT`, `constants.TextFetchMaxConcurrent` |
+| Fetching requests at once, across callers and the attachment text routes, per replica | at most 3, fewer when the container's memory holds fewer, never below 1; `0` sets no ceiling | `TEXT_FETCH_MAX_CONCURRENT`, `constants.TextFetchMaxConcurrent` |
 
 ### Rate limit
 
-Each caller may make 5 requests that fetch files in any rolling minute, by default. The caller is the principal the gateway passes in its token. Only a request that goes on to fetch counts; one answered without a fetch (`400`, `404`, `500`, a cached transcript, or a refused request) does not. A request over the limit answers `429`, with a `Retry-After` header, and is not counted, so waiting that long is enough. The pages of a transcript after the first come from the cache and do not count, so 5 a minute is room for reading several transcripts, not only several pages of one.
+Each caller may make 5 requests that fetch files in any rolling minute, by default. The caller is the principal the gateway passes in its token. The budget is shared with the [attachment text routes](itx-attachment-text-api.md): one count per caller across them. Only a request that goes on to fetch counts; one answered without a fetch (`400`, `404`, `500`, a cached transcript, or a refused request) does not. A request over the limit answers `429`, with a `Retry-After` header, and is not counted, so waiting that long is enough. The pages of a transcript after the first come from the cache and do not count, so 5 a minute is room for reading several transcripts, not only several pages of one.
 
 The count is kept in each replica's memory. The chart runs one replica by default; a deployment with several lets a caller make up to the limit on each of them (with three replicas, up to 15 a minute in all).
 
 ### Cache
 
-The parsed turns of a past meeting's transcript are kept in the service's in-memory text cache: per pod, 32 MiB in all (or an eighth of the container's memory limit when that is lower, so a small pod keeps a small cache), an entry living 15 minutes from its read (reading it does not renew it), an entry over 10 MiB served but not kept. It never holds a provider link.
+The parsed turns of a past meeting's transcript are kept in the service's in-memory text cache, the one the attachment text routes use: per pod, 32 MiB in all (or an eighth of the container's memory limit when that is lower, so a small pod keeps a small cache), an entry living 15 minutes from its read (reading it does not renew it), an entry over 10 MiB served but not kept. It never holds a provider link.
 
 - The recording record is still read on **every** request, before the cache, so a tombstone, a soft-deleted record or a record with no `TRANSCRIPT` file answers `404` whatever is cached.
 - The key is the `meeting_and_occurrence_id` and each `TRANSCRIPT` file's `id` and `file_size`, in session order: a record whose transcript files change is fetched again.
@@ -140,7 +140,7 @@ The parsed turns of a past meeting's transcript are kept in the service's in-mem
 
 ### Fetches at once
 
-The per-caller limit does not bound the memory of many callers at once, so each replica also runs a bounded number of fetching requests at a time, across all callers. A request the cache answers takes no place. A request that would fetch while the bound is reached answers `503` at once, with a `Retry-After` of 5 seconds, without waiting and without spending the caller's budget. Its place is held from before the first file is fetched until the last one is parsed, even when the request ends first (the fetch then goes on for the cache, and still holds the place).
+The per-caller limit does not bound the memory of many callers at once, so each replica also runs a bounded number of fetching requests at a time, across all callers. The attachment text routes share this bound. A request the cache answers takes no place. A request that would fetch while the bound is reached answers `503` at once, with a `Retry-After` of 5 seconds, without waiting and without spending the caller's budget. Its place is held from before the first file is fetched until the last one is parsed, even when the request ends first (the fetch then goes on for the cache, and still holds the place).
 
 The bound is sized at startup from the container's memory limit, read from its cgroup: as many places of 16 MiB as fit beside a reserve of 128 MiB for the rest of the service (`TEXT_SERVICE_RESERVE_MB`) and the text cache, at most `TEXT_FETCH_MAX_CONCURRENT` (3) and never fewer than 1. With no limit to read, the configured value stands. A bound lowered from the configured one is logged.
 
@@ -149,16 +149,16 @@ What one place holds, for one `TRANSCRIPT` file at the 5 MB cap, read line by li
 - about 4 MiB of turns, kept until the page is built and the cache holds them;
 - about 31 MB allocated while it is read and parsed, most of it short-lived (49 MB before).
 
-A place is counted at 16 MiB: the turns of a record at its 8 MiB bound, with what parsing holds beside them. Typical transcripts are far below the cap.
+A place is counted at 16 MiB: the turns of a record at its 8 MiB bound, with what parsing holds beside them. The attachment text contract's memory budget counts the places its extractions leave free at 16 MiB each, and its startup check runs only the extraction slots that fit beside them. Typical transcripts are far below the cap.
 
 ### Memory
 
-At startup the service also sets Go's memory limit to nine tenths of the container's memory limit, unless `GOMEMLIMIT` is set, so the collector works harder before the container's limit is reached.
+At startup the service also sets Go's memory limit to nine tenths of the container's memory limit, less what the attachment text routes' extraction children may use, unless `GOMEMLIMIT` is set, so the collector works harder before the container's limit is reached.
 
 | Container memory limit | Text cache | Fetching requests at once | Go memory limit |
 |---|---|---|---|
 | 256 MiB | 32 MiB (an eighth) | 3 (96 MiB beside the reserve and the cache holds 6 places of 16 MiB; the ceiling is 3) | about 230 MiB |
-| 512 MiB (the chart's default) | 32 MiB | 3 | about 460 MiB |
+| 512 MiB (the chart's default) | 32 MiB | 3 | about 223 MiB with both extraction slots running (their children's 264 MiB left out) |
 | 128 MiB or less | an eighth | 1 | nine tenths |
 
 With 3 places, the fetching requests hold at most about 48 MiB together at their peak, beside the cache's 32 MiB.

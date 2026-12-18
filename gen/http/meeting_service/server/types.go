@@ -4230,8 +4230,6 @@ type GetItxMeetingAttachmentTextTooManyRequestsResponseBody struct {
 	Code string `form:"code" json:"code" xml:"code"`
 	// Error message
 	Message string `form:"message" json:"message" xml:"message"`
-	// Seconds until the caller's next request is allowed (Retry-After header)
-	RetryAfter *int `form:"retry_after,omitempty" json:"retry_after,omitempty" xml:"retry_after,omitempty"`
 }
 
 // GetItxMeetingAttachmentTextUnauthorizedResponseBody is the type of the
@@ -4706,8 +4704,6 @@ type GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody struct {
 	Code string `form:"code" json:"code" xml:"code"`
 	// Error message
 	Message string `form:"message" json:"message" xml:"message"`
-	// Seconds until the caller's next request is allowed (Retry-After header)
-	RetryAfter *int `form:"retry_after,omitempty" json:"retry_after,omitempty" xml:"retry_after,omitempty"`
 }
 
 // GetItxPastMeetingAttachmentTextUnauthorizedResponseBody is the type of the
@@ -9486,7 +9482,7 @@ func NewGetItxMeetingAttachmentTextNotFoundResponseBody(res *meetingservice.NotF
 // NewGetItxMeetingAttachmentTextServiceUnavailableResponseBody builds the HTTP
 // response body from the result of the "get-itx-meeting-attachment-text"
 // endpoint of the "Meeting Service" service.
-func NewGetItxMeetingAttachmentTextServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *GetItxMeetingAttachmentTextServiceUnavailableResponseBody {
+func NewGetItxMeetingAttachmentTextServiceUnavailableResponseBody(res *meetingservice.TextFetchUnavailableError) *GetItxMeetingAttachmentTextServiceUnavailableResponseBody {
 	body := &GetItxMeetingAttachmentTextServiceUnavailableResponseBody{
 		Code:    res.Code,
 		Message: res.Message,
@@ -9499,9 +9495,8 @@ func NewGetItxMeetingAttachmentTextServiceUnavailableResponseBody(res *meetingse
 // endpoint of the "Meeting Service" service.
 func NewGetItxMeetingAttachmentTextTooManyRequestsResponseBody(res *meetingservice.TooManyRequestsError) *GetItxMeetingAttachmentTextTooManyRequestsResponseBody {
 	body := &GetItxMeetingAttachmentTextTooManyRequestsResponseBody{
-		Code:       res.Code,
-		Message:    res.Message,
-		RetryAfter: res.RetryAfter,
+		Code:    res.Code,
+		Message: res.Message,
 	}
 	return body
 }
@@ -10025,7 +10020,7 @@ func NewGetItxPastMeetingAttachmentTextNotFoundResponseBody(res *meetingservice.
 // HTTP response body from the result of the
 // "get-itx-past-meeting-attachment-text" endpoint of the "Meeting Service"
 // service.
-func NewGetItxPastMeetingAttachmentTextServiceUnavailableResponseBody(res *meetingservice.ServiceUnavailableError) *GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody {
+func NewGetItxPastMeetingAttachmentTextServiceUnavailableResponseBody(res *meetingservice.TextFetchUnavailableError) *GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody {
 	body := &GetItxPastMeetingAttachmentTextServiceUnavailableResponseBody{
 		Code:    res.Code,
 		Message: res.Message,
@@ -10039,9 +10034,8 @@ func NewGetItxPastMeetingAttachmentTextServiceUnavailableResponseBody(res *meeti
 // service.
 func NewGetItxPastMeetingAttachmentTextTooManyRequestsResponseBody(res *meetingservice.TooManyRequestsError) *GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody {
 	body := &GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody{
-		Code:       res.Code,
-		Message:    res.Message,
-		RetryAfter: res.RetryAfter,
+		Code:    res.Code,
+		Message: res.Message,
 	}
 	return body
 }
