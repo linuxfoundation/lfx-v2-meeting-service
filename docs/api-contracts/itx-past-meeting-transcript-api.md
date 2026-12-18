@@ -160,6 +160,7 @@ At startup the service also sets Go's memory limit to nine tenths of the contain
 |---|---|---|---|
 | 256 MiB | 32 MiB (an eighth) | 5 (96 MiB beside the reserve and the cache holds 6 places of 16 MiB; the ceiling is 5) | about 230 MiB |
 | 208 MiB | 26 MiB (an eighth) | 3 (54 MiB holds 3 places) | about 187 MiB |
+| 576 MiB (recommended for the attachment text routes) | 32 MiB | 5, two of them taken by the extraction slots when both run | about 281 MiB with both extraction slots running (their children's 264 MiB left out) |
 | 512 MiB (the chart's default) | 32 MiB | 5, two of them taken by the extraction slots when both run | about 223 MiB with both extraction slots running (their children's 264 MiB left out) |
 | 128 MiB or less | an eighth | 1 | nine tenths |
 

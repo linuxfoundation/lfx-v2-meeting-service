@@ -191,11 +191,11 @@ What a deployment needs, with the defaults (the same rule the service applies at
 |---|---|---|
 | Below this, the routes are off | 376 MiB (reserve 128 + cache 32 + one slot 152 + four transcript reads 64) | 250m |
 | Both slots | 512 MiB (reserve 128 + cache 32 + two slots 304 + three transcript reads 48) | 250m |
-| Recommended | 512 MiB (the chart's default) | 500m (the chart's default) |
+| Recommended where these routes run | 576 MiB (both slots and three transcript reads, with 64 MiB beside the reserve) | 500m (the chart's default) |
 
 A deployment that overrides the chart's limits with smaller ones gets less: at 256 MiB of memory, or a CPU limit under 250m, the attachment text routes are off (`503 attachment text is not available in this environment`) while the transcript route runs, with 5 fetch places. Turning these routes on there needs the limits raised to the recommended ones first.
 
-The temporary volume needs 64 MiB of the node's ephemeral storage. The chart's default limit, 512 MiB, holds both slots and three transcript reads with nothing beside the 128 MiB reserve; the reserve is not guaranteed headroom for the rest of the service, since the estimate leaves out the resident pages above. The pod's limit has to stay above the service's own peak use plus what the children and the cache use at their peak; below that, the container can be killed under load. The startup check turns the routes off rather than run slots that do not fit, and `TEXT_SERVICE_RESERVE_MB` sets how much it keeps for the rest of the service.
+The temporary volume needs 64 MiB of the node's ephemeral storage. The chart's default limit, 512 MiB, holds both slots and three transcript reads with nothing beside the 128 MiB reserve; the reserve is not guaranteed headroom for the rest of the service, since the estimate leaves out the resident pages above. That is why 576 MiB is recommended where these routes run; the chart's default stays at 512 MiB, where the startup check still runs both slots. The pod's limit has to stay above the service's own peak use plus what the children and the cache use at their peak; below that, the container can be killed under load. The startup check turns the routes off rather than run slots that do not fit, and `TEXT_SERVICE_RESERVE_MB` sets how much it keeps for the rest of the service.
 
 ### What remains after these bounds
 
