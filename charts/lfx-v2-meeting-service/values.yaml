@@ -216,6 +216,19 @@ app:
     # until the retry delays elapse.
     EVENT_MAX_ACK_PENDING:
       value: "1000"
+    # TEXT_FETCH_RATE_LIMIT is the number of requests a caller may make per minute
+    # that fetch a file to read as text (the transcript route), counted per
+    # replica; over it the route answers 429. Quote the value: "0" turns it off
+    # (default: 10)
+    TEXT_FETCH_RATE_LIMIT:
+      value: "10"
+    # TEXT_FETCH_MAX_CONCURRENT is the number of those requests that may fetch
+    # and parse files at once on one replica, across all callers; a request past
+    # it answers 503 and does not count against the caller's limit. It bounds
+    # the memory those requests hold together. Quote the value: "0" sets no
+    # bound (default: 4)
+    TEXT_FETCH_MAX_CONCURRENT:
+      value: "4"
     # OTEL_SERVICE_NAME is the service name for OpenTelemetry resource identification
     # (default: "lfx-v2-meeting-service")
     # OTEL_SERVICE_NAME:

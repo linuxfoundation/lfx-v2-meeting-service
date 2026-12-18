@@ -211,6 +211,42 @@ func TestPastMeetingTranscriptService_GetPastMeetingTranscript(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("a request while the gate is full is 503 before any fetch and does not spend the caller's budget", func(t *testing.T) {
+		svc, _, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
+		gate := ratelimit.NewGate(1)
+		svc.WithFetchGate(gate).WithFetchLimit(ratelimit.New(1, time.Minute))
+		alice := context.WithValue(context.Background(), constants.PrincipalContextID, "alice")
+
+		leave, ok := gate.TryEnter() // another request is fetching
+		require.True(t, ok)
+		_, err := svc.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+		require.Error(t, err)
+		assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err))
+		assert.Equal(t, "transcript could not be retrieved; please retry", err.Error())
+		assert.Empty(t, fetcher.calls, "no fetch while the gate is full")
+
+		leave()
+		_, err = svc.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+		require.NoError(t, err, "the refused request did not spend the caller's one request")
+		_, ok = gate.TryEnter()
+		assert.True(t, ok, "the request left the gate when it was done")
+	})
+
+	t.Run("with the shared cache: a cached transcript takes no place while the gate is full", func(t *testing.T) {
+		svc, _, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
+		gate := ratelimit.NewGate(1)
+		svc.WithCache(textcache.New(1<<20, 1<<20, time.Minute)).WithFetchGate(gate)
+		_, err := svc.GetPastMeetingTranscript(context.Background(), chatID, defaultTranscriptWindow())
+		require.NoError(t, err)
+
+		leave, ok := gate.TryEnter() // another request is fetching
+		require.True(t, ok)
+		defer leave()
+		_, err = svc.GetPastMeetingTranscript(context.Background(), chatID, defaultTranscriptWindow())
+		require.NoError(t, err, "served from the cache")
+		assert.Len(t, fetcher.calls, 2, "fetched once, by the first request")
+	})
+
 	t.Run("returns the turns of all sessions in recording order", func(t *testing.T) {
 		svc, reader, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
 

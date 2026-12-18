@@ -166,3 +166,21 @@ func TestTextCacheBytesFor(t *testing.T) {
 	assert.Equal(t, 8*mib, textCacheBytesFor(32*mib, 64*mib), "a small limit lowers it to an eighth")
 	assert.Equal(t, int64(0), textCacheBytesFor(0, 64*mib), "0 keeps nothing")
 }
+
+func TestParseTextFetchMaxConcurrent(t *testing.T) {
+	for _, tc := range []struct {
+		name, value string
+		want        int
+	}{
+		{"unset gives the default", "", constants.TextFetchMaxConcurrent},
+		{"a positive value is the bound", "8", 8},
+		{"zero sets no bound", "0", 0},
+		{"a negative value gives the default", "-1", constants.TextFetchMaxConcurrent},
+		{"an unparsable value gives the default", "many", constants.TextFetchMaxConcurrent},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("TEXT_FETCH_MAX_CONCURRENT", tc.value)
+			assert.Equal(t, tc.want, parseTextFetchMaxConcurrent())
+		})
+	}
+}

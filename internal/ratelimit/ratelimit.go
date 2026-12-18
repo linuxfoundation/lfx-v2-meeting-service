@@ -1,9 +1,10 @@
 // Copyright The Linux Foundation and each contributor to LFX.
 // SPDX-License-Identifier: MIT
 
-// Package ratelimit counts requests per caller over a sliding window, in the
-// memory of one process: a service with several replicas applies the limit per
-// replica.
+// Package ratelimit bounds requests in the memory of one process, so a service
+// with several replicas applies each bound per replica: a Limiter counts requests
+// per caller over a sliding window, and a Gate bounds how many run at once across
+// all callers.
 package ratelimit
 
 import (

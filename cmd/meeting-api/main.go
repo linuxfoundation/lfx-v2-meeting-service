@@ -222,6 +222,7 @@ func run() int {
 	// One per-caller budget, and one text cache, for every route that fetches a file
 	// to read as text: the transcript route and the attachment text routes.
 	textFetchLimiter := ratelimit.New(parseTextFetchRateLimit(), constants.TextFetchRateWindow)
+	textFetchGate := ratelimit.NewGate(parseTextFetchMaxConcurrent())
 	containerLimits := readContainerLimits(ctx)
 	textCacheBytes := textCacheBytesFor(env.AttachmentTextConfig.CacheMaxBytes, containerLimits.MemoryBytes)
 	if textCacheBytes < env.AttachmentTextConfig.CacheMaxBytes {
@@ -230,7 +231,7 @@ func run() int {
 	textCache := textcache.New(textCacheBytes, constants.TextCacheMaxEntryBytes, constants.TextCacheTTL)
 	itxPastMeetingTranscriptService := itxservice.NewPastMeetingTranscriptService(recordingRecords, chatFileFetcher,
 		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars).
-		WithFetchLimit(textFetchLimiter).WithCache(textCache)
+		WithFetchLimit(textFetchLimiter).WithFetchGate(textFetchGate).WithCache(textCache)
 	itxPastMeetingParticipantService := itxservice.NewPastMeetingParticipantService(itxClient.Participants(), idMapper, userMetadataReader)
 	itxMeetingAttachmentService := itxservice.NewMeetingAttachmentService(itxClient.MeetingAttachments(), userMetadataReader)
 	itxPastMeetingAttachmentService := itxservice.NewPastMeetingAttachmentService(itxClient.PastMeetingAttachments(), userMetadataReader)

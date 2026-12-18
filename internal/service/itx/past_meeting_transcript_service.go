@@ -61,6 +61,7 @@ type PastMeetingTranscriptService struct {
 	maxBytes     int64
 	maxPageChars int
 	limiter      *ratelimit.Limiter // per-caller fetch limit; nil sets none
+	gate         *ratelimit.Gate    // bound on fetches at once, across callers; nil sets none
 	cache        *textcache.Cache   // shared text cache; nil caches nothing
 }
 
@@ -87,6 +88,13 @@ func (s *PastMeetingTranscriptService) WithFetchLimit(limiter *ratelimit.Limiter
 	return s
 }
 
+// WithFetchGate sets the bound on requests that fetch and parse files at once,
+// across all callers; nil (the default) sets none. It returns s.
+func (s *PastMeetingTranscriptService) WithFetchGate(gate *ratelimit.Gate) *PastMeetingTranscriptService {
+	s.gate = gate
+	return s
+}
+
 // GetPastMeetingTranscript returns one page of a past meeting's transcript: the turns
 // [offset, offset+limit) over all sessions, cut short so the page's speakers and
 // texts stay under maxPageChars characters, never empty while turns remain.
@@ -97,7 +105,8 @@ func (s *PastMeetingTranscriptService) WithFetchLimit(limiter *ratelimit.Limiter
 // never says whether the past meeting itself exists. A transcript file the provider
 // answers 403, 404 or 410 for, or answers with an HTML page, is gone (410). A nil
 // reader, a KV read failure, or any other failure to fetch a file as WebVTT is
-// unavailable (503), and a record that does not decode is internal (500). One failing file fails the whole request, so a
+// unavailable (503), as is a request that would fetch while the service already
+// runs as many fetches as its gate allows, and a record that does not decode is internal (500). One failing file fails the whole request, so a
 // partial transcript is never returned.
 func (s *PastMeetingTranscriptService) GetPastMeetingTranscript(ctx context.Context, pastMeetingID string, window PastMeetingTranscriptWindow) (*itx.PastMeetingTranscriptResponse, error) {
 	if err := validateRecordingFileRequest(pastMeetingID, window.Limit, window.Offset, constants.PastMeetingTranscriptMaxLimit); err != nil {
@@ -144,6 +153,15 @@ func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, past
 		return nil, domain.NewNotFoundError(msgNoTranscript)
 	}
 	if s.cache == nil {
+		// The gate first: a request refused because the service is busy does not
+		// spend the caller's budget.
+		leave, ok := s.gate.TryEnter()
+		if !ok {
+			slog.WarnContext(ctx, "transcript fetch refused: too many fetches at once",
+				"meeting_and_occurrence_id", pastMeetingID)
+			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
+		}
+		defer leave()
 		// Only a request that goes on to fetch counts against the caller's limit.
 		if err := allowFetch(ctx, s.limiter); err != nil {
 			return nil, err
@@ -156,6 +174,13 @@ func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, past
 	// files is read again.
 	key := transcriptCacheKey(pastMeetingID, files)
 	if !s.cache.Contains(key) {
+		leave, ok := s.gate.TryEnter()
+		if !ok {
+			slog.WarnContext(ctx, "transcript fetch refused: too many fetches at once",
+				"meeting_and_occurrence_id", pastMeetingID)
+			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
+		}
+		defer leave()
 		// Only a request that goes on to fetch counts against the caller's limit.
 		if err := allowFetch(ctx, s.limiter); err != nil {
 			return nil, err
