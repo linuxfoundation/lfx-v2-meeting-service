@@ -1513,8 +1513,10 @@ var _ = Service("Meeting Service", func() {
 
 	// Past Meeting Transcript Endpoint. Like the chat endpoint, the transcript is not
 	// proxied from ITX: the service reads the recording record, fetches the TRANSCRIPT
-	// file(s) from the provider server side, and returns them compacted into speaker
-	// turns. Nothing is cached or stored. The path parameter keeps the name of the
+	// file(s) from the provider server side, reading each as it arrives, and returns
+	// them compacted into speaker turns. The parsed turns are kept for a short time in
+	// the in-memory text cache, after the record read on each request; nothing is
+	// stored or indexed. The path parameter keeps the name of the
 	// DELETE and restore routes on the same path. Authorization is Heimdall's
 	// transcript_viewer check on v1_past_meeting:{past_meeting_id} (see the chart's ruleset).
 	Method("get-itx-past-meeting-transcript", func() {
