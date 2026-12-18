@@ -4226,6 +4226,8 @@ type GetItxMeetingAttachmentTextTooManyRequestsResponseBody struct {
 	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
 	// Error message
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Seconds until the caller's next request is allowed (Retry-After header)
+	RetryAfter *int `form:"retry_after,omitempty" json:"retry_after,omitempty" xml:"retry_after,omitempty"`
 }
 
 // GetItxMeetingAttachmentTextUnauthorizedResponseBody is the type of the
@@ -4700,6 +4702,8 @@ type GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody struct {
 	Code *string `form:"code,omitempty" json:"code,omitempty" xml:"code,omitempty"`
 	// Error message
 	Message *string `form:"message,omitempty" json:"message,omitempty" xml:"message,omitempty"`
+	// Seconds until the caller's next request is allowed (Retry-After header)
+	RetryAfter *int `form:"retry_after,omitempty" json:"retry_after,omitempty" xml:"retry_after,omitempty"`
 }
 
 // GetItxPastMeetingAttachmentTextUnauthorizedResponseBody is the type of the
@@ -8647,22 +8651,24 @@ func NewGetItxPastMeetingTranscriptNotFound(body *GetItxPastMeetingTranscriptNot
 
 // NewGetItxPastMeetingTranscriptServiceUnavailable builds a Meeting Service
 // service get-itx-past-meeting-transcript endpoint ServiceUnavailable error.
-func NewGetItxPastMeetingTranscriptServiceUnavailable(body *GetItxPastMeetingTranscriptServiceUnavailableResponseBody) *meetingservice.ServiceUnavailableError {
-	v := &meetingservice.ServiceUnavailableError{
+func NewGetItxPastMeetingTranscriptServiceUnavailable(body *GetItxPastMeetingTranscriptServiceUnavailableResponseBody, retryAfter *int) *meetingservice.TextFetchUnavailableError {
+	v := &meetingservice.TextFetchUnavailableError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
+	v.RetryAfter = retryAfter
 
 	return v
 }
 
 // NewGetItxPastMeetingTranscriptTooManyRequests builds a Meeting Service
 // service get-itx-past-meeting-transcript endpoint TooManyRequests error.
-func NewGetItxPastMeetingTranscriptTooManyRequests(body *GetItxPastMeetingTranscriptTooManyRequestsResponseBody) *meetingservice.TooManyRequestsError {
+func NewGetItxPastMeetingTranscriptTooManyRequests(body *GetItxPastMeetingTranscriptTooManyRequestsResponseBody, retryAfter *int) *meetingservice.TooManyRequestsError {
 	v := &meetingservice.TooManyRequestsError{
 		Code:    *body.Code,
 		Message: *body.Message,
 	}
+	v.RetryAfter = retryAfter
 
 	return v
 }
@@ -9831,8 +9837,9 @@ func NewGetItxMeetingAttachmentTextServiceUnavailable(body *GetItxMeetingAttachm
 // service get-itx-meeting-attachment-text endpoint TooManyRequests error.
 func NewGetItxMeetingAttachmentTextTooManyRequests(body *GetItxMeetingAttachmentTextTooManyRequestsResponseBody) *meetingservice.TooManyRequestsError {
 	v := &meetingservice.TooManyRequestsError{
-		Code:    *body.Code,
-		Message: *body.Message,
+		Code:       *body.Code,
+		Message:    *body.Message,
+		RetryAfter: body.RetryAfter,
 	}
 
 	return v
@@ -10496,8 +10503,9 @@ func NewGetItxPastMeetingAttachmentTextServiceUnavailable(body *GetItxPastMeetin
 // service get-itx-past-meeting-attachment-text endpoint TooManyRequests error.
 func NewGetItxPastMeetingAttachmentTextTooManyRequests(body *GetItxPastMeetingAttachmentTextTooManyRequestsResponseBody) *meetingservice.TooManyRequestsError {
 	v := &meetingservice.TooManyRequestsError{
-		Code:    *body.Code,
-		Message: *body.Message,
+		Code:       *body.Code,
+		Message:    *body.Message,
+		RetryAfter: body.RetryAfter,
 	}
 
 	return v

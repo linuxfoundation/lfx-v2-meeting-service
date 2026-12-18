@@ -8,7 +8,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -55,6 +58,13 @@ func (f transcriptFetcher) FetchText(context.Context, string, int64) ([]byte, bo
 	return []byte(f.body), false, nil
 }
 
+func (f transcriptFetcher) StreamText(_ context.Context, _ string, _ int64, read func(io.Reader, func() bool) error) error {
+	if f.err != nil {
+		return f.err
+	}
+	return read(strings.NewReader(f.body), func() bool { return false })
+}
+
 // wireProviderStatus stands in for the fetcher's error on a non-2xx response.
 type wireProviderStatus int
 
@@ -78,22 +88,28 @@ const wireTranscriptVTT = "WEBVTT\n\n1\n00:12:34.500 --> 00:12:36.000\nA. Person
 
 // newTranscriptWireHandler mounts the generated GET and DELETE transcript handlers the
 // way server.go does, with the JWT check stubbed out to put a principal on the context.
-func newTranscriptWireHandler(t *testing.T, records domain.RecordingRecordReader, fetcher domain.RecordingFileFetcher, itx *fakeITX) http.Handler {
+func newTranscriptWireHandler(t *testing.T, records domain.RecordingRecordReader, fetcher domain.RecordingFileStreamer, itx *fakeITX) http.Handler {
 	t.Helper()
 	return newTranscriptWireHandlerOn(t, records, fetcher, itx, nil)
 }
 
 // newTranscriptWireHandlerWithLimit is newTranscriptWireHandler with a fetch limit.
-func newTranscriptWireHandlerWithLimit(t *testing.T, records domain.RecordingRecordReader, fetcher domain.RecordingFileFetcher, limiter *ratelimit.Limiter) http.Handler {
+func newTranscriptWireHandlerWithLimit(t *testing.T, records domain.RecordingRecordReader, fetcher domain.RecordingFileStreamer, limiter *ratelimit.Limiter) http.Handler {
 	t.Helper()
 	return newTranscriptWireHandlerOn(t, records, fetcher, &fakeITX{}, limiter)
 }
 
-func newTranscriptWireHandlerOn(t *testing.T, records domain.RecordingRecordReader, fetcher domain.RecordingFileFetcher, itx *fakeITX, limiter *ratelimit.Limiter) http.Handler {
+func newTranscriptWireHandlerOn(t *testing.T, records domain.RecordingRecordReader, fetcher domain.RecordingFileStreamer, itx *fakeITX, limiter *ratelimit.Limiter) http.Handler {
 	t.Helper()
 	api := newITXTestAPI(t, itx)
 	api.itxPastMeetingTranscriptService = itxservice.NewPastMeetingTranscriptService(records, fetcher,
 		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars).WithFetchLimit(limiter)
+	return mountTranscriptWireHandler(t, api)
+}
+
+// mountTranscriptWireHandler mounts api's transcript route as server.go does.
+func mountTranscriptWireHandler(t *testing.T, api *MeetingsAPI) http.Handler {
+	t.Helper()
 
 	mux := goahttp.NewMuxer()
 	auth := func(ctx context.Context, _ string, _ *security.JWTScheme) (context.Context, error) {
@@ -188,8 +204,29 @@ func TestItxPastMeetingTranscriptWireBehavior(t *testing.T) {
 				assert.Equal(t, fmt.Sprint(tc.status), body.Code)
 				assert.Equal(t, tc.message, body.Message)
 				assert.NotContains(t, rec.Body.String(), "secret-t")
+				// Waiting does not help any of these: no Retry-After.
+				assert.Empty(t, rec.Header().Get("Retry-After"))
 			})
 		}
+	})
+
+	t.Run("GET while the replica runs as many fetches as it allows is 503 with a Retry-After", func(t *testing.T) {
+		gate := ratelimit.NewGate(1)
+		leave, ok := gate.TryEnter()
+		require.True(t, ok)
+		defer leave()
+		api := newITXTestAPI(t, &fakeITX{})
+		api.itxPastMeetingTranscriptService = itxservice.NewPastMeetingTranscriptService(transcriptRecords{record: wireTranscriptRecord()},
+			transcriptFetcher{body: wireTranscriptVTT}, constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars).WithFetchGate(gate)
+		h := mountTranscriptWireHandler(t, api)
+
+		rec := wireRequest(h, http.MethodGet, wireTranscriptPath, "", "")
+		require.Equal(t, http.StatusServiceUnavailable, rec.Code, "response body: %s", rec.Body.String())
+		assert.Equal(t, "5", rec.Header().Get("Retry-After"))
+		var body struct{ Code, Message string }
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
+		assert.Equal(t, "503", body.Code)
+		assert.Equal(t, "transcript could not be retrieved; please retry", body.Message)
 	})
 
 	t.Run("GET over the caller's fetch limit is 429 with the contract's message", func(t *testing.T) {
@@ -202,6 +239,10 @@ func TestItxPastMeetingTranscriptWireBehavior(t *testing.T) {
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 		assert.Equal(t, "429", body.Code)
 		assert.Equal(t, "too many requests; please try again shortly", body.Message)
+		// The first request leaves the window in a minute, less the test's own time.
+		retryAfter, err := strconv.Atoi(rec.Header().Get("Retry-After"))
+		require.NoError(t, err)
+		assert.InDelta(t, 60, retryAfter, 2)
 	})
 
 	t.Run("GET rejects a limit out of range before the service", func(t *testing.T) {

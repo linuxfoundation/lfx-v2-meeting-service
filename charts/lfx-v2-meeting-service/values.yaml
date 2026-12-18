@@ -220,17 +220,23 @@ app:
     # that fetch a file to read as text (the transcript and attachment text
     # routes, one budget), counted per
     # replica; over it the route answers 429. Quote the value: "0" turns it off
-    # (default: 10)
+    # (default: 5)
     TEXT_FETCH_RATE_LIMIT:
-      value: "10"
+      value: "5"
     # TEXT_FETCH_MAX_CONCURRENT is the number of those requests that may fetch
     # and parse files at once on one replica, across all callers; a request past
     # it answers 503 and does not count against the caller's limit. It bounds
     # the memory those requests hold together, shared by the transcript and
-    # attachment text routes; the startup check counts the places the extraction
-    # slots leave free. Quote the value: "0" sets no bound (default: 3)
+    # attachment text routes. It is a ceiling: at startup it is lowered to the
+    # reads that fit in the container's memory limit, never below 1, and the
+    # extraction slots run only where they fit beside the places they leave free.
+    # Quote the value: "0" sets no ceiling (default: 3)
     TEXT_FETCH_MAX_CONCURRENT:
       value: "3"
+    # TEXT_CACHE_MAX_MB:  # the shared text cache; an eighth of the memory limit when that is lower
+    #   value: "32"
+    # TEXT_SERVICE_RESERVE_MB:  # kept for the rest of the service when the text bounds are sized
+    #   value: "128"
     # The attachment text routes' settings, each with its default; uncomment to
     # change one (see docs/api-contracts/itx-attachment-text-api.md). The service
     # runs only the extraction slots that fit under the container's limits.
@@ -242,12 +248,8 @@ app:
     #   value: "20s"
     # ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT:  # wait for a free slot before 503
     #   value: "5s"
-    # ATTACHMENT_TEXT_SERVICE_RESERVE_MB:  # kept for the rest of the service
-    #   value: "128"
     # ATTACHMENT_TEXT_MIN_CPU_MILLICORES:  # CPU limit below which no slot runs; "0" skips the check
     #   value: "250"
-    # TEXT_CACHE_MAX_MB:  # the shared text cache; an eighth of the memory limit when that is lower
-    #   value: "32"
     # OTEL_SERVICE_NAME is the service name for OpenTelemetry resource identification
     # (default: "lfx-v2-meeting-service")
     # OTEL_SERVICE_NAME:

@@ -6,6 +6,7 @@ package itx
 import (
 	"context"
 	"errors"
+	"io"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -29,6 +30,10 @@ const (
 	msgTranscriptFetchFailed     = "transcript could not be retrieved; please retry"
 	msgTranscriptRecordUndecoded = "transcript record could not be decoded"
 )
+
+// errOverRecordLimit means a record's transcript files together are over the
+// per-record bound.
+var errOverRecordLimit = errors.New("transcript files exceed the per-record bound")
 
 // PastMeetingTranscriptWindow is the turn window of a transcript request, over the
 // turns of all sessions in order.
@@ -56,13 +61,14 @@ type transcriptSession struct {
 // on v1_past_meeting:{id} at the edge; the route parameter is the record key itself,
 // so there is no child object to re-check here.
 type PastMeetingTranscriptService struct {
-	records      domain.RecordingRecordReader // nil when NATS is not configured
-	fetcher      domain.RecordingFileFetcher
-	maxBytes     int64
-	maxPageChars int
-	limiter      *ratelimit.Limiter // per-caller fetch limit; nil sets none
-	gate         *ratelimit.Gate    // bound on fetches at once, across callers; nil sets none
-	cache        *textcache.Cache   // shared text cache; nil caches nothing
+	records        domain.RecordingRecordReader // nil when NATS is not configured
+	fetcher        domain.RecordingFileStreamer
+	maxBytes       int64
+	maxRecordBytes int64 // all the record's files together; 0 sets no bound
+	maxPageChars   int
+	limiter        *ratelimit.Limiter // per-caller fetch limit; nil sets none
+	gate           *ratelimit.Gate    // bound on fetches at once, across callers; nil sets none
+	cache          *textcache.Cache   // shared text cache; nil caches nothing
 }
 
 // NewPastMeetingTranscriptService creates a PastMeetingTranscriptService. records may
@@ -70,8 +76,16 @@ type PastMeetingTranscriptService struct {
 // maxBytes caps the bytes read from each TRANSCRIPT file and maxPageChars the
 // characters of one page and of one turn (a longer run of one speaker is split) (constants.PastMeetingTranscriptMaxBytes and
 // constants.PastMeetingTranscriptMaxPageChars in production; tests pass small values).
-func NewPastMeetingTranscriptService(records domain.RecordingRecordReader, fetcher domain.RecordingFileFetcher, maxBytes int64, maxPageChars int) *PastMeetingTranscriptService {
+func NewPastMeetingTranscriptService(records domain.RecordingRecordReader, fetcher domain.RecordingFileStreamer, maxBytes int64, maxPageChars int) *PastMeetingTranscriptService {
 	return &PastMeetingTranscriptService{records: records, fetcher: fetcher, maxBytes: maxBytes, maxPageChars: maxPageChars}
+}
+
+// WithRecordLimit caps the bytes read from all of a record's TRANSCRIPT files
+// together (constants.PastMeetingTranscriptMaxRecordBytes in production); 0 (the
+// default) sets no bound. A record over it is refused whole. It returns s.
+func (s *PastMeetingTranscriptService) WithRecordLimit(maxRecordBytes int64) *PastMeetingTranscriptService {
+	s.maxRecordBytes = maxRecordBytes
+	return s
 }
 
 // WithCache keeps the parsed transcript in the shared text cache, keyed by the
@@ -152,7 +166,15 @@ func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, past
 	if len(files) == 0 {
 		return nil, domain.NewNotFoundError(msgNoTranscript)
 	}
-	busy := domain.NewUnavailableError(msgTranscriptFetchFailed)
+	if s.overRecordLimit(files) {
+		// Refused before any fetch, from the sizes the record gives; the fetch
+		// enforces the bound on what is actually read.
+		slog.WarnContext(ctx, "transcript files exceed the per-record bound",
+			"meeting_and_occurrence_id", pastMeetingID, "session_count", len(files))
+		return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
+	}
+	// Refused while the replica runs as many fetches as it allows: a short wait helps.
+	busy := domain.NewUnavailableError(msgTranscriptFetchFailed).WithRetryAfter(constants.TextFetchRetryAfterBusy)
 	if s.cache == nil {
 		place, err := enterFetch(ctx, s.gate, s.limiter, busy)
 		if err != nil {
@@ -199,15 +221,59 @@ func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, past
 	return value.([]transcriptSession), nil
 }
 
-// fetchSessions fetches and parses every transcript file, in order. The sessions
-// keep no link: the cache holds them.
+// fetchSessions fetches and parses every transcript file, in order, reading each
+// body as it arrives. The sessions keep no link: the cache holds them.
 func (s *PastMeetingTranscriptService) fetchSessions(ctx context.Context, pastMeetingID string, files []models.RecordingFile) ([]transcriptSession, error) {
 	sessions := make([]transcriptSession, 0, len(files))
+	left := s.maxRecordBytes // what the record's bound leaves; unused when 0
 	for i, file := range files {
-		// Fetched sequentially, each under its own timeout. The fetcher's errors carry
-		// no URL, so they are safe to log; the client gets a fixed message.
-		data, capped, err := s.fetcher.FetchText(ctx, file.DownloadURL, s.maxBytes)
-		if err != nil {
+		limit := s.maxBytes
+		byRecord := false // whether the record's bound, not the file's, caps this read
+		if s.maxRecordBytes > 0 && left < limit {
+			limit, byRecord = left, true
+		}
+		var turns []webvtt.Turn
+		var capped bool
+		var read int64
+		var err error
+		if byRecord && limit <= 0 {
+			err = errOverRecordLimit // the earlier files used the whole bound
+		} else {
+			// Fetched sequentially, each under its own timeout. The fetcher's errors
+			// carry no URL, so they are safe to log; the client gets a fixed message.
+			err = s.fetcher.StreamText(ctx, file.DownloadURL, limit, func(body io.Reader, truncated func() bool) error {
+				counted := &countingReader{r: body}
+				var err error
+				if turns, err = webvtt.ReadTurns(counted, truncated, s.maxPageChars); err != nil {
+					if byRecord && errors.Is(err, webvtt.ErrNotWebVTT) {
+						// Too little of the bound left to read even the signature: read
+						// on to learn whether the bound cut the file.
+						if _, drainErr := io.Copy(io.Discard, counted); drainErr == nil && truncated() {
+							return errOverRecordLimit
+						}
+					}
+					return err
+				}
+				capped, read = truncated(), counted.n
+				if capped && byRecord {
+					return errOverRecordLimit
+				}
+				return nil
+			})
+		}
+		switch {
+		case errors.Is(err, errOverRecordLimit):
+			// The record's files together are over its bound: refused whole, never
+			// answered with part of them.
+			slog.WarnContext(ctx, "transcript files exceed the per-record bound",
+				"meeting_and_occurrence_id", pastMeetingID, "session_index", i, "session_count", len(files))
+			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
+		case errors.Is(err, webvtt.ErrNotWebVTT):
+			// Not a WebVTT document: the error carries nothing of the body.
+			slog.With(logging.ErrKey, err).WarnContext(ctx, "transcript file is not WebVTT",
+				"meeting_and_occurrence_id", pastMeetingID, "session_index", i, "session_count", len(files))
+			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
+		case err != nil:
 			slog.With(logging.ErrKey, err).WarnContext(ctx, "failed to fetch transcript file",
 				"meeting_and_occurrence_id", pastMeetingID, "session_index", i, "session_count", len(files))
 			if providerNoLongerServes(err) {
@@ -215,18 +281,38 @@ func (s *PastMeetingTranscriptService) fetchSessions(ctx context.Context, pastMe
 			}
 			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
 		}
-		cues, err := webvtt.Parse(data, capped)
-		if err != nil {
-			// Not a WebVTT document: the error carries nothing of the body.
-			slog.With(logging.ErrKey, err).WarnContext(ctx, "transcript file is not WebVTT",
-				"meeting_and_occurrence_id", pastMeetingID, "session_index", i, "session_count", len(files))
-			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
-		}
+		left -= read
 		kept := file
 		kept.DownloadURL, kept.PlayURL = "", ""
-		sessions = append(sessions, transcriptSession{file: kept, turns: webvtt.Turns(cues, s.maxPageChars), truncated: capped})
+		sessions = append(sessions, transcriptSession{file: kept, turns: turns, truncated: capped})
 	}
 	return sessions, nil
+}
+
+// overRecordLimit reports whether the sizes the record gives for its transcript
+// files, each counted up to the per-file cap, are over the record's bound. A file
+// with no recorded size counts nothing here; the fetch bounds what it reads.
+func (s *PastMeetingTranscriptService) overRecordLimit(files []models.RecordingFile) bool {
+	if s.maxRecordBytes <= 0 {
+		return false
+	}
+	var total int64
+	for _, f := range files {
+		total += min(max(f.FileSize, 0), s.maxBytes)
+	}
+	return total > s.maxRecordBytes
+}
+
+// countingReader counts the bytes read through it.
+type countingReader struct {
+	r io.Reader
+	n int64
+}
+
+func (c *countingReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += int64(n)
+	return n, err
 }
 
 // transcriptCacheKey identifies a past meeting's transcript by its files: their

@@ -5523,7 +5523,7 @@ func EncodeGetItxPastMeetingTranscriptError(encoder func(context.Context, http.R
 			w.WriteHeader(http.StatusNotFound)
 			return enc.Encode(body)
 		case "ServiceUnavailable":
-			var res *meetingservice.ServiceUnavailableError
+			var res *meetingservice.TextFetchUnavailableError
 			errors.As(v, &res)
 			enc := encoder(ctx, w)
 			var body any
@@ -5531,6 +5531,11 @@ func EncodeGetItxPastMeetingTranscriptError(encoder func(context.Context, http.R
 				body = formatter(ctx, res)
 			} else {
 				body = NewGetItxPastMeetingTranscriptServiceUnavailableResponseBody(res)
+			}
+			if res.RetryAfter != nil {
+				val := res.RetryAfter
+				retryAfters := strconv.Itoa(*val)
+				w.Header().Set("Retry-After", retryAfters)
 			}
 			w.Header().Set("goa-error", res.GoaErrorName())
 			w.WriteHeader(http.StatusServiceUnavailable)
@@ -5544,6 +5549,11 @@ func EncodeGetItxPastMeetingTranscriptError(encoder func(context.Context, http.R
 				body = formatter(ctx, res)
 			} else {
 				body = NewGetItxPastMeetingTranscriptTooManyRequestsResponseBody(res)
+			}
+			if res.RetryAfter != nil {
+				val := res.RetryAfter
+				retryAfters := strconv.Itoa(*val)
+				w.Header().Set("Retry-After", retryAfters)
 			}
 			w.Header().Set("goa-error", res.GoaErrorName())
 			w.WriteHeader(http.StatusTooManyRequests)

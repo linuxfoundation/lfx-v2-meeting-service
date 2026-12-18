@@ -63,11 +63,6 @@ const (
 	// and the decoded text (up to MaxChars*4 bytes). The fetched file is on disk.
 	AttachmentTextServiceSlotBytes int64 = 20 * 1024 * 1024
 
-	// AttachmentTextServiceReserveBytes is the memory kept for everything else the
-	// service does when the slots that fit under the container's limit are counted
-	// (environment: ATTACHMENT_TEXT_SERVICE_RESERVE_MB, in MiB).
-	AttachmentTextServiceReserveBytes int64 = 128 * 1024 * 1024
-
 	// AttachmentTextMinCPUMillicores is the CPU limit below which the routes are off:
 	// at 250m a 20-second budget is 5 seconds of CPU time (environment:
 	// ATTACHMENT_TEXT_MIN_CPU_MILLICORES).
@@ -77,15 +72,4 @@ const (
 	// its request (environment: ATTACHMENT_TEXT_TMP_DIR). The chart mounts an emptyDir
 	// there, sized for the slots.
 	AttachmentTextTempDir = "/tmp/attachment-text"
-
-	// TextCacheTTL is how long a cached text lives from its load; reads do not renew it.
-	TextCacheTTL = 15 * time.Minute
-
-	// TextCacheMaxBytes bounds the cache's total size (environment:
-	// TEXT_CACHE_MAX_MB, in MiB).
-	TextCacheMaxBytes int64 = 32 * 1024 * 1024
-
-	// TextCacheMaxEntryBytes is the largest entry the cache keeps; a larger text is
-	// served but not kept.
-	TextCacheMaxEntryBytes int64 = 10 * 1024 * 1024
 )

@@ -2013,11 +2013,22 @@ type SummaryData struct {
 	EditedContent *string
 }
 
+type TextFetchUnavailableError struct {
+	// HTTP status code
+	Code string
+	// Error message
+	Message string
+	// Seconds to wait before retrying, when waiting helps (Retry-After header)
+	RetryAfter *int
+}
+
 type TooManyRequestsError struct {
 	// HTTP status code
 	Code string
 	// Error message
 	Message string
+	// Seconds until the caller's next request is allowed (Retry-After header)
+	RetryAfter *int
 }
 
 type UnauthorizedError struct {
@@ -2508,6 +2519,23 @@ func (e *ServiceUnavailableError) ErrorName() string {
 
 // GoaErrorName returns the error name.
 func (e *ServiceUnavailableError) GoaErrorName() string {
+	return "ServiceUnavailable"
+}
+
+// Error returns an error description.
+func (e *TextFetchUnavailableError) Error() string {
+	return ""
+}
+
+// ErrorName returns the error name.
+//
+// Deprecated: Use GoaErrorName - https://github.com/goadesign/goa/issues/3105
+func (e *TextFetchUnavailableError) ErrorName() string {
+	return e.GoaErrorName()
+}
+
+// GoaErrorName returns the error name.
+func (e *TextFetchUnavailableError) GoaErrorName() string {
 	return "ServiceUnavailable"
 }
 

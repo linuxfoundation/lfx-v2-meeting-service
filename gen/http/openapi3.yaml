@@ -1781,10 +1781,11 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/TooManyRequestsError'
+                                $ref: '#/components/schemas/TooManyRequestsError2'
                             example:
                                 code: "429"
                                 message: too many requests; please try again shortly
+                                retry_after: 12
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -4637,10 +4638,11 @@ paths:
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/TooManyRequestsError'
+                                $ref: '#/components/schemas/TooManyRequestsError3'
                             example:
                                 code: "429"
                                 message: too many requests; please try again shortly
+                                retry_after: 12
                 "500":
                     description: 'InternalServerError: Internal server error'
                     content:
@@ -6751,6 +6753,15 @@ paths:
                                 message: The resource is no longer available.
                 "429":
                     description: 'TooManyRequests: The caller fetched too many files in the last minute'
+                    headers:
+                        Retry-After:
+                            description: Seconds until the caller's next request is allowed (Retry-After header)
+                            schema:
+                                type: integer
+                                description: Seconds until the caller's next request is allowed (Retry-After header)
+                                example: 12
+                                format: int64
+                            example: 12
                     content:
                         application/json:
                             schema:
@@ -6769,13 +6780,22 @@ paths:
                                 message: An internal server error occurred.
                 "503":
                     description: 'ServiceUnavailable: Service unavailable'
+                    headers:
+                        Retry-After:
+                            description: Seconds to wait before retrying, when waiting helps (Retry-After header)
+                            schema:
+                                type: integer
+                                description: Seconds to wait before retrying, when waiting helps (Retry-After header)
+                                example: 5
+                                format: int64
+                            example: 5
                     content:
                         application/json:
                             schema:
-                                $ref: '#/components/schemas/ServiceUnavailableError'
+                                $ref: '#/components/schemas/TextFetchUnavailableError'
                             example:
                                 code: "503"
-                                message: The service is unavailable.
+                                message: transcript could not be retrieved; please retry
             security:
                 - jwt_header_Authorization: []
     /itx/past_meetings/{past_meeting_id}/transcript/restore:
@@ -10209,6 +10229,23 @@ components:
             required:
                 - start_time
                 - end_time
+        TextFetchUnavailableError:
+            type: object
+            properties:
+                code:
+                    type: string
+                    description: HTTP status code
+                    example: "503"
+                message:
+                    type: string
+                    description: Error message
+                    example: transcript could not be retrieved; please retry
+            example:
+                code: "503"
+                message: transcript could not be retrieved; please retry
+            required:
+                - code
+                - message
         TooManyRequestsError:
             type: object
             properties:
@@ -10223,6 +10260,52 @@ components:
             example:
                 code: "429"
                 message: too many requests; please try again shortly
+            required:
+                - code
+                - message
+        TooManyRequestsError2:
+            type: object
+            properties:
+                code:
+                    type: string
+                    description: HTTP status code
+                    example: "429"
+                message:
+                    type: string
+                    description: Error message
+                    example: too many requests; please try again shortly
+                retry_after:
+                    type: integer
+                    description: Seconds until the caller's next request is allowed (Retry-After header)
+                    example: 12
+                    format: int64
+            example:
+                code: "429"
+                message: too many requests; please try again shortly
+                retry_after: 12
+            required:
+                - code
+                - message
+        TooManyRequestsError3:
+            type: object
+            properties:
+                code:
+                    type: string
+                    description: HTTP status code
+                    example: "429"
+                message:
+                    type: string
+                    description: Error message
+                    example: too many requests; please try again shortly
+                retry_after:
+                    type: integer
+                    description: Seconds until the caller's next request is allowed (Retry-After header)
+                    example: 12
+                    format: int64
+            example:
+                code: "429"
+                message: too many requests; please try again shortly
+                retry_after: 12
             required:
                 - code
                 - message

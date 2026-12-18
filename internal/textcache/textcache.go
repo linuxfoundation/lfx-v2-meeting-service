@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 // Package textcache is the service's short-lived in-memory cache of text read
-// from files on request: an attachment's extracted text, a transcript's
+// from files on request, such as a transcript's
 // compacted turns. It holds no file bytes and writes nothing to disk, KV or the
 // index; each pod has its own.
 //

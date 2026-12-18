@@ -33,6 +33,22 @@ func TestLimiter_Allow(t *testing.T) {
 		assert.False(t, l.Allow("alice"))
 	})
 
+	t.Run("a refused request learns how long until the oldest request leaves the window", func(t *testing.T) {
+		l, now := newTestLimiter(2, time.Minute)
+		ok, wait := l.Try("alice")
+		assert.True(t, ok)
+		assert.Zero(t, wait)
+		*now = now.Add(20 * time.Second)
+		l.Try("alice")
+		*now = now.Add(5 * time.Second)
+		ok, wait = l.Try("alice")
+		assert.False(t, ok)
+		assert.Equal(t, 35*time.Second, wait)
+		*now = now.Add(wait)
+		assert.True(t, l.Allow("alice"), "allowed once the wait has passed")
+		assert.False(t, l.Allow("alice"))
+	})
+
 	t.Run("a refused request is not counted", func(t *testing.T) {
 		l, now := newTestLimiter(1, time.Minute)
 		assert.True(t, l.Allow("alice"))

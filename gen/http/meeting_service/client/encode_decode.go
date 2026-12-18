@@ -6484,7 +6484,7 @@ func EncodeGetItxPastMeetingTranscriptRequest(encoder func(*http.Request) goahtt
 //   - "Gone" (type *meetingservice.GoneError): http.StatusGone
 //   - "InternalServerError" (type *meetingservice.InternalServerError): http.StatusInternalServerError
 //   - "NotFound" (type *meetingservice.NotFoundError): http.StatusNotFound
-//   - "ServiceUnavailable" (type *meetingservice.ServiceUnavailableError): http.StatusServiceUnavailable
+//   - "ServiceUnavailable" (type *meetingservice.TextFetchUnavailableError): http.StatusServiceUnavailable
 //   - "TooManyRequests" (type *meetingservice.TooManyRequestsError): http.StatusTooManyRequests
 //   - "Unauthorized" (type *meetingservice.UnauthorizedError): http.StatusUnauthorized
 //   - error: internal error
@@ -6607,7 +6607,24 @@ func DecodeGetItxPastMeetingTranscriptResponse(decoder func(*http.Response) goah
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-transcript", err)
 			}
-			return nil, NewGetItxPastMeetingTranscriptServiceUnavailable(&body)
+			var (
+				retryAfter *int
+			)
+			{
+				retryAfterRaw := resp.Header.Get("Retry-After")
+				if retryAfterRaw != "" {
+					v, err2 := strconv.ParseInt(retryAfterRaw, 10, strconv.IntSize)
+					if err2 != nil {
+						err = goa.MergeErrors(err, goa.InvalidFieldTypeError("retry_after", retryAfterRaw, "integer"))
+					}
+					pv := int(v)
+					retryAfter = &pv
+				}
+			}
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-transcript", err)
+			}
+			return nil, NewGetItxPastMeetingTranscriptServiceUnavailable(&body, retryAfter)
 		case http.StatusTooManyRequests:
 			var (
 				body GetItxPastMeetingTranscriptTooManyRequestsResponseBody
@@ -6621,7 +6638,24 @@ func DecodeGetItxPastMeetingTranscriptResponse(decoder func(*http.Response) goah
 			if err != nil {
 				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-transcript", err)
 			}
-			return nil, NewGetItxPastMeetingTranscriptTooManyRequests(&body)
+			var (
+				retryAfter *int
+			)
+			{
+				retryAfterRaw := resp.Header.Get("Retry-After")
+				if retryAfterRaw != "" {
+					v, err2 := strconv.ParseInt(retryAfterRaw, 10, strconv.IntSize)
+					if err2 != nil {
+						err = goa.MergeErrors(err, goa.InvalidFieldTypeError("retry_after", retryAfterRaw, "integer"))
+					}
+					pv := int(v)
+					retryAfter = &pv
+				}
+			}
+			if err != nil {
+				return nil, goahttp.ErrValidationError("Meeting Service", "get-itx-past-meeting-transcript", err)
+			}
+			return nil, NewGetItxPastMeetingTranscriptTooManyRequests(&body, retryAfter)
 		case http.StatusUnauthorized:
 			var (
 				body GetItxPastMeetingTranscriptUnauthorizedResponseBody

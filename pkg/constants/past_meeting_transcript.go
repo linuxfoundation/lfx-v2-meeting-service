@@ -15,6 +15,12 @@ const (
 	// longer file is cut at the last complete cue and the response is marked truncated.
 	PastMeetingTranscriptMaxBytes = PastMeetingChatMaxBytes
 
+	// PastMeetingTranscriptMaxRecordBytes caps the bytes read from all the TRANSCRIPT
+	// files of one record together, so one request's memory is bounded whatever
+	// the number of files. A record over it is refused whole (503), never answered
+	// with some of its sessions.
+	PastMeetingTranscriptMaxRecordBytes = 8 << 20
+
 	// PastMeetingTranscriptDefaultLimit is the turn window size when limit is omitted.
 	PastMeetingTranscriptDefaultLimit = 500
 

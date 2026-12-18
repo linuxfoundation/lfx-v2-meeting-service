@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
@@ -104,6 +105,67 @@ func twoSessionBodies() map[string]string {
 }
 
 func TestPastMeetingTranscriptService_GetPastMeetingTranscript(t *testing.T) {
+	t.Run("a record over the per-record bound is refused whole, never answered with some of its sessions", func(t *testing.T) {
+		alice := context.WithValue(context.Background(), constants.PrincipalContextID, "alice")
+		boundOf := int64(len(vttSessionA) + len(vttSessionB) - 1) // one byte short of both files
+
+		// The sizes the record gives are over the bound: refused before any fetch,
+		// spending none of the caller's budget.
+		record := twoSessionTranscriptRecord()
+		for i := range record.RecordingFiles {
+			if record.RecordingFiles[i].FileType == "TRANSCRIPT" {
+				record.RecordingFiles[i].FileSize = boundOf
+			}
+		}
+		svc, _, fetcher := newTranscriptTestService(record, twoSessionBodies())
+		limiter := ratelimit.New(1, time.Minute)
+		svc.WithRecordLimit(boundOf).WithFetchLimit(limiter)
+		_, err := svc.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+		require.Error(t, err)
+		assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err))
+		assert.Equal(t, msgTranscriptFetchFailed, err.Error())
+		assert.Empty(t, fetcher.calls)
+		assert.True(t, limiter.Allow("alice"), "the refusal spent none of the budget")
+
+		// The record gives no sizes: the fetch enforces the bound on what it reads,
+		// and the second file, cut by it, fails the request.
+		record = twoSessionTranscriptRecord()
+		for i := range record.RecordingFiles {
+			record.RecordingFiles[i].FileSize = 0
+		}
+		svc, _, fetcher = newTranscriptTestService(record, twoSessionBodies())
+		svc.WithRecordLimit(boundOf)
+		_, err = svc.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+		require.Error(t, err)
+		assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err))
+		assert.Equal(t, msgTranscriptFetchFailed, err.Error())
+		assert.Len(t, fetcher.calls, 2)
+
+		// So little of the bound is left that the second file's signature does not fit.
+		svc, _, _ = newTranscriptTestService(record, twoSessionBodies())
+		svc.WithRecordLimit(int64(len(vttSessionA) + 3))
+		_, err = svc.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+		require.Error(t, err)
+		assert.Equal(t, msgTranscriptFetchFailed, err.Error())
+
+		// Nothing of it is left at all: the second file is not fetched.
+		svc, _, fetcher = newTranscriptTestService(record, twoSessionBodies())
+		svc.WithRecordLimit(int64(len(vttSessionA)))
+		svc.maxBytes = int64(len(vttSessionA))
+		_, err = svc.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+		require.Error(t, err)
+		assert.Equal(t, msgTranscriptFetchFailed, err.Error())
+		assert.Len(t, fetcher.calls, 1)
+
+		// Both files fit exactly: the whole transcript.
+		svc, _, _ = newTranscriptTestService(record, twoSessionBodies())
+		svc.WithRecordLimit(boundOf + 1)
+		resp, err := svc.GetPastMeetingTranscript(alice, chatID, defaultTranscriptWindow())
+		require.NoError(t, err)
+		assert.Len(t, resp.Sessions, 2)
+		assert.False(t, resp.Truncated)
+	})
+
 	t.Run("a caller over the fetch limit is 429 before any fetch; a request that does not fetch is not counted", func(t *testing.T) {
 		svc, _, fetcher := newTranscriptTestService(twoSessionTranscriptRecord(), twoSessionBodies())
 		svc.WithFetchLimit(ratelimit.New(1, time.Minute))
@@ -642,4 +704,9 @@ type blockingTextFetcher struct{ release chan struct{} }
 func (f blockingTextFetcher) FetchText(context.Context, string, int64) ([]byte, bool, error) {
 	<-f.release
 	return nil, false, errors.New("released")
+}
+
+func (f blockingTextFetcher) StreamText(context.Context, string, int64, func(io.Reader, func() bool) error) error {
+	<-f.release
+	return errors.New("released")
 }

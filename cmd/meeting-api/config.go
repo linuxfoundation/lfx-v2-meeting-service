@@ -44,7 +44,8 @@ type environment struct {
 }
 
 // attachmentTextConfig holds the settings of the attachment text routes' extraction
-// child processes and of the in-memory text cache. Each has a default in
+// child processes (the text cache and the service's reserve are shared with the
+// transcript route: TEXT_CACHE_MAX_MB, TEXT_SERVICE_RESERVE_MB). Each has a default in
 // pkg/constants; the memory budget they add is laid out in
 // docs/api-contracts/itx-attachment-text-api.md.
 type attachmentTextConfig struct {
@@ -52,9 +53,7 @@ type attachmentTextConfig struct {
 	ExtractMemoryBytes int64         // ATTACHMENT_TEXT_EXTRACT_MEMORY_MB
 	ExtractBudget      time.Duration // ATTACHMENT_TEXT_EXTRACT_BUDGET
 	ExtractSlotWait    time.Duration // ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT
-	CacheMaxBytes      int64         // TEXT_CACHE_MAX_MB
 	TempDir            string        // ATTACHMENT_TEXT_TMP_DIR
-	ServiceReserve     int64         // ATTACHMENT_TEXT_SERVICE_RESERVE_MB
 	MinCPUMillicores   int64         // ATTACHMENT_TEXT_MIN_CPU_MILLICORES
 }
 
@@ -177,6 +176,23 @@ func parseTextFetchRateLimit() int {
 // and gives the default.
 func parseTextFetchMaxConcurrent() int {
 	return parseNonNegativeInt("TEXT_FETCH_MAX_CONCURRENT", constants.TextFetchMaxConcurrent)
+}
+
+// parseTextCacheMaxBytes parses TEXT_CACHE_MAX_MB, the total size of the shared
+// text cache in MiB. Unset gives the default; 0 caches nothing; a negative or
+// unparsable value is logged and gives the default.
+func parseTextCacheMaxBytes() int64 {
+	const mib = 1 << 20
+	return int64(parseNonNegativeInt("TEXT_CACHE_MAX_MB", int(constants.TextCacheMaxBytes/mib))) * mib
+}
+
+// parseTextServiceReserveBytes parses TEXT_SERVICE_RESERVE_MB, the memory kept for
+// the rest of the service when the text routes' bounds are sized from the
+// container's memory limit, in MiB. Unset, negative or unparsable gives the
+// default (logged when invalid).
+func parseTextServiceReserveBytes() int64 {
+	const mib = 1 << 20
+	return int64(parseNonNegativeInt("TEXT_SERVICE_RESERVE_MB", int(constants.TextServiceReserveBytes/mib))) * mib
 }
 
 // parseNonNegativeInt reads the environment variable name as an integer of 0 or
@@ -374,9 +390,7 @@ func parseAttachmentTextConfig() attachmentTextConfig {
 		ExtractMemoryBytes: constants.AttachmentTextExtractMemoryBytes,
 		ExtractBudget:      constants.AttachmentTextExtractBudget,
 		ExtractSlotWait:    constants.AttachmentTextExtractSlotWait,
-		CacheMaxBytes:      constants.TextCacheMaxBytes,
 		TempDir:            constants.AttachmentTextTempDir,
-		ServiceReserve:     constants.AttachmentTextServiceReserveBytes,
 		MinCPUMillicores:   constants.AttachmentTextMinCPUMillicores,
 	}
 	if n, ok := envInt("ATTACHMENT_TEXT_EXTRACT_CONCURRENCY", 1); ok {
@@ -391,14 +405,8 @@ func parseAttachmentTextConfig() attachmentTextConfig {
 	if d, ok := envDuration("ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT"); ok {
 		cfg.ExtractSlotWait = d
 	}
-	if n, ok := envInt("TEXT_CACHE_MAX_MB", 0); ok {
-		cfg.CacheMaxBytes = int64(n) * mib
-	}
 	if dir := os.Getenv("ATTACHMENT_TEXT_TMP_DIR"); dir != "" {
 		cfg.TempDir = dir
-	}
-	if n, ok := envInt("ATTACHMENT_TEXT_SERVICE_RESERVE_MB", 0); ok {
-		cfg.ServiceReserve = int64(n) * mib
 	}
 	if n, ok := envInt("ATTACHMENT_TEXT_MIN_CPU_MILLICORES", 0); ok {
 		cfg.MinCPUMillicores = int64(n)

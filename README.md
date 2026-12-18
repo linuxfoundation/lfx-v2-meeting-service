@@ -455,7 +455,7 @@ Access the live docs when the service is running:
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/itx/past_meetings/{past_meeting_id}/transcript` | GET | Get the transcript saved with the recording in speaker turns, paged by turns under 40,000 characters (no provider links; `410` when the provider no longer serves the file; `429` over the caller's fetch limit) |
+| `/itx/past_meetings/{past_meeting_id}/transcript` | GET | Get the transcript saved with the recording in speaker turns, paged by turns under 40,000 characters (no provider links; `410` when the provider no longer serves the file; `429` over the caller's fetch limit and `503` when the replica is busy, each with `Retry-After`) |
 
 #### ITX Past Meeting Participant Operations
 
@@ -514,9 +514,7 @@ The extraction child processes run in the service's container: their memory coun
 | `ATTACHMENT_TEXT_EXTRACT_MEMORY_MB` | Memory one extraction child may add beyond its start (hard limit), in MiB | `128` |
 | `ATTACHMENT_TEXT_EXTRACT_BUDGET` | Time an extraction child may run before it is killed | `20s` |
 | `ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT` | Time a request waits for a free extraction slot before it answers `503` | `5s` |
-| `TEXT_CACHE_MAX_MB` | Total size of the in-memory text cache, shared with the transcript route, in MiB (`0` keeps nothing) | `32` |
 | `ATTACHMENT_TEXT_TMP_DIR` | Directory each fetched file is written to for its request only; cleared at startup | `/tmp/attachment-text` |
-| `ATTACHMENT_TEXT_SERVICE_RESERVE_MB` | Memory kept for the rest of the service when the slots that fit under the container's limit are counted, in MiB | `128` |
 | `ATTACHMENT_TEXT_MIN_CPU_MILLICORES` | CPU limit below which the routes are off (`0` skips the check) | `250` |
 
 ### ITX Configuration (Required)
@@ -557,8 +555,10 @@ Load the private key from file: `export ITX_CLIENT_PRIVATE_KEY="$(cat path/to/pr
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `TEXT_FETCH_RATE_LIMIT` | Requests that fetch a file to read as text (the transcript and attachment text routes, one budget; cached answers do not count) a caller may make per minute, per replica; `0` turns it off; `429` over it | `10` |
-| `TEXT_FETCH_MAX_CONCURRENT` | Those requests that may fetch and parse files at once on one replica, across all callers and both routes; `0` sets no bound; `503` past it, without spending the caller's limit | `3` |
+| `TEXT_FETCH_RATE_LIMIT` | Requests that fetch a file to read as text (the transcript and attachment text routes, one budget; cached answers do not count) a caller may make per minute, per replica; `0` turns it off; `429` with `Retry-After` over it | `5` |
+| `TEXT_FETCH_MAX_CONCURRENT` | Most of those requests that may fetch and parse files at once on one replica, across all callers, shared by both routes, lowered at startup to what the container's memory holds (never below 1); `0` sets no ceiling; `503` with `Retry-After` past it, without spending the caller's limit | `3` |
+| `TEXT_CACHE_MAX_MB` | Total size of the in-memory text cache (parsed transcripts and attachment text), in MiB, lowered to an eighth of the container's memory limit when smaller; `0` keeps nothing | `32` |
+| `TEXT_SERVICE_RESERVE_MB` | Memory kept for the rest of the service when the bound on fetches at once is sized from the container's memory limit, in MiB | `128` |
 
 ### LFID Invite Configuration (Optional)
 

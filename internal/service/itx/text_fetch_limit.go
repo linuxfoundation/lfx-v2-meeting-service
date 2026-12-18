@@ -21,11 +21,12 @@ const msgTooManyRequests = "too many requests; please try again shortly"
 // returns the 429 error when the caller is over the limit.
 func allowFetch(ctx context.Context, limiter *ratelimit.Limiter) error {
 	principal, _ := ctx.Value(constants.PrincipalContextID).(string)
-	if limiter.Allow(principal) {
+	ok, wait := limiter.Try(principal)
+	if ok {
 		return nil
 	}
 	slog.WarnContext(ctx, "caller over the text fetch limit")
-	return domain.NewTooManyRequestsError(msgTooManyRequests)
+	return domain.NewTooManyRequestsError(msgTooManyRequests).WithRetryAfter(wait)
 }
 
 // enterFetch admits a request about to fetch a file: it takes a place in the

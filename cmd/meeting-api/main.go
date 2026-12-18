@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"sync"
 	"syscall"
 	"time"
@@ -221,27 +222,38 @@ func run() int {
 	// The transcript route reads the same record and fetches with the same fetcher and bounds.
 	// One per-caller budget, one bound on fetches at once, and one text cache, for
 	// every route that fetches a file to read as text: the transcript route and the
-	// attachment text routes.
-	fetchBounds := textFetchBounds{
-		limiter: ratelimit.New(parseTextFetchRateLimit(), constants.TextFetchRateWindow),
-		places:  parseTextFetchMaxConcurrent(),
-	}
-	fetchBounds.gate = ratelimit.NewGate(fetchBounds.places)
+	// attachment text routes. The cache and the bound on fetches at once are sized from the container's
+	// memory limit, read from its cgroup; the configured values are ceilings.
 	containerLimits := readContainerLimits(ctx)
-	textCacheBytes := textCacheBytesFor(env.AttachmentTextConfig.CacheMaxBytes, containerLimits.MemoryBytes)
-	if textCacheBytes < env.AttachmentTextConfig.CacheMaxBytes {
+	configuredCacheBytes := parseTextCacheMaxBytes()
+	textCacheBytes := textCacheBytesFor(configuredCacheBytes, containerLimits.MemoryBytes)
+	if textCacheBytes < configuredCacheBytes {
 		slog.WarnContext(ctx, "text cache bound lowered to fit the container's memory limit", "cache_bytes", textCacheBytes)
 	}
 	textCache := textcache.New(textCacheBytes, constants.TextCacheMaxEntryBytes, constants.TextCacheTTL)
+	textServiceReserve := parseTextServiceReserveBytes()
+	configuredPlaces := parseTextFetchMaxConcurrent()
+	fetchBounds := textFetchBounds{
+		limiter: ratelimit.New(parseTextFetchRateLimit(), constants.TextFetchRateWindow),
+		places: textFetchPlacesFor(configuredPlaces, containerLimits.MemoryBytes, textServiceReserve,
+			textCacheBytes, constants.TextFetchServiceBytes),
+	}
+	fetchBounds.gate = ratelimit.NewGate(fetchBounds.places)
+	if fetchBounds.places != configuredPlaces {
+		slog.WarnContext(ctx, "text fetch bound sized to the container's memory limit",
+			"places", fetchBounds.places, "configured", configuredPlaces)
+	}
 	itxPastMeetingTranscriptService := itxservice.NewPastMeetingTranscriptService(recordingRecords, chatFileFetcher,
 		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars).
+		WithRecordLimit(constants.PastMeetingTranscriptMaxRecordBytes).
 		WithFetchLimit(fetchBounds.limiter).WithFetchGate(fetchBounds.gate).WithCache(textCache)
 	itxPastMeetingParticipantService := itxservice.NewPastMeetingParticipantService(itxClient.Participants(), idMapper, userMetadataReader)
 	itxMeetingAttachmentService := itxservice.NewMeetingAttachmentService(itxClient.MeetingAttachments(), userMetadataReader)
 	itxPastMeetingAttachmentService := itxservice.NewPastMeetingAttachmentService(itxClient.PastMeetingAttachments(), userMetadataReader)
-	attachmentTextCfg := env.AttachmentTextConfig
-	attachmentTextCfg.CacheMaxBytes = textCacheBytes
-	itxAttachmentTextService := newAttachmentTextService(ctx, attachmentTextCfg, containerLimits, itxClient, textCache, fetchBounds)
+	itxAttachmentTextService, extractionChildBytes := newAttachmentTextService(ctx, env.AttachmentTextConfig, containerLimits, itxClient,
+		textCache, textCacheBytes, textServiceReserve, fetchBounds)
+	// Go's limit leaves out what the extraction children may use of the container's.
+	setGoMemoryLimit(ctx, containerLimits.MemoryBytes, extractionChildBytes)
 	authService := service.NewAuthService(jwtAuth)
 	slog.InfoContext(ctx, "ITX proxy client initialized")
 
@@ -483,20 +495,59 @@ func startPreferredEmailResponder(ctx context.Context, env environment, natsURL 
 func readContainerLimits(ctx context.Context) cgrouplimits.Limits {
 	limits, err := cgrouplimits.Read(cgrouplimits.DefaultRoot)
 	if err != nil {
-		slog.With(logging.ErrKey, err).WarnContext(ctx, "container limits could not be read; attachment text runs as configured")
+		slog.With(logging.ErrKey, err).WarnContext(ctx, "container limits could not be read; the text routes run as configured")
 		return cgrouplimits.Limits{}
 	}
 	return limits
 }
 
 // textCacheBytesFor bounds the shared text cache to an eighth of the container's
-// memory limit, when one is set: the transcript route keeps using the cache where
-// the attachment text routes are off for lack of memory.
+// memory limit, when one is set, so a small pod keeps a small cache.
 func textCacheBytesFor(configured, memoryLimitBytes int64) int64 {
 	if memoryLimitBytes > 0 && configured > memoryLimitBytes/8 {
 		return memoryLimitBytes / 8
 	}
 	return configured
+}
+
+// textFetchPlacesFor sizes the bound on fetches at once from the container's
+// memory limit, as many reads of perPlace bytes as fit beside the service's
+// reserve and the text cache, never fewer than one (the route needs one to work
+// at all) and never more than configured. configured 0 sets no ceiling. With no
+// known limit, the configured value stands.
+func textFetchPlacesFor(configured int, memoryLimitBytes, reserveBytes, cacheBytes, perPlaceBytes int64) int {
+	if memoryLimitBytes <= 0 || perPlaceBytes <= 0 {
+		return configured
+	}
+	fit := max(1, int((memoryLimitBytes-reserveBytes-cacheBytes)/perPlaceBytes))
+	if configured > 0 && configured < fit {
+		return configured
+	}
+	return fit
+}
+
+// goMemoryLimitFor is the Go memory limit for a container of memoryLimitBytes
+// whose child processes may use childBytes of it: nine tenths of the rest, so
+// the collector works harder before the container's limit is reached. 0 when
+// the container's limit is unknown.
+func goMemoryLimitFor(memoryLimitBytes, childBytes int64) int64 {
+	rest := memoryLimitBytes - childBytes
+	if memoryLimitBytes <= 0 || rest <= 0 {
+		return 0
+	}
+	return rest / 10 * 9
+}
+
+// setGoMemoryLimit sets Go's memory limit from the container's, unless GOMEMLIMIT
+// is set, in which case the runtime has already applied it.
+func setGoMemoryLimit(ctx context.Context, memoryLimitBytes, childBytes int64) {
+	if os.Getenv("GOMEMLIMIT") != "" {
+		return
+	}
+	if limit := goMemoryLimitFor(memoryLimitBytes, childBytes); limit > 0 {
+		debug.SetMemoryLimit(limit)
+		slog.InfoContext(ctx, "Go memory limit set from the container's", "limit_bytes", limit)
+	}
 }
 
 // textFetchBounds are the bounds shared by every route that fetches a file to read
@@ -515,16 +566,20 @@ type textFetchBounds struct {
 // place the slots leave free; when none fits, or the extraction cannot be set up,
 // the routes are off (503 "attachment text is not available in this
 // environment") and the rest of the service runs as usual. Either is logged once.
+//
+// It also returns what the extraction children it runs may use of the
+// container's memory, which Go's memory limit leaves out (0 when the routes are
+// off).
 func newAttachmentTextService(ctx context.Context, cfg attachmentTextConfig, limits cgrouplimits.Limits, itxClient *itxclient.Client,
-	cache *textcache.Cache, bounds textFetchBounds) *itxservice.AttachmentTextService {
-	off := func(reason string) *itxservice.AttachmentTextService {
+	cache *textcache.Cache, cacheBytes, reserveBytes int64, bounds textFetchBounds) (*itxservice.AttachmentTextService, int64) {
+	off := func(reason string) (*itxservice.AttachmentTextService, int64) {
 		slog.WarnContext(ctx, "attachment text routes are off in this environment", "reason", reason)
-		return newAttachmentTextServiceWith(itxClient, nil, cache, bounds)
+		return newAttachmentTextServiceWith(itxClient, nil, cache, bounds), 0
 	}
 
 	slots, reason := extractproc.SlotsFor(limits.MemoryBytes, limits.CPUMillicores, extractproc.Needs{
-		ReserveBytes:     cfg.ServiceReserve,
-		CacheBytes:       cfg.CacheMaxBytes,
+		ReserveBytes:     reserveBytes,
+		CacheBytes:       cacheBytes,
 		SlotBytes:        cfg.ExtractMemoryBytes + constants.AttachmentTextChildStartBytes + constants.AttachmentTextServiceSlotBytes,
 		FetchPlaces:      bounds.places,
 		FetchBytes:       constants.TextFetchServiceBytes,
@@ -554,7 +609,8 @@ func newAttachmentTextService(ctx context.Context, cfg attachmentTextConfig, lim
 		return off("the extraction could not be set up")
 	}
 	slog.InfoContext(ctx, "attachment text routes are on", "slots", slots)
-	return newAttachmentTextServiceWith(itxClient, runner, cache, bounds)
+	childBytes := int64(slots) * (cfg.ExtractMemoryBytes + constants.AttachmentTextChildStartBytes)
+	return newAttachmentTextServiceWith(itxClient, runner, cache, bounds), childBytes
 }
 
 // newAttachmentTextServiceWith builds the service on extractor (nil: routes off).

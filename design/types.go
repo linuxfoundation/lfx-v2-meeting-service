@@ -132,6 +132,26 @@ var TooManyRequestsError = Type("TooManyRequestsError", func() {
 	Attribute("message", String, "Error message", func() {
 		Example("too many requests; please try again shortly")
 	})
+	Attribute("retry_after", Int, "Seconds until the caller's next request is allowed (Retry-After header)", func() {
+		Example(12)
+	})
+	Required("code", "message")
+})
+
+// TextFetchUnavailableError is the 503 of the routes that fetch a file to read as
+// text: the standard body, and a Retry-After header when waiting helps (the
+// replica is already running as many fetches as it allows). The other routes keep
+// ServiceUnavailableError.
+var TextFetchUnavailableError = Type("TextFetchUnavailableError", func() {
+	Attribute("code", String, "HTTP status code", func() {
+		Example("503")
+	})
+	Attribute("message", String, "Error message", func() {
+		Example("transcript could not be retrieved; please retry")
+	})
+	Attribute("retry_after", Int, "Seconds to wait before retrying, when waiting helps (Retry-After header)", func() {
+		Example(5)
+	})
 	Required("code", "message")
 })
 
