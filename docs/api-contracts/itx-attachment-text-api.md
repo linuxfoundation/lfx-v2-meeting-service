@@ -137,7 +137,7 @@ One in-memory cache per pod, shared with the past meeting transcript route. It h
 
 ## Rate limit
 
-A request that fetches a file counts against its caller's limit: 5 per minute by default (`TEXT_FETCH_RATE_LIMIT`, `0` turns it off), in a sliding window keyed on the caller's principal. One budget covers these two routes and the past meeting transcript route. A request answered from the cache, or before it (`400`, `404`, `415`, the size `422`), is not counted; nor is one refused with `429`, which carries a `Retry-After` header. The count is kept in memory per replica: the chart runs one replica by default, and a deployment with several gives each caller that budget on each replica its requests reach.
+A request that fetches a file counts against its caller's limit: 10 per minute by default (`TEXT_FETCH_RATE_LIMIT`, `0` turns it off), in a sliding window keyed on the caller's principal. One budget covers these two routes and the past meeting transcript route. A request answered from the cache, or before it (`400`, `404`, `415`, the size `422`), is not counted; nor is one refused with `429`, which carries a `Retry-After` header. The count is kept in memory per replica: the chart runs one replica by default, and a deployment with several gives each caller that budget on each replica its requests reach.
 
 ## Container limits
 
@@ -163,7 +163,7 @@ Go's memory limit, which the service sets at startup from the container's limit 
 | Extraction slots per pod | 2, fewer when the container's limits hold fewer | `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY` |
 | Temporary directory / its volume | `/tmp/attachment-text` / 64 MiB `emptyDir` | `ATTACHMENT_TEXT_TMP_DIR`, chart `attachmentText.tempDir` |
 | Service reserve / minimum CPU, for the slots that fit | 128 MiB / 250m | `TEXT_SERVICE_RESERVE_MB`, `ATTACHMENT_TEXT_MIN_CPU_MILLICORES` |
-| Fetches per caller | 5 per minute, per replica | `TEXT_FETCH_RATE_LIMIT` |
+| Fetches per caller | 10 per minute, per replica | `TEXT_FETCH_RATE_LIMIT` |
 | Fetching requests at once, across callers and the transcript route, per replica | at most 5, fewer when the container's memory holds fewer; a request past it waits up to 2 s for a place (two waiting per place at most, past that refused at once), then answers `503`, with `Retry-After`, without spending the caller's budget | `TEXT_FETCH_MAX_CONCURRENT` |
 | Wait for a slot | 5 s | `ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT` |
 | Extracted text | 2,000,000 characters | `constants.AttachmentTextMaxChars` |
