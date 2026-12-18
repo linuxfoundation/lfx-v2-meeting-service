@@ -663,6 +663,8 @@ type CreateItxMeetingResponseBody struct {
 	Occurrences []*ITXOccurrenceResponseBody `form:"occurrences,omitempty" json:"occurrences,omitempty" xml:"occurrences,omitempty"`
 	// Number of registrants
 	RegistrantCount *int `form:"registrant_count,omitempty" json:"registrant_count,omitempty" xml:"registrant_count,omitempty"`
+	// Schedule changes after which earlier invite responses no longer apply
+	ResponseResets []*ITXResponseResetResponseBody `form:"response_resets,omitempty" json:"response_resets,omitempty" xml:"response_resets,omitempty"`
 }
 
 // GetItxMeetingResponseBody is the type of the "Meeting Service" service
@@ -820,6 +822,8 @@ type SubmitItxMeetingResponseResponseBody struct {
 	CreatedAt *string `form:"created_at,omitempty" json:"created_at,omitempty" xml:"created_at,omitempty"`
 	// Last update timestamp (RFC3339)
 	UpdatedAt *string `form:"updated_at,omitempty" json:"updated_at,omitempty" xml:"updated_at,omitempty"`
+	// SEQUENCE of the invite the response answers. Absent when unknown
+	IcsSequence *int `form:"ics_sequence,omitempty" json:"ics_sequence,omitempty" xml:"ics_sequence,omitempty"`
 }
 
 // CreateItxPastMeetingResponseBody is the type of the "Meeting Service"
@@ -4434,6 +4438,21 @@ type ITXOccurrenceResponseBody struct {
 	Description *string `form:"description,omitempty" json:"description,omitempty" xml:"description,omitempty"`
 }
 
+// ITXResponseResetResponseBody is used to define fields on response body types.
+type ITXResponseResetResponseBody struct {
+	// First occurrence covered, as a Unix timestamp in seconds
+	FromOccurrenceID *string `form:"from_occurrence_id,omitempty" json:"from_occurrence_id,omitempty" xml:"from_occurrence_id,omitempty"`
+	// When true the reset covers only from_occurrence_id; otherwise it covers that
+	// occurrence and all later ones
+	SingleOccurrence *bool `form:"single_occurrence,omitempty" json:"single_occurrence,omitempty" xml:"single_occurrence,omitempty"`
+	// RFC3339 time the reset was recorded, kept for troubleshooting
+	ResetAt *string `form:"reset_at,omitempty" json:"reset_at,omitempty" xml:"reset_at,omitempty"`
+	// SEQUENCE of the updated invite that asked guests to confirm again; a
+	// response counts only if it answered an invite with at least this SEQUENCE.
+	// Absent when not recorded
+	IcsSequence *int `form:"ics_sequence,omitempty" json:"ics_sequence,omitempty" xml:"ics_sequence,omitempty"`
+}
+
 // ITXZoomMeetingResponseResponseBody is used to define fields on response body
 // types.
 type ITXZoomMeetingResponseResponseBody struct {
@@ -4522,6 +4541,8 @@ type ITXZoomMeetingResponseResponseBody struct {
 	Occurrences []*ITXOccurrenceResponseBody `form:"occurrences,omitempty" json:"occurrences,omitempty" xml:"occurrences,omitempty"`
 	// Number of registrants
 	RegistrantCount *int `form:"registrant_count,omitempty" json:"registrant_count,omitempty" xml:"registrant_count,omitempty"`
+	// Schedule changes after which earlier invite responses no longer apply
+	ResponseResets []*ITXResponseResetResponseBody `form:"response_resets,omitempty" json:"response_resets,omitempty" xml:"response_resets,omitempty"`
 }
 
 // ITXZoomMeetingRegistrantResponseBody is used to define fields on response
@@ -5526,6 +5547,16 @@ func NewCreateItxMeetingITXZoomMeetingResponseCreated(body *CreateItxMeetingResp
 			v.Occurrences[i] = unmarshalITXOccurrenceResponseBodyToMeetingserviceITXOccurrence(val)
 		}
 	}
+	if body.ResponseResets != nil {
+		v.ResponseResets = make([]*meetingservice.ITXResponseReset, len(body.ResponseResets))
+		for i, val := range body.ResponseResets {
+			if val == nil {
+				v.ResponseResets[i] = nil
+				continue
+			}
+			v.ResponseResets[i] = unmarshalITXResponseResetResponseBodyToMeetingserviceITXResponseReset(val)
+		}
+	}
 
 	return v
 }
@@ -5662,6 +5693,16 @@ func NewGetItxMeetingResultOK(body *GetItxMeetingResponseBody, etag *string) *me
 				continue
 			}
 			v.Occurrences[i] = unmarshalITXOccurrenceResponseBodyToMeetingserviceITXOccurrence(val)
+		}
+	}
+	if body.ResponseResets != nil {
+		v.ResponseResets = make([]*meetingservice.ITXResponseReset, len(body.ResponseResets))
+		for i, val := range body.ResponseResets {
+			if val == nil {
+				v.ResponseResets[i] = nil
+				continue
+			}
+			v.ResponseResets[i] = unmarshalITXResponseResetResponseBodyToMeetingserviceITXResponseReset(val)
 		}
 	}
 	res := &meetingservice.GetItxMeetingResult{
@@ -7102,6 +7143,7 @@ func NewSubmitItxMeetingResponseITXMeetingResponseResultCreated(body *SubmitItxM
 		OccurrenceID: body.OccurrenceID,
 		CreatedAt:    body.CreatedAt,
 		UpdatedAt:    body.UpdatedAt,
+		IcsSequence:  body.IcsSequence,
 	}
 
 	return v
@@ -9857,6 +9899,13 @@ func ValidateCreateItxMeetingResponseBody(body *CreateItxMeetingResponseBody) (e
 			}
 		}
 	}
+	for _, e := range body.ResponseResets {
+		if e != nil {
+			if err2 := validateITXResponseResetResponseBody(e, "body.response_resets[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
 	return
 }
 
@@ -9945,6 +9994,13 @@ func ValidateGetItxMeetingResponseBody(body *GetItxMeetingResponseBody) (err err
 	for _, e := range body.Occurrences {
 		if e != nil {
 			if err2 := validateITXOccurrenceResponseBody(e, "body.occurrences[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.ResponseResets {
+		if e != nil {
+			if err2 := validateITXResponseResetResponseBody(e, "body.response_resets[*]"); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -14693,6 +14749,36 @@ func validateITXOccurrenceResponseBody(body *ITXOccurrenceResponseBody, path str
 	return
 }
 
+// ValidateITXResponseResetResponseBody runs the validations defined on
+// ITXResponseReset
+func ValidateITXResponseResetResponseBody(body *ITXResponseResetResponseBody) (err error) {
+	if body.FromOccurrenceID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("from_occurrence_id", "body"))
+	}
+	if body.ResetAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("reset_at", "body"))
+	}
+	if body.ResetAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat("body.reset_at", *body.ResetAt, goa.FormatDateTime))
+	}
+	return
+}
+
+// validateITXResponseResetResponseBody checks ITXResponseReset and reports
+// errors using the path supplied by its caller
+func validateITXResponseResetResponseBody(body *ITXResponseResetResponseBody, path string) (err error) {
+	if body.FromOccurrenceID == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("from_occurrence_id", path))
+	}
+	if body.ResetAt == nil {
+		err = goa.MergeErrors(err, goa.MissingFieldError("reset_at", path))
+	}
+	if body.ResetAt != nil {
+		err = goa.MergeErrors(err, goa.ValidateFormat(path+".reset_at", *body.ResetAt, goa.FormatDateTime))
+	}
+	return
+}
+
 // ValidateITXZoomMeetingResponseResponseBody runs the validations defined on
 // ITXZoomMeetingResponse
 func ValidateITXZoomMeetingResponseResponseBody(body *ITXZoomMeetingResponseResponseBody) (err error) {
@@ -14778,6 +14864,13 @@ func ValidateITXZoomMeetingResponseResponseBody(body *ITXZoomMeetingResponseResp
 	for _, e := range body.Occurrences {
 		if e != nil {
 			if err2 := validateITXOccurrenceResponseBody(e, "body.occurrences[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.ResponseResets {
+		if e != nil {
+			if err2 := validateITXResponseResetResponseBody(e, "body.response_resets[*]"); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}
@@ -14870,6 +14963,13 @@ func validateITXZoomMeetingResponseResponseBody(body *ITXZoomMeetingResponseResp
 	for _, e := range body.Occurrences {
 		if e != nil {
 			if err2 := validateITXOccurrenceResponseBody(e, path+".occurrences[*]"); err2 != nil {
+				err = goa.MergeErrors(err, err2)
+			}
+		}
+	}
+	for _, e := range body.ResponseResets {
+		if e != nil {
+			if err2 := validateITXResponseResetResponseBody(e, path+".response_resets[*]"); err2 != nil {
 				err = goa.MergeErrors(err, err2)
 			}
 		}

@@ -70,6 +70,9 @@ type meetingDBRaw struct {
 	// Empty when no future occurrence exists (series ended or one-time meeting in the past).
 	NextOccurrenceStartTime string `json:"next_occurrence_start_time,omitempty"`
 
+	// ResponseResets lists schedule changes after which earlier invite responses no longer apply.
+	ResponseResets []models.MeetingResponseReset `json:"response_resets,omitempty"`
+
 	// Timezone is the timezone of the meeting.
 	// The value should be from the IANA Timezone Database (e.g. "America/Los_Angeles").
 	Timezone string `json:"timezone"`
@@ -466,6 +469,7 @@ func convertMapToMeetingData(
 		Description:                              rawMeeting.Agenda,
 		StartTime:                                rawMeeting.StartTime,
 		NextOccurrenceStartTime:                  rawMeeting.NextOccurrenceStartTime,
+		ResponseResets:                           rawMeeting.ResponseResets,
 		Duration:                                 rawMeeting.Duration,
 		Timezone:                                 rawMeeting.Timezone,
 		Visibility:                               rawMeeting.Visibility,

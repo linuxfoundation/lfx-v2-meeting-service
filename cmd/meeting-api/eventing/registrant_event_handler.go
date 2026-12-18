@@ -543,6 +543,7 @@ type inviteResponseDBRaw struct {
 	Scope                  string `json:"scope,omitempty"`
 	Source                 string `json:"source,omitempty"`
 	ResponseDate           string `json:"response_date"`
+	ICSSequence            *int   `json:"ics_sequence,omitempty"`
 	SESMessageID           string `json:"ses_message_id"`
 	EmailSubject           string `json:"email_subject"`
 	EmailText              string `json:"email_text"`
@@ -672,6 +673,7 @@ func convertMapToInviteResponseData(
 		ResponseType:           responseType,
 		Scope:                  scope,
 		IsRecurring:            isRecurring,
+		ICSSequence:            rawResponse.ICSSequence,
 		CreatedAt:              createdAt,
 		ModifiedAt:             modifiedAt,
 	}, nil
