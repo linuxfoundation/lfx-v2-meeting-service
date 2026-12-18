@@ -121,7 +121,8 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | Files per request | every `TRANSCRIPT` file of the record, fetched sequentially, each under its own timeout | `internal/service/itx/past_meeting_transcript_service.go` |
 | Bytes read per record | 8 MiB for all its `TRANSCRIPT` files together, each counted up to its own cap. A record over it is `503`, refused whole: before any fetch when the sizes the record gives are over it, else when the fetch reaches it | `constants.PastMeetingTranscriptMaxRecordBytes` |
 | Fetching requests per caller | 5 in any minute; `0` turns the limit off | `TEXT_FETCH_RATE_LIMIT`, `constants.TextFetchRateLimit` |
-| Fetching requests at once, across callers and the attachment text routes, per replica | at most 3, fewer when the container's memory holds fewer, never below 1; `0` sets no ceiling | `TEXT_FETCH_MAX_CONCURRENT`, `constants.TextFetchMaxConcurrent` |
+| Fetching requests at once, across callers and the attachment text routes, per replica | at most 5, fewer when the container's memory holds fewer, never below 1; `0` sets no ceiling | `TEXT_FETCH_MAX_CONCURRENT`, `constants.TextFetchMaxConcurrent` |
+| Wait for a place when all are taken | up to 2 seconds, then `503`; at most two requests per place wait at once, and past that a request is refused at once | `constants.TextFetchGateWait`, `constants.TextFetchWaitersPerPlace` |
 
 ### Rate limit
 
@@ -140,9 +141,9 @@ The parsed turns of a past meeting's transcript are kept in the service's in-mem
 
 ### Fetches at once
 
-The per-caller limit does not bound the memory of many callers at once, so each replica also runs a bounded number of fetching requests at a time, across all callers. The attachment text routes share this bound. A request the cache answers takes no place. A request that would fetch while the bound is reached answers `503` at once, with a `Retry-After` of 5 seconds, without waiting and without spending the caller's budget. Its place is held from before the first file is fetched until the last one is parsed, even when the request ends first (the fetch then goes on for the cache, and still holds the place).
+The per-caller limit does not bound the memory of many callers at once, so each replica also runs a bounded number of fetching requests at a time, across all callers. The attachment text routes share this bound. A request the cache answers takes no place. A request that would fetch while the bound is reached waits up to 2 seconds for a place. It answers `503`, with a `Retry-After` of 5 seconds and without spending the caller's budget, when no place frees in time, or at once when two requests per place are already waiting, so a flood is still refused without queueing. A wait ends early when the request itself ends. A waiting request has read the recording record but fetched nothing, so it holds no file data. Its place is held from before the first file is fetched until the last one is parsed, even when the request ends first (the fetch then goes on for the cache, and still holds the place).
 
-The bound is sized at startup from the container's memory limit, read from its cgroup: as many places of 16 MiB as fit beside a reserve of 128 MiB for the rest of the service (`TEXT_SERVICE_RESERVE_MB`) and the text cache, at most `TEXT_FETCH_MAX_CONCURRENT` (3) and never fewer than 1. With no limit to read, the configured value stands. A bound lowered from the configured one is logged.
+The bound is sized at startup from the container's memory limit, read from its cgroup: as many places of 16 MiB as fit beside a reserve of 128 MiB for the rest of the service (`TEXT_SERVICE_RESERVE_MB`) and the text cache, at most `TEXT_FETCH_MAX_CONCURRENT` (5) and never fewer than 1. With no limit to read, the configured value stands. A bound lowered from the configured one is logged.
 
 What one place holds, for one `TRANSCRIPT` file at the 5 MB cap, read line by line (`BenchmarkParseAtCap` in `internal/webvtt`; `go test -run '^$' -bench ParseAtCap ./internal/webvtt/`):
 - under 9 MiB live at the peak (8.3 to 8.9 MiB in four runs), against 17.5 to 20.7 MiB for the whole-body parser it replaced, measured the same way;
@@ -157,11 +158,12 @@ At startup the service also sets Go's memory limit to nine tenths of the contain
 
 | Container memory limit | Text cache | Fetching requests at once | Go memory limit |
 |---|---|---|---|
-| 256 MiB | 32 MiB (an eighth) | 3 (96 MiB beside the reserve and the cache holds 6 places of 16 MiB; the ceiling is 3) | about 230 MiB |
-| 512 MiB (the chart's default) | 32 MiB | 3 | about 223 MiB with both extraction slots running (their children's 264 MiB left out) |
+| 256 MiB | 32 MiB (an eighth) | 5 (96 MiB beside the reserve and the cache holds 6 places of 16 MiB; the ceiling is 5) | about 230 MiB |
+| 208 MiB | 26 MiB (an eighth) | 3 (54 MiB holds 3 places) | about 187 MiB |
+| 512 MiB (the chart's default) | 32 MiB | 5, two of them taken by the extraction slots when both run | about 223 MiB with both extraction slots running (their children's 264 MiB left out) |
 | 128 MiB or less | an eighth | 1 | nine tenths |
 
-With 3 places, the fetching requests hold at most about 48 MiB together at their peak, beside the cache's 32 MiB.
+With 5 places, the fetching requests hold at most about 80 MiB together at their peak, beside the cache's 32 MiB: in a 256 MiB pod, 240 MiB with the 128 MiB reserve.
 
 ## Provider assumptions
 

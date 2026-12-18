@@ -30,9 +30,12 @@ func allowFetch(ctx context.Context, limiter *ratelimit.Limiter) error {
 }
 
 // enterFetch admits a request about to fetch a file: it takes a place in the
-// gate, refused with busy when the service already runs as many fetches as the
-// gate allows, then counts the request against the caller's limit. The gate
+// gate, waiting a short time for one when the service already runs as many
+// fetches as the gate allows (refused with busy when none frees in time, when as
+// many requests as the gate allows are already waiting, or when the request
+// ends first), then counts the request against the caller's limit. The gate
 // comes first, so a request refused as busy spends none of the caller's budget.
+// A waiting request has fetched nothing yet: it holds no file data.
 //
 // The place goes to whichever load does the fetch: the load calls forLoad as it
 // starts, and the request calls done when it returns. A load that outlives its
@@ -40,7 +43,7 @@ func allowFetch(ctx context.Context, limiter *ratelimit.Limiter) error {
 // place until it ends; a request that ran no load (it joined another request's,
 // or found the value cached) gives its place back in done.
 func enterFetch(ctx context.Context, gate *ratelimit.Gate, limiter *ratelimit.Limiter, busy error) (*fetchPlace, error) {
-	leave, ok := gate.TryEnter()
+	leave, ok := gate.Enter(ctx)
 	if !ok {
 		slog.WarnContext(ctx, "text fetch refused: too many fetches at once")
 		return nil, busy

@@ -225,14 +225,15 @@ app:
       value: "5"
     # TEXT_FETCH_MAX_CONCURRENT is the number of those requests that may fetch
     # and parse files at once on one replica, across all callers; a request past
-    # it answers 503 and does not count against the caller's limit. It bounds
-    # the memory those requests hold together, shared by the transcript and
-    # attachment text routes. It is a ceiling: at startup it is lowered to the
-    # reads that fit in the container's memory limit, never below 1, and the
-    # extraction slots run only where they fit beside the places they leave free.
-    # Quote the value: "0" sets no ceiling (default: 3)
+    # it waits up to 2 s for a place, then answers 503 and does not count against
+    # the caller's limit. It bounds the memory those requests hold together,
+    # shared by the transcript and attachment text routes. It is a ceiling: at
+    # startup it is lowered to the reads that fit in the container's memory
+    # limit, never below 1, and the extraction slots run only where they fit
+    # beside the places they leave free. Quote the value: "0" sets no ceiling
+    # (default: 5)
     TEXT_FETCH_MAX_CONCURRENT:
-      value: "3"
+      value: "5"
     # TEXT_CACHE_MAX_MB:  # the shared text cache; an eighth of the memory limit when that is lower
     #   value: "32"
     # TEXT_SERVICE_RESERVE_MB:  # kept for the rest of the service when the text bounds are sized
