@@ -540,7 +540,8 @@ Load the private key from file: `export ITX_CLIENT_PRIVATE_KEY="$(cat path/to/pr
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `TEXT_FETCH_RATE_LIMIT` | Requests that fetch a file to read as text (the transcript route) a caller may make per minute, per replica; `0` turns it off; `429` over it | `10` |
-| `TEXT_FETCH_MAX_CONCURRENT` | Those requests that may fetch and parse files at once on one replica, across all callers; `0` sets no bound; `503` past it, without spending the caller's limit | `4` |
+| `TEXT_FETCH_MAX_CONCURRENT` | Those requests that may fetch and parse files at once on one replica, across all callers; `0` sets no bound; `503` past it, without spending the caller's limit | `3` |
+| `TEXT_CACHE_MAX_MB` | Total size of the in-memory text cache (parsed transcripts), in MiB, lowered to an eighth of the container's memory limit when smaller; `0` keeps nothing | `32` |
 
 ### LFID Invite Configuration (Optional)
 

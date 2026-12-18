@@ -216,9 +216,11 @@ app:
     # and parse files at once on one replica, across all callers; a request past
     # it answers 503 and does not count against the caller's limit. It bounds
     # the memory those requests hold together. Quote the value: "0" sets no
-    # bound (default: 4)
+    # bound (default: 3)
     TEXT_FETCH_MAX_CONCURRENT:
-      value: "4"
+      value: "3"
+    # TEXT_CACHE_MAX_MB:  # the shared text cache; an eighth of the memory limit when that is lower
+    #   value: "32"
     # OTEL_SERVICE_NAME is the service name for OpenTelemetry resource identification
     # (default: "lfx-v2-meeting-service")
     # OTEL_SERVICE_NAME:

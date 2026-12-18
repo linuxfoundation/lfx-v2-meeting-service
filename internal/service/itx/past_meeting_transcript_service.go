@@ -8,12 +8,15 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain/models"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/ratelimit"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textcache"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/webvtt"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/models/itx"
@@ -46,8 +49,10 @@ type transcriptSession struct {
 //
 // Like the saved-chat route it is not an ITX proxy: the recording record (read from
 // the v1-objects KV bucket) names the TRANSCRIPT files, the service fetches them from
-// the provider for the authorized caller and returns them parsed and paged. Nothing
-// is cached, stored or indexed. Authorization is Heimdall's transcript_viewer check
+// the provider for the authorized caller and returns them parsed and paged. The
+// parsed turns are kept in the shared in-memory text cache (WithCache), keyed by the
+// record's transcript files, after the record read on each request has decided
+// there is a transcript; nothing is stored or indexed. Authorization is Heimdall's transcript_viewer check
 // on v1_past_meeting:{id} at the edge; the route parameter is the record key itself,
 // so there is no child object to re-check here.
 type PastMeetingTranscriptService struct {
@@ -57,6 +62,7 @@ type PastMeetingTranscriptService struct {
 	maxPageChars int
 	limiter      *ratelimit.Limiter // per-caller fetch limit; nil sets none
 	gate         *ratelimit.Gate    // bound on fetches at once, across callers; nil sets none
+	cache        *textcache.Cache   // shared text cache; nil caches nothing
 }
 
 // NewPastMeetingTranscriptService creates a PastMeetingTranscriptService. records may
@@ -66,6 +72,13 @@ type PastMeetingTranscriptService struct {
 // constants.PastMeetingTranscriptMaxPageChars in production; tests pass small values).
 func NewPastMeetingTranscriptService(records domain.RecordingRecordReader, fetcher domain.RecordingFileFetcher, maxBytes int64, maxPageChars int) *PastMeetingTranscriptService {
 	return &PastMeetingTranscriptService{records: records, fetcher: fetcher, maxBytes: maxBytes, maxPageChars: maxPageChars}
+}
+
+// WithCache keeps the parsed transcript in the shared text cache, keyed by the
+// record's transcript files; nil (the default) caches nothing. It returns s.
+func (s *PastMeetingTranscriptService) WithCache(cache *textcache.Cache) *PastMeetingTranscriptService {
+	s.cache = cache
+	return s
 }
 
 // WithFetchLimit sets the per-caller limit on requests that fetch the transcript
@@ -113,8 +126,8 @@ func (s *PastMeetingTranscriptService) GetPastMeetingTranscript(ctx context.Cont
 }
 
 // fetchTranscript reads the recording record and fetches and parses every
-// TRANSCRIPT file of it, in session order. It is the one source step of the route:
-// a cache or another source would go here, under the same contract.
+// TRANSCRIPT file of it, in session order, through the shared cache when one is set.
+// The record is read on every request.
 func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, pastMeetingID string) ([]transcriptSession, error) {
 	record, err := s.records.GetRecordingRecord(ctx, pastMeetingID)
 	if err != nil {
@@ -139,20 +152,56 @@ func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, past
 	if len(files) == 0 {
 		return nil, domain.NewNotFoundError(msgNoTranscript)
 	}
-	// The gate first: a request refused because the service is busy does not
-	// spend the caller's budget. Only a request that goes on to fetch counts
-	// against it.
-	leave, ok := s.gate.TryEnter()
-	if !ok {
-		slog.WarnContext(ctx, "transcript fetch refused: too many fetches at once",
-			"meeting_and_occurrence_id", pastMeetingID)
-		return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
-	}
-	defer leave()
-	if err := allowFetch(ctx, s.limiter); err != nil {
-		return nil, err
+	busy := domain.NewUnavailableError(msgTranscriptFetchFailed)
+	if s.cache == nil {
+		place, err := enterFetch(ctx, s.gate, s.limiter, busy)
+		if err != nil {
+			return nil, err
+		}
+		defer place.done()
+		return s.fetchSessions(ctx, pastMeetingID, files)
 	}
 
+	// The record was read above on this request, so a tombstone or a removed file
+	// is answered before the cache; the key names the files, so a changed set of
+	// files is read again.
+	key := transcriptCacheKey(pastMeetingID, files)
+	var place *fetchPlace
+	if !s.cache.Contains(key) {
+		// Only a request that goes on to fetch takes a place and counts against the
+		// caller's limit.
+		if place, err = enterFetch(ctx, s.gate, s.limiter, busy); err != nil {
+			return nil, err
+		}
+		defer place.done()
+	}
+	value, err := s.cache.GetOrLoad(ctx, key, func(loadCtx context.Context) (any, int64, error) {
+		// The load holds the place until it ends, even past this request.
+		leave, err := place.forLoad(s.gate, busy)
+		if err != nil {
+			return nil, 0, err
+		}
+		defer leave()
+		sessions, err := s.fetchSessions(loadCtx, pastMeetingID, files)
+		if err != nil {
+			return nil, 0, err
+		}
+		return sessions, transcriptSessionsSize(sessions), nil
+	})
+	if err != nil {
+		var domainErr *domain.DomainError
+		if !errors.As(err, &domainErr) {
+			// The request ended while it waited for the fetch: not the caller's fault.
+			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
+		}
+		return nil, err
+	}
+	return value.([]transcriptSession), nil
+}
+
+// fetchSessions fetches and parses every transcript file, in order. The sessions
+// keep no link: the cache holds them.
+func (s *PastMeetingTranscriptService) fetchSessions(ctx context.Context, pastMeetingID string, files []models.RecordingFile) ([]transcriptSession, error) {
 	sessions := make([]transcriptSession, 0, len(files))
 	for i, file := range files {
 		// Fetched sequentially, each under its own timeout. The fetcher's errors carry
@@ -173,9 +222,35 @@ func (s *PastMeetingTranscriptService) fetchTranscript(ctx context.Context, past
 				"meeting_and_occurrence_id", pastMeetingID, "session_index", i, "session_count", len(files))
 			return nil, domain.NewUnavailableError(msgTranscriptFetchFailed)
 		}
-		sessions = append(sessions, transcriptSession{file: file, turns: webvtt.Turns(cues, s.maxPageChars), truncated: capped})
+		kept := file
+		kept.DownloadURL, kept.PlayURL = "", ""
+		sessions = append(sessions, transcriptSession{file: kept, turns: webvtt.Turns(cues, s.maxPageChars), truncated: capped})
 	}
 	return sessions, nil
+}
+
+// transcriptCacheKey identifies a past meeting's transcript by its files: their
+// ids and sizes, in session order.
+func transcriptCacheKey(pastMeetingID string, files []models.RecordingFile) string {
+	var b strings.Builder
+	b.WriteString("transcript:" + pastMeetingID)
+	for _, f := range files {
+		b.WriteString("|" + f.ID + ":" + strconv.FormatInt(f.FileSize, 10))
+	}
+	return b.String()
+}
+
+// transcriptSessionsSize estimates the memory the parsed sessions hold, for the
+// cache's bound: the text of every turn plus a fixed overhead per turn.
+func transcriptSessionsSize(sessions []transcriptSession) int64 {
+	var n int64
+	for _, s := range sessions {
+		for _, t := range s.turns {
+			n += int64(len(t.Start)+len(t.Speaker)+len(t.Text)) + 64
+		}
+		n += 256
+	}
+	return n
 }
 
 // providerNoLongerServes reports whether a fetch error says the link itself no

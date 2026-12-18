@@ -162,6 +162,14 @@ func parseTextFetchMaxConcurrent() int {
 	return parseNonNegativeInt("TEXT_FETCH_MAX_CONCURRENT", constants.TextFetchMaxConcurrent)
 }
 
+// parseTextCacheMaxBytes parses TEXT_CACHE_MAX_MB, the total size of the shared
+// text cache in MiB. Unset gives the default; 0 caches nothing; a negative or
+// unparsable value is logged and gives the default.
+func parseTextCacheMaxBytes() int64 {
+	const mib = 1 << 20
+	return int64(parseNonNegativeInt("TEXT_CACHE_MAX_MB", int(constants.TextCacheMaxBytes/mib))) * mib
+}
+
 // parseNonNegativeInt reads the environment variable name as an integer of 0 or
 // more. Unset gives def; a negative or unparsable value is logged and gives def.
 func parseNonNegativeInt(name string, def int) int {
