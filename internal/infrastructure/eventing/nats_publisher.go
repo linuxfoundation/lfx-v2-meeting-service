@@ -469,9 +469,40 @@ func pastMeetingArtifactIsPublic(pastMeetingVisibility, access string) bool {
 func (p *NATSPublisher) PublishPastMeetingRecordingEvent(ctx context.Context, action string, recording *models.RecordingEventData) error {
 	p.logger.InfoContext(ctx, "publishing past meeting recording event", "action", action, "recording_id", recording.ID)
 
+	indexerMsg := pastMeetingRecordingIndexerMessage(action, recording)
+
+	if err := p.publish(ctx, IndexV1PastMeetingRecordingSubject, indexerMsg); err != nil {
+		return fmt.Errorf("failed to publish recording to indexer: %w", err)
+	}
+
+	// FGA access for recordings is managed in PublishPastMeetingEvent, not here,
+	// because recording_access lives on the past meeting record. This ensures FGA
+	// stays in sync when the access setting changes without a new recording event.
+	return nil
+}
+
+// PublishPastMeetingTranscriptEvent publishes a transcript event to the indexer only; it sends no
+// FGA message (see the note at the end of the function).
+func (p *NATSPublisher) PublishPastMeetingTranscriptEvent(ctx context.Context, action string, transcript *models.TranscriptEventData) error {
+	p.logger.InfoContext(ctx, "publishing past meeting transcript event", "action", action, "transcript_id", transcript.ID)
+
+	indexerMsg := pastMeetingTranscriptIndexerMessage(action, transcript)
+
+	if err := p.publish(ctx, IndexV1PastMeetingTranscriptSubject, indexerMsg); err != nil {
+		return fmt.Errorf("failed to publish transcript to indexer: %w", err)
+	}
+
+	// FGA access for transcripts is managed in PublishPastMeetingEvent, not here,
+	// because transcript_access lives on the past meeting record.
+	return nil
+}
+
+// pastMeetingRecordingIndexerMessage builds the indexer envelope for a recording document.
+// The document is public only when pastMeetingArtifactIsPublic allows it.
+func pastMeetingRecordingIndexerMessage(action string, recording *models.RecordingEventData) indexerTypes.IndexerMessageEnvelope {
 	tags := recording.Tags()
 	isPublic := pastMeetingArtifactIsPublic(recording.Visibility, recording.RecordingAccess)
-	indexerMsg := indexerTypes.IndexerMessageEnvelope{
+	return indexerTypes.IndexerMessageEnvelope{
 		Action:  indexerConstants.MessageAction(action),
 		Headers: map[string]string{"authorization": authorizationHeaderValue},
 		Data:    recording,
@@ -490,25 +521,14 @@ func (p *NATSPublisher) PublishPastMeetingRecordingEvent(ctx context.Context, ac
 			Fulltext:             recording.FullText(),
 		},
 	}
-
-	if err := p.publish(ctx, IndexV1PastMeetingRecordingSubject, indexerMsg); err != nil {
-		return fmt.Errorf("failed to publish recording to indexer: %w", err)
-	}
-
-	// FGA access for recordings is managed in PublishPastMeetingEvent, not here,
-	// because recording_access lives on the past meeting record. This ensures FGA
-	// stays in sync when the access setting changes without a new recording event.
-	return nil
 }
 
-// PublishPastMeetingTranscriptEvent publishes a transcript event to the indexer only; it sends no
-// FGA message (see the note at the end of the function).
-func (p *NATSPublisher) PublishPastMeetingTranscriptEvent(ctx context.Context, action string, transcript *models.TranscriptEventData) error {
-	p.logger.InfoContext(ctx, "publishing past meeting transcript event", "action", action, "transcript_id", transcript.ID)
-
+// pastMeetingTranscriptIndexerMessage builds the indexer envelope for a transcript document.
+// The document is public only when pastMeetingArtifactIsPublic allows it.
+func pastMeetingTranscriptIndexerMessage(action string, transcript *models.TranscriptEventData) indexerTypes.IndexerMessageEnvelope {
 	tags := transcript.Tags()
 	isPublic := pastMeetingArtifactIsPublic(transcript.Visibility, transcript.TranscriptAccess)
-	indexerMsg := indexerTypes.IndexerMessageEnvelope{
+	return indexerTypes.IndexerMessageEnvelope{
 		Action:  indexerConstants.MessageAction(action),
 		Headers: map[string]string{"authorization": authorizationHeaderValue},
 		Data:    transcript,
@@ -527,14 +547,6 @@ func (p *NATSPublisher) PublishPastMeetingTranscriptEvent(ctx context.Context, a
 			Fulltext:             transcript.FullText(),
 		},
 	}
-
-	if err := p.publish(ctx, IndexV1PastMeetingTranscriptSubject, indexerMsg); err != nil {
-		return fmt.Errorf("failed to publish transcript to indexer: %w", err)
-	}
-
-	// FGA access for transcripts is managed in PublishPastMeetingEvent, not here,
-	// because transcript_access lives on the past meeting record.
-	return nil
 }
 
 // PublishPastMeetingSummaryEvent publishes a summary event to the indexer.

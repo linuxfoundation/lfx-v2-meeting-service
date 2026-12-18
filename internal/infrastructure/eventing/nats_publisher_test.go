@@ -216,3 +216,65 @@ func TestPastMeetingArtifactIsPublic(t *testing.T) {
 		})
 	}
 }
+
+// TestPastMeetingRecordingAndTranscriptIndexerMessage verifies that the recording and transcript
+// envelopes mark the document public only when the past meeting is public and the artifact's
+// access is "public", so a public artifact of a private meeting is never served without the
+// access check.
+func TestPastMeetingRecordingAndTranscriptIndexerMessage(t *testing.T) {
+	const meetingAndOccID = "12345678901-1700000000000"
+
+	tests := []struct {
+		name       string
+		visibility string
+		access     string
+		wantPublic bool
+	}{
+		{name: "public access on a public past meeting", visibility: "public", access: "public", wantPublic: true},
+		{name: "public access on a private past meeting", visibility: "private", access: "public", wantPublic: false},
+		{name: "public access with no past meeting visibility", visibility: "", access: "public", wantPublic: false},
+		{name: "host access on a public past meeting", visibility: "public", access: "meeting_hosts", wantPublic: false},
+	}
+
+	for _, tt := range tests {
+		t.Run("recording: "+tt.name, func(t *testing.T) {
+			recording := &models.RecordingEventData{
+				ID:                     meetingAndOccID,
+				MeetingAndOccurrenceID: meetingAndOccID,
+				Visibility:             tt.visibility,
+				RecordingAccess:        tt.access,
+			}
+
+			msg := pastMeetingRecordingIndexerMessage("updated", recording)
+
+			assert.Equal(t, "updated", string(msg.Action))
+			assert.Equal(t, recording, msg.Data)
+			require.NotNil(t, msg.IndexingConfig)
+			require.NotNil(t, msg.IndexingConfig.Public)
+			assert.Equal(t, tt.wantPublic, *msg.IndexingConfig.Public)
+			assert.Equal(t, "v1_past_meeting:"+meetingAndOccID, msg.IndexingConfig.AccessCheckObject)
+			assert.Equal(t, "recording_viewer", msg.IndexingConfig.AccessCheckRelation)
+			assert.Equal(t, "auditor", msg.IndexingConfig.HistoryCheckRelation)
+		})
+
+		t.Run("transcript: "+tt.name, func(t *testing.T) {
+			transcript := &models.TranscriptEventData{
+				ID:                     meetingAndOccID,
+				MeetingAndOccurrenceID: meetingAndOccID,
+				Visibility:             tt.visibility,
+				TranscriptAccess:       tt.access,
+			}
+
+			msg := pastMeetingTranscriptIndexerMessage("updated", transcript)
+
+			assert.Equal(t, "updated", string(msg.Action))
+			assert.Equal(t, transcript, msg.Data)
+			require.NotNil(t, msg.IndexingConfig)
+			require.NotNil(t, msg.IndexingConfig.Public)
+			assert.Equal(t, tt.wantPublic, *msg.IndexingConfig.Public)
+			assert.Equal(t, "v1_past_meeting:"+meetingAndOccID, msg.IndexingConfig.AccessCheckObject)
+			assert.Equal(t, "transcript_viewer", msg.IndexingConfig.AccessCheckRelation)
+			assert.Equal(t, "auditor", msg.IndexingConfig.HistoryCheckRelation)
+		})
+	}
+}
