@@ -8,6 +8,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 )
 
 func TestNormalizeLFXEnvironment(t *testing.T) {
@@ -110,3 +112,99 @@ func TestParseNATSRespondersEnabled_SameRuleAsEventProcessingEnabled(t *testing.
 }
 
 func strPtr(s string) *string { return &s }
+
+func TestParseTextFetchRateLimit(t *testing.T) {
+	for _, tc := range []struct {
+		name, value string
+		want        int
+	}{
+		{"unset gives the default", "", constants.TextFetchRateLimit},
+		{"a positive value is the limit", "25", 25},
+		{"zero turns the limit off", "0", 0},
+		{"a negative value gives the default", "-3", constants.TextFetchRateLimit},
+		{"an unparsable value gives the default", "ten", constants.TextFetchRateLimit},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("TEXT_FETCH_RATE_LIMIT", tc.value)
+			assert.Equal(t, tc.want, parseTextFetchRateLimit())
+		})
+	}
+}
+
+func TestParseTextFetchMaxConcurrent(t *testing.T) {
+	for _, tc := range []struct {
+		name, value string
+		want        int
+	}{
+		{"unset gives the default", "", constants.TextFetchMaxConcurrent},
+		{"a positive value is the ceiling", "8", 8},
+		{"zero sets no ceiling", "0", 0},
+		{"a negative value gives the default", "-1", constants.TextFetchMaxConcurrent},
+		{"an unparsable value gives the default", "many", constants.TextFetchMaxConcurrent},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("TEXT_FETCH_MAX_CONCURRENT", tc.value)
+			assert.Equal(t, tc.want, parseTextFetchMaxConcurrent())
+		})
+	}
+}
+
+func TestParseTextMemorySettings(t *testing.T) {
+	const mib = 1 << 20
+	for _, tc := range []struct {
+		name, value string
+		cache       int64
+		reserve     int64
+	}{
+		{"unset gives the defaults", "", constants.TextCacheMaxBytes, constants.TextServiceReserveBytes},
+		{"a value is in MiB", "48", 48 * mib, 48 * mib},
+		{"zero is zero", "0", 0, 0},
+		{"a negative value gives the default", "-4", constants.TextCacheMaxBytes, constants.TextServiceReserveBytes},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("TEXT_CACHE_MAX_MB", tc.value)
+			t.Setenv("TEXT_SERVICE_RESERVE_MB", tc.value)
+			assert.Equal(t, tc.cache, parseTextCacheMaxBytes())
+			assert.Equal(t, tc.reserve, parseTextServiceReserveBytes())
+		})
+	}
+}
+
+// TestTextBoundsFromContainerMemory pins how the text routes' bounds follow the
+// container's memory limit, with the figures the transcript contract states.
+func TestTextBoundsFromContainerMemory(t *testing.T) {
+	const mib = int64(1 << 20)
+	places := func(configured int, limit int64) int {
+		cache := textCacheBytesFor(constants.TextCacheMaxBytes, limit)
+		return textFetchPlacesFor(configured, limit, constants.TextServiceReserveBytes, cache, constants.TextFetchServiceBytes)
+	}
+
+	t.Run("a 256 MiB pod: 32 MiB of cache, the configured 5 places, a Go limit of 230 MiB", func(t *testing.T) {
+		assert.Equal(t, 32*mib, textCacheBytesFor(constants.TextCacheMaxBytes, 256*mib))
+		assert.Equal(t, 5, places(constants.TextFetchMaxConcurrent, 256*mib))
+		assert.Equal(t, 256*mib/10*9, goMemoryLimitFor(256*mib, 0)) // 230.4 MiB
+	})
+	t.Run("a smaller pod: fewer places than the configured 5", func(t *testing.T) {
+		// (208 - 128 reserve - 26 cache, an eighth) / 16 per place.
+		assert.Equal(t, 3, places(constants.TextFetchMaxConcurrent, 208*mib))
+	})
+	t.Run("no ceiling: as many places as fit", func(t *testing.T) {
+		// (256 - 128 reserve - 32 cache) / 16 per place.
+		assert.Equal(t, 6, places(0, 256*mib))
+		assert.Equal(t, 3, places(8, 208*mib))
+	})
+	t.Run("a pod too small for one read still runs one", func(t *testing.T) {
+		assert.Equal(t, 1, places(constants.TextFetchMaxConcurrent, 64*mib))
+		assert.Equal(t, 1, places(0, 128*mib))
+	})
+	t.Run("no known limit: the configured value, and no Go limit", func(t *testing.T) {
+		assert.Equal(t, constants.TextFetchMaxConcurrent, places(constants.TextFetchMaxConcurrent, 0))
+		assert.Equal(t, 0, places(0, 0))
+		assert.Equal(t, constants.TextCacheMaxBytes, textCacheBytesFor(constants.TextCacheMaxBytes, 0))
+		assert.Zero(t, goMemoryLimitFor(0, 0))
+	})
+	t.Run("the Go limit leaves the children's memory out", func(t *testing.T) {
+		assert.Equal(t, int64(368)*mib/10*9, goMemoryLimitFor(512*mib, 144*mib))
+		assert.Zero(t, goMemoryLimitFor(128*mib, 256*mib))
+	})
+}

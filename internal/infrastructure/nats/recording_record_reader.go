@@ -80,6 +80,7 @@ func (r *RecordingRecordReader) GetRecordingRecord(ctx context.Context, meetingA
 	record := &models.RecordingRecord{
 		MeetingAndOccurrenceID: raw.MeetingAndOccurrenceID,
 		RecordingAccess:        raw.RecordingAccess,
+		TranscriptDeletedAt:    raw.TranscriptDeletedAt,
 	}
 	for _, f := range raw.RecordingFiles {
 		// A timestamp that does not parse is left at its zero value, as on the indexer path.

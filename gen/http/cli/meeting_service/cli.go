@@ -23,7 +23,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"meeting-service (readyz|livez|create-itx-meeting|get-itx-meeting|delete-itx-meeting|update-itx-meeting|get-itx-meeting-count|create-itx-registrant|self-register-itx-meeting|self-unregister-itx-meeting|get-itx-registrant|update-itx-registrant|delete-itx-registrant|get-itx-join-link|get-itx-registrant-ics|resend-itx-registrant-invitation|self-resend-itx-registrant-invitation|resend-itx-meeting-invitations|register-itx-committee-members|update-itx-occurrence|delete-itx-occurrence|submit-itx-meeting-response|create-itx-past-meeting|get-itx-past-meeting|delete-itx-past-meeting|delete-itx-past-meeting-recording|delete-itx-past-meeting-transcript|restore-itx-past-meeting-recording|restore-itx-past-meeting-transcript|delete-itx-past-meeting-summary|update-itx-past-meeting|get-itx-past-meeting-summary|update-itx-past-meeting-summary|get-itx-past-meeting-chat|create-itx-past-meeting-participant|get-itx-past-meeting-participant|update-itx-past-meeting-participant|delete-itx-past-meeting-participant|get-itx-meeting-attachments|create-itx-meeting-attachment|get-itx-meeting-attachment|update-itx-meeting-attachment|delete-itx-meeting-attachment|create-itx-meeting-attachment-presign|get-itx-meeting-attachment-download|create-itx-past-meeting-attachment|get-itx-past-meeting-attachment|update-itx-past-meeting-attachment|delete-itx-past-meeting-attachment|create-itx-past-meeting-attachment-presign|get-itx-past-meeting-attachment-download)",
+		"meeting-service (readyz|livez|create-itx-meeting|get-itx-meeting|delete-itx-meeting|update-itx-meeting|get-itx-meeting-count|create-itx-registrant|self-register-itx-meeting|self-unregister-itx-meeting|get-itx-registrant|update-itx-registrant|delete-itx-registrant|get-itx-join-link|get-itx-registrant-ics|resend-itx-registrant-invitation|self-resend-itx-registrant-invitation|resend-itx-meeting-invitations|register-itx-committee-members|update-itx-occurrence|delete-itx-occurrence|submit-itx-meeting-response|create-itx-past-meeting|get-itx-past-meeting|delete-itx-past-meeting|delete-itx-past-meeting-recording|delete-itx-past-meeting-transcript|restore-itx-past-meeting-recording|restore-itx-past-meeting-transcript|delete-itx-past-meeting-summary|update-itx-past-meeting|get-itx-past-meeting-summary|update-itx-past-meeting-summary|get-itx-past-meeting-chat|get-itx-past-meeting-transcript|create-itx-past-meeting-participant|get-itx-past-meeting-participant|update-itx-past-meeting-participant|delete-itx-past-meeting-participant|get-itx-meeting-attachments|create-itx-meeting-attachment|get-itx-meeting-attachment|update-itx-meeting-attachment|delete-itx-meeting-attachment|create-itx-meeting-attachment-presign|get-itx-meeting-attachment-download|create-itx-past-meeting-attachment|get-itx-past-meeting-attachment|update-itx-past-meeting-attachment|delete-itx-past-meeting-attachment|create-itx-past-meeting-attachment-presign|get-itx-past-meeting-attachment-download)",
 	}
 }
 
@@ -265,6 +265,13 @@ func ParseEndpoint(
 		meetingServiceGetItxPastMeetingChatOffsetFlag                 = meetingServiceGetItxPastMeetingChatFlags.String("offset", "0", "")
 		meetingServiceGetItxPastMeetingChatBearerTokenFlag            = new(cliStringFlag)
 
+		meetingServiceGetItxPastMeetingTranscriptFlags             = flag.NewFlagSet("get-itx-past-meeting-transcript", flag.ExitOnError)
+		meetingServiceGetItxPastMeetingTranscriptPastMeetingIDFlag = new(cliStringFlag)
+		meetingServiceGetItxPastMeetingTranscriptVersionFlag       = new(cliStringFlag)
+		meetingServiceGetItxPastMeetingTranscriptLimitFlag         = meetingServiceGetItxPastMeetingTranscriptFlags.String("limit", "500", "")
+		meetingServiceGetItxPastMeetingTranscriptOffsetFlag        = meetingServiceGetItxPastMeetingTranscriptFlags.String("offset", "0", "")
+		meetingServiceGetItxPastMeetingTranscriptBearerTokenFlag   = new(cliStringFlag)
+
 		meetingServiceCreateItxPastMeetingParticipantFlags             = flag.NewFlagSet("create-itx-past-meeting-participant", flag.ExitOnError)
 		meetingServiceCreateItxPastMeetingParticipantBodyFlag          = new(cliStringFlag)
 		meetingServiceCreateItxPastMeetingParticipantPastMeetingIDFlag = new(cliStringFlag)
@@ -504,6 +511,9 @@ func ParseEndpoint(
 	meetingServiceGetItxPastMeetingChatFlags.Var(meetingServiceGetItxPastMeetingChatMeetingAndOccurrenceIDFlag, "meeting-and-occurrence-id", "Past meeting ID (meeting_and_occurrence_id of the recording record)")
 	meetingServiceGetItxPastMeetingChatFlags.Var(meetingServiceGetItxPastMeetingChatVersionFlag, "version", "")
 	meetingServiceGetItxPastMeetingChatFlags.Var(meetingServiceGetItxPastMeetingChatBearerTokenFlag, "bearer-token", "")
+	meetingServiceGetItxPastMeetingTranscriptFlags.Var(meetingServiceGetItxPastMeetingTranscriptPastMeetingIDFlag, "past-meeting-id", "Past meeting ID (meeting_id-occurrence_id, the meeting_and_occurrence_id of the recording record)")
+	meetingServiceGetItxPastMeetingTranscriptFlags.Var(meetingServiceGetItxPastMeetingTranscriptVersionFlag, "version", "")
+	meetingServiceGetItxPastMeetingTranscriptFlags.Var(meetingServiceGetItxPastMeetingTranscriptBearerTokenFlag, "bearer-token", "")
 	meetingServiceCreateItxPastMeetingParticipantFlags.Var(meetingServiceCreateItxPastMeetingParticipantBodyFlag, "body", "")
 	meetingServiceCreateItxPastMeetingParticipantFlags.Var(meetingServiceCreateItxPastMeetingParticipantPastMeetingIDFlag, "past-meeting-id", "Past meeting ID (meeting_id-occurrence_id format)")
 	meetingServiceCreateItxPastMeetingParticipantFlags.Var(meetingServiceCreateItxPastMeetingParticipantVersionFlag, "version", "")
@@ -614,6 +624,7 @@ func ParseEndpoint(
 	meetingServiceGetItxPastMeetingSummaryFlags.Usage = meetingServiceGetItxPastMeetingSummaryUsage
 	meetingServiceUpdateItxPastMeetingSummaryFlags.Usage = meetingServiceUpdateItxPastMeetingSummaryUsage
 	meetingServiceGetItxPastMeetingChatFlags.Usage = meetingServiceGetItxPastMeetingChatUsage
+	meetingServiceGetItxPastMeetingTranscriptFlags.Usage = meetingServiceGetItxPastMeetingTranscriptUsage
 	meetingServiceCreateItxPastMeetingParticipantFlags.Usage = meetingServiceCreateItxPastMeetingParticipantUsage
 	meetingServiceGetItxPastMeetingParticipantFlags.Usage = meetingServiceGetItxPastMeetingParticipantUsage
 	meetingServiceUpdateItxPastMeetingParticipantFlags.Usage = meetingServiceUpdateItxPastMeetingParticipantUsage
@@ -767,6 +778,9 @@ func ParseEndpoint(
 
 			case "get-itx-past-meeting-chat":
 				epf = meetingServiceGetItxPastMeetingChatFlags
+
+			case "get-itx-past-meeting-transcript":
+				epf = meetingServiceGetItxPastMeetingTranscriptFlags
 
 			case "create-itx-past-meeting-participant":
 				epf = meetingServiceCreateItxPastMeetingParticipantFlags
@@ -958,6 +972,9 @@ func ParseEndpoint(
 			case "get-itx-past-meeting-chat":
 				endpoint = c.GetItxPastMeetingChat()
 				data, err = meetingservicec.BuildGetItxPastMeetingChatPayload(meetingServiceGetItxPastMeetingChatMeetingAndOccurrenceIDFlag.value, meetingServiceGetItxPastMeetingChatVersionFlag.value, *meetingServiceGetItxPastMeetingChatLimitFlag, *meetingServiceGetItxPastMeetingChatOffsetFlag, meetingServiceGetItxPastMeetingChatBearerTokenFlag.value)
+			case "get-itx-past-meeting-transcript":
+				endpoint = c.GetItxPastMeetingTranscript()
+				data, err = meetingservicec.BuildGetItxPastMeetingTranscriptPayload(meetingServiceGetItxPastMeetingTranscriptPastMeetingIDFlag.value, meetingServiceGetItxPastMeetingTranscriptVersionFlag.value, *meetingServiceGetItxPastMeetingTranscriptLimitFlag, *meetingServiceGetItxPastMeetingTranscriptOffsetFlag, meetingServiceGetItxPastMeetingTranscriptBearerTokenFlag.value)
 			case "create-itx-past-meeting-participant":
 				endpoint = c.CreateItxPastMeetingParticipant()
 				data, err = meetingservicec.BuildCreateItxPastMeetingParticipantPayload(meetingServiceCreateItxPastMeetingParticipantBodyFlag.value, meetingServiceCreateItxPastMeetingParticipantPastMeetingIDFlag.value, meetingServiceCreateItxPastMeetingParticipantVersionFlag.value, meetingServiceCreateItxPastMeetingParticipantBearerTokenFlag.value)
@@ -1059,6 +1076,7 @@ func meetingServiceUsage() {
 	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-summary: Get a specific past meeting summary through ITX API proxy. The ETag response header carries the summary's revision for use as If-Match on update`)
 	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting-summary: Update a past meeting summary through ITX API proxy. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if it changed since it was read. If-Match is optional: V2 forwards it to ITX, and without it the write is unconditional (428 does not apply). A malformed value returns 400. Semantics: targeted change of the edited content and the approval, not a replacement of the summary. Only edited_content and approved are accepted, and a field that is omitted is not sent to ITX, so this request does not change it. The generated summary content is read-only.`)
 	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-chat: Get the chat saved with a past meeting's recording, parsed into messages. The response carries no provider link and no password. limit and offset apply to the messages of each session.`)
+	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-transcript: Get the transcript saved with a past meeting's recording, compacted into speaker turns and paged. The response carries no provider link and no password. limit and offset count turns over all sessions; a page also stops before its speakers and texts reach 40,000 characters; a run of one speaker is split into turns before it would reach that bound, so only a single cue that alone reaches it can exceed it.`)
 	fmt.Fprintln(os.Stderr, `    create-itx-past-meeting-participant: Create a past meeting participant through ITX API proxy - routes to invitee and/or attendee endpoints based on flags`)
 	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-participant: Get a past meeting participant through ITX API proxy - the merged view of its invitee and attendee records. The ETag response header carries the revisions of those records, combined, for use as If-Match on update`)
 	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting-participant: Update a past meeting participant through ITX API proxy - updates invitee and/or attendee records as needed. An optional If-Match header (the ETag from a GET of the participant) makes the update fail with 412 if a record it changes was modified since it was read. If-Match is optional: V2 forwards it to ITX, and without it the write is unconditional (428 does not apply). A malformed value returns 400. Semantics: partial merge. Only the fields that are sent change, and omitted fields keep their stored values, with these exceptions. Invitee fields are applied only when is_invited is true; without it they are ignored. first_name and last_name are always sent to ITX, which requires them, so an omitted one is sent as an empty string: send both on every invitee update. Empty values cannot clear a field, because they are not sent to ITX: on an invitee org_name, job_title, committee_role, committee_voting_status, email, lf_user_id and username; on an attendee org_name, job_title, committee_role, committee_voting_status, email, lf_user_id and username, the name taken from first_name and last_name, and is_verified false, so a verified attendee cannot be cleared here. An explicit false for is_unknown, is_ai_reconciled or is_auto_matched, and an empty zoom_user_name or mapped_invitee_name, are sent and do clear. An attendee has one full name, not a first and a last name: when the request also changes an attendee field, the name sent to ITX is built only from the first_name and last_name in the body, never merged with the stored name. first_name alone sends only that, last_name alone sends only that, and both send them joined by a space, so send first_name and last_name together or a partial name replaces the whole attendee name and loses the rest. With neither, the stored name is not sent. An invitee keeps its two names separately, and an omitted one is sent as an empty string, as described above. The ETag is opaque and covers both records; a value that is not a participant ETag returns 400. Setting is_invited or is_attended to false deletes the record. Setting one to true creates a missing record only when the body also carries data for that record, and is_invited and is_attended themselves are not data: for an invitee any of first_name, last_name, org_name, job_title, committee_role, committee_voting_status, email, lf_user_id or username; for an attendee any of org_name, job_title, committee_role, committee_voting_status, is_verified, is_unknown, is_ai_reconciled, is_auto_matched, zoom_user_name, mapped_invitee_name, email, lf_user_id or username, and first_name and last_name alone do not count. Without that data the request succeeds without creating the record; If-Match is checked only for updates of existing records: creating a record and is_invited or is_attended false take no precondition, with one exception: an If-Match that names a record (for example the attendee in i7.a3) returns 412 when that record has been removed since the GET and the request tries to keep or recreate it.`)
@@ -1888,6 +1906,32 @@ func meetingServiceGetItxPastMeetingChatUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service get-itx-past-meeting-chat --meeting-and-occurrence-id \"96365872728-1630560600000\" --version \"1\" --limit 500 --offset 0 --bearer-token \"eyJhbGci...\"")
+}
+
+func meetingServiceGetItxPastMeetingTranscriptUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] meeting-service get-itx-past-meeting-transcript", os.Args[0])
+	fmt.Fprint(os.Stderr, " -past-meeting-id STRING")
+	fmt.Fprint(os.Stderr, " -version STRING")
+	fmt.Fprint(os.Stderr, " -limit INT")
+	fmt.Fprint(os.Stderr, " -offset INT")
+	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Get the transcript saved with a past meeting's recording, compacted into speaker turns and paged. The response carries no provider link and no password. limit and offset count turns over all sessions; a page also stops before its speakers and texts reach 40,000 characters; a run of one speaker is split into turns before it would reach that bound, so only a single cue that alone reaches it can exceed it.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -past-meeting-id STRING: Past meeting ID (meeting_id-occurrence_id, the meeting_and_occurrence_id of the recording record)`)
+	fmt.Fprintln(os.Stderr, `    -version STRING: `)
+	fmt.Fprintln(os.Stderr, `    -limit INT: `)
+	fmt.Fprintln(os.Stderr, `    -offset INT: `)
+	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service get-itx-past-meeting-transcript --past-meeting-id \"96365872728-1630560600000\" --version \"1\" --limit 500 --offset 0 --bearer-token \"eyJhbGci...\"")
 }
 
 func meetingServiceCreateItxPastMeetingParticipantUsage() {

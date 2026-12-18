@@ -6,6 +6,7 @@ package domain
 import (
 	"errors"
 	"log/slog"
+	"time"
 )
 
 // ErrorType represents the semantic category of an error
@@ -19,6 +20,8 @@ const (
 	ErrorTypeInternal                            // Internal server errors (500 Internal Server Error)
 	ErrorTypeUnavailable                         // Service unavailable errors (503 Service Unavailable)
 	ErrorTypePreconditionFailed                  // If-Match precondition failed: the resource changed since it was read (412 Precondition Failed)
+	ErrorTypeGone                                // The resource existed but its upstream copy is no longer available (410 Gone)
+	ErrorTypeTooManyRequests                     // The caller made more requests than its limit allows (429 Too Many Requests)
 )
 
 // DomainError represents an error with semantic type information
@@ -32,6 +35,26 @@ type DomainError struct {
 	// as an email address echoed in a response body): the detailed Message still reaches
 	// the caller through Error(), but a log attribute shows only LogMessage.
 	LogMessage string
+
+	// RetryAfter, when set, is how long the caller should wait before trying again
+	// (an HTTP Retry-After), for an error that waiting resolves.
+	RetryAfter time.Duration
+}
+
+// WithRetryAfter sets how long the caller should wait before trying again. It
+// returns e.
+func (e *DomainError) WithRetryAfter(d time.Duration) *DomainError {
+	e.RetryAfter = d
+	return e
+}
+
+// RetryAfterOf returns the wait a domain error in err's chain sets, if any.
+func RetryAfterOf(err error) (time.Duration, bool) {
+	var de *DomainError
+	if errors.As(err, &de) && de.RetryAfter > 0 {
+		return de.RetryAfter, true
+	}
+	return 0, false
 }
 
 func (e *DomainError) Error() string {
@@ -84,6 +107,10 @@ func (t ErrorType) String() string {
 		return "unavailable"
 	case ErrorTypeInternal:
 		return "internal"
+	case ErrorTypeGone:
+		return "gone"
+	case ErrorTypeTooManyRequests:
+		return "too_many_requests"
 	default:
 		return "internal"
 	}
@@ -118,6 +145,17 @@ func NewUnavailableError(message string, err ...error) *DomainError {
 
 func NewForbiddenError(message string, err ...error) *DomainError {
 	return &DomainError{Type: ErrorTypeForbidden, Message: message, Err: errors.Join(err...)}
+}
+
+// NewGoneError creates an error for a resource whose record still names it but whose upstream copy is no longer
+// served (410 Gone), such as a recording file the provider has removed.
+func NewGoneError(message string, err ...error) *DomainError {
+	return &DomainError{Type: ErrorTypeGone, Message: message, Err: errors.Join(err...)}
+}
+
+// NewTooManyRequestsError creates an error for a caller over its request limit (429 Too Many Requests).
+func NewTooManyRequestsError(message string, err ...error) *DomainError {
+	return &DomainError{Type: ErrorTypeTooManyRequests, Message: message, Err: errors.Join(err...)}
 }
 
 // ErrUserNotFound is returned by UserReader when no registered user matches the lookup.

@@ -179,6 +179,11 @@ func GetItxPastMeetingChatMeetingServicePath(meetingAndOccurrenceID string) stri
 	return fmt.Sprintf("/itx/past_meetings/%v/chat", meetingAndOccurrenceID)
 }
 
+// GetItxPastMeetingTranscriptMeetingServicePath returns the URL path to the Meeting Service service get-itx-past-meeting-transcript HTTP endpoint.
+func GetItxPastMeetingTranscriptMeetingServicePath(pastMeetingID string) string {
+	return fmt.Sprintf("/itx/past_meetings/%v/transcript", pastMeetingID)
+}
+
 // CreateItxPastMeetingParticipantMeetingServicePath returns the URL path to the Meeting Service service create-itx-past-meeting-participant HTTP endpoint.
 func CreateItxPastMeetingParticipantMeetingServicePath(pastMeetingID string) string {
 	return fmt.Sprintf("/itx/past_meetings/%v/participants", pastMeetingID)

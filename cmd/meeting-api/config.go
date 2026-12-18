@@ -13,6 +13,7 @@ import (
 
 	apieventing "github.com/linuxfoundation/lfx-v2-meeting-service/cmd/meeting-api/eventing"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 )
 
 // flags are the command line flags for the meeting service.
@@ -143,6 +144,54 @@ func parseEnv() environment {
 // else (unset, "FALSE", "0") keeps the default of true.
 func parseNATSRespondersEnabled() bool {
 	return os.Getenv("NATS_RESPONDERS_ENABLED") != "false" // Default: true
+}
+
+// parseTextFetchRateLimit parses TEXT_FETCH_RATE_LIMIT, the fetching requests a
+// caller may make per minute on the transcript and attachment text routes. Unset
+// gives the default; 0 turns the limit off; a negative or unparsable value is
+// logged and gives the default.
+func parseTextFetchRateLimit() int {
+	return parseNonNegativeInt("TEXT_FETCH_RATE_LIMIT", constants.TextFetchRateLimit)
+}
+
+// parseTextFetchMaxConcurrent parses TEXT_FETCH_MAX_CONCURRENT, the requests that
+// may fetch and parse files at once on one replica, across all callers. Unset
+// gives the default; 0 sets no bound; a negative or unparsable value is logged
+// and gives the default.
+func parseTextFetchMaxConcurrent() int {
+	return parseNonNegativeInt("TEXT_FETCH_MAX_CONCURRENT", constants.TextFetchMaxConcurrent)
+}
+
+// parseTextCacheMaxBytes parses TEXT_CACHE_MAX_MB, the total size of the shared
+// text cache in MiB. Unset gives the default; 0 caches nothing; a negative or
+// unparsable value is logged and gives the default.
+func parseTextCacheMaxBytes() int64 {
+	const mib = 1 << 20
+	return int64(parseNonNegativeInt("TEXT_CACHE_MAX_MB", int(constants.TextCacheMaxBytes/mib))) * mib
+}
+
+// parseTextServiceReserveBytes parses TEXT_SERVICE_RESERVE_MB, the memory kept for
+// the rest of the service when the text routes' bounds are sized from the
+// container's memory limit, in MiB. Unset, negative or unparsable gives the
+// default (logged when invalid).
+func parseTextServiceReserveBytes() int64 {
+	const mib = 1 << 20
+	return int64(parseNonNegativeInt("TEXT_SERVICE_RESERVE_MB", int(constants.TextServiceReserveBytes/mib))) * mib
+}
+
+// parseNonNegativeInt reads the environment variable name as an integer of 0 or
+// more. Unset gives def; a negative or unparsable value is logged and gives def.
+func parseNonNegativeInt(name string, def int) int {
+	raw := os.Getenv(name)
+	if raw == "" {
+		return def
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 0 {
+		slog.Warn("invalid "+name+", using the default", "value", raw, "default", def)
+		return def
+	}
+	return n
 }
 
 // normalizeLFXEnvironment maps raw LFX_ENVIRONMENT values to dev|staging|prod.

@@ -78,6 +78,7 @@ The service is a stateless HTTP proxy built using a clean architecture pattern:
 - **ITX Past Meeting Operations**: Full CRUD operations for past meeting records via ITX API
 - **ITX Past Meeting Summary Operations**: Retrieve, update and delete AI-generated meeting summaries; recordings and transcripts can be deleted too
 - **Past Meeting Chat**: Read the chat saved with a past meeting's recording as parsed text, fetched server side from the recording record's CHAT file (not proxied from ITX)
+- **Past Meeting Transcript**: Read the transcript saved with a past meeting's recording in speaker turns, paged, fetched server side from the recording record's TRANSCRIPT file (not proxied from ITX, nothing stored)
 - **ITX Past Meeting Participant Operations**: Add, update, and delete past meeting participants
 - **ITX Attachment Operations**: Create, read, update, delete, presign, and download attachments on both active meetings and past meetings, and list the attachments of an active meeting. A meeting attachment applies to all occurrences or, through an optional `occurrence_id`, to one single occurrence
 - **Event Processing**: NATS JetStream KV bucket watching for v1→v2 data sync (12 event families)
@@ -449,6 +450,12 @@ Access the live docs when the service is running:
 |----------|--------|-------------|
 | `/itx/past_meetings/{meeting_and_occurrence_id}/chat` | GET | Get the chat saved with the recording, parsed into messages (no provider links) |
 
+#### ITX Past Meeting Transcript Operations
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/itx/past_meetings/{past_meeting_id}/transcript` | GET | Get the transcript saved with the recording in speaker turns, paged by turns under 40,000 characters (no provider links; `410` when the provider no longer serves the file; `429` over the caller's fetch limit and `503` when the replica is busy, each with `Retry-After`) |
+
 #### ITX Past Meeting Participant Operations
 
 | Endpoint | Method | Description |
@@ -527,6 +534,15 @@ Load the private key from file: `export ITX_CLIENT_PRIVATE_KEY="$(cat path/to/pr
 | Variable | Description | Default |
 |----------|-------------|---------|
 | `USER_SERVICE_BASE_URL` | v1 API gateway base URL for preferred-email RPC | Per `LFX_ENVIRONMENT` |
+
+### Text Fetch Rate Limit (Optional)
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `TEXT_FETCH_RATE_LIMIT` | Requests that fetch a file to read as text (the transcript route) a caller may make per minute, per replica; `0` turns it off; `429` with `Retry-After` over it | `10` |
+| `TEXT_FETCH_MAX_CONCURRENT` | Most of those requests that may fetch and parse files at once on one replica, across all callers, lowered at startup to what the container's memory holds (never below 1); `0` sets no ceiling; past it a request waits up to 2 s for a place, then answers `503` with `Retry-After`, without spending the caller's limit | `5` |
+| `TEXT_CACHE_MAX_MB` | Total size of the in-memory text cache (parsed transcripts), in MiB, lowered to an eighth of the container's memory limit when smaller; `0` keeps nothing | `32` |
+| `TEXT_SERVICE_RESERVE_MB` | Memory kept for the rest of the service when the bound on fetches at once is sized from the container's memory limit, in MiB | `128` |
 
 ### LFID Invite Configuration (Optional)
 

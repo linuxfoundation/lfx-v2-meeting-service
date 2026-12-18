@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"sync"
 	"syscall"
 	"time"
@@ -22,6 +23,7 @@ import (
 	"github.com/nats-io/nats.go/jetstream"
 
 	apieventing "github.com/linuxfoundation/lfx-v2-meeting-service/cmd/meeting-api/eventing"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/cgrouplimits"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/chatfile"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/eventing"
@@ -30,8 +32,10 @@ import (
 	natsinfra "github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/nats"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/userservice"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/ratelimit"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/service"
 	itxservice "github.com/linuxfoundation/lfx-v2-meeting-service/internal/service/itx"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textcache"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/utils"
 )
@@ -198,7 +202,7 @@ func run() int {
 	if committeeAuthzNatsConn != nil {
 		recordingRecords = natsinfra.NewLazyRecordingRecordReader(v1ObjectsBucketBinder(committeeAuthzNatsConn), slog.Default())
 	} else {
-		slog.WarnContext(ctx, "NATS_URL not set; past meeting chat retrieval unavailable")
+		slog.WarnContext(ctx, "NATS_URL not set; past meeting chat and transcript retrieval unavailable")
 	}
 	chatFileFetcher := chatfile.NewFetcher(constants.PastMeetingChatFetchTimeout, nil)
 
@@ -207,6 +211,36 @@ func run() int {
 	itxPastMeetingService := itxservice.NewPastMeetingService(itxClient.PastMeetings(), itxClient.Meetings(), idMapper, userMetadataReader)
 	itxPastMeetingSummaryService := itxservice.NewPastMeetingSummaryService(itxClient.PastMeetingSummaries(), userMetadataReader, pastMeetingAuthz)
 	itxPastMeetingChatService := itxservice.NewPastMeetingChatService(recordingRecords, chatFileFetcher, constants.PastMeetingChatMaxBytes)
+	// The transcript route reads the same record and fetches with the same fetcher and bounds.
+	// One per-caller budget, one bound on fetches at once, and one text cache, for
+	// every route that fetches a file to read as text.
+	// The cache and the bound on fetches at once are sized from the container's
+	// memory limit, read from its cgroup; the configured values are ceilings.
+	containerLimits := readContainerLimits(ctx)
+	configuredCacheBytes := parseTextCacheMaxBytes()
+	textCacheBytes := textCacheBytesFor(configuredCacheBytes, containerLimits.MemoryBytes)
+	if textCacheBytes < configuredCacheBytes {
+		slog.WarnContext(ctx, "text cache bound lowered to fit the container's memory limit", "cache_bytes", textCacheBytes)
+	}
+	textCache := textcache.New(textCacheBytes, constants.TextCacheMaxEntryBytes, constants.TextCacheTTL)
+	textServiceReserve := parseTextServiceReserveBytes()
+	configuredPlaces := parseTextFetchMaxConcurrent()
+	fetchBounds := textFetchBounds{
+		limiter: ratelimit.New(parseTextFetchRateLimit(), constants.TextFetchRateWindow),
+		places: textFetchPlacesFor(configuredPlaces, containerLimits.MemoryBytes, textServiceReserve,
+			textCacheBytes, constants.TextFetchServiceBytes),
+	}
+	fetchBounds.gate = ratelimit.NewWaitingGate(fetchBounds.places, constants.TextFetchGateWait,
+		constants.TextFetchWaitersPerPlace*fetchBounds.places)
+	if fetchBounds.places != configuredPlaces {
+		slog.WarnContext(ctx, "text fetch bound sized to the container's memory limit",
+			"places", fetchBounds.places, "configured", configuredPlaces)
+	}
+	itxPastMeetingTranscriptService := itxservice.NewPastMeetingTranscriptService(recordingRecords, chatFileFetcher,
+		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars).
+		WithRecordLimit(constants.PastMeetingTranscriptMaxRecordBytes).
+		WithFetchLimit(fetchBounds.limiter).WithFetchGate(fetchBounds.gate).WithCache(textCache)
+	setGoMemoryLimit(ctx, containerLimits.MemoryBytes, 0)
 	itxPastMeetingParticipantService := itxservice.NewPastMeetingParticipantService(itxClient.Participants(), idMapper, userMetadataReader)
 	itxMeetingAttachmentService := itxservice.NewMeetingAttachmentService(itxClient.MeetingAttachments(), userMetadataReader)
 	itxPastMeetingAttachmentService := itxservice.NewPastMeetingAttachmentService(itxClient.PastMeetingAttachments(), userMetadataReader)
@@ -299,6 +333,7 @@ func run() int {
 		itxPastMeetingService,
 		itxPastMeetingSummaryService,
 		itxPastMeetingChatService,
+		itxPastMeetingTranscriptService,
 		itxPastMeetingParticipantService,
 		itxMeetingAttachmentService,
 		itxPastMeetingAttachmentService,
@@ -441,4 +476,74 @@ func startPreferredEmailResponder(ctx context.Context, env environment, natsURL 
 
 	slog.InfoContext(ctx, "preferred_email RPC responder initialized")
 	return responder, nc
+}
+
+// readContainerLimits reads the container's memory and CPU limits from its cgroup.
+// Unknown limits are no limits: the text routes then run as configured, and that is
+// logged.
+func readContainerLimits(ctx context.Context) cgrouplimits.Limits {
+	limits, err := cgrouplimits.Read(cgrouplimits.DefaultRoot)
+	if err != nil {
+		slog.With(logging.ErrKey, err).WarnContext(ctx, "container limits could not be read; the text routes run as configured")
+		return cgrouplimits.Limits{}
+	}
+	return limits
+}
+
+// textCacheBytesFor bounds the shared text cache to an eighth of the container's
+// memory limit, when one is set, so a small pod keeps a small cache.
+func textCacheBytesFor(configured, memoryLimitBytes int64) int64 {
+	if memoryLimitBytes > 0 && configured > memoryLimitBytes/8 {
+		return memoryLimitBytes / 8
+	}
+	return configured
+}
+
+// textFetchPlacesFor sizes the bound on fetches at once from the container's
+// memory limit, as many reads of perPlace bytes as fit beside the service's
+// reserve and the text cache, never fewer than one (the route needs one to work
+// at all) and never more than configured. configured 0 sets no ceiling. With no
+// known limit, the configured value stands.
+func textFetchPlacesFor(configured int, memoryLimitBytes, reserveBytes, cacheBytes, perPlaceBytes int64) int {
+	if memoryLimitBytes <= 0 || perPlaceBytes <= 0 {
+		return configured
+	}
+	fit := max(1, int((memoryLimitBytes-reserveBytes-cacheBytes)/perPlaceBytes))
+	if configured > 0 && configured < fit {
+		return configured
+	}
+	return fit
+}
+
+// goMemoryLimitFor is the Go memory limit for a container of memoryLimitBytes
+// whose child processes may use childBytes of it: nine tenths of the rest, so
+// the collector works harder before the container's limit is reached. 0 when
+// the container's limit is unknown.
+func goMemoryLimitFor(memoryLimitBytes, childBytes int64) int64 {
+	rest := memoryLimitBytes - childBytes
+	if memoryLimitBytes <= 0 || rest <= 0 {
+		return 0
+	}
+	return rest / 10 * 9
+}
+
+// setGoMemoryLimit sets Go's memory limit from the container's, unless GOMEMLIMIT
+// is set, in which case the runtime has already applied it.
+func setGoMemoryLimit(ctx context.Context, memoryLimitBytes, childBytes int64) {
+	if os.Getenv("GOMEMLIMIT") != "" {
+		return
+	}
+	if limit := goMemoryLimitFor(memoryLimitBytes, childBytes); limit > 0 {
+		debug.SetMemoryLimit(limit)
+		slog.InfoContext(ctx, "Go memory limit set from the container's", "limit_bytes", limit)
+	}
+}
+
+// textFetchBounds are the bounds shared by every route that fetches a file to read
+// as text: the per-caller limit, and the gate on fetches at once with its number
+// of places (0: no bound).
+type textFetchBounds struct {
+	limiter *ratelimit.Limiter
+	gate    *ratelimit.Gate
+	places  int
 }
