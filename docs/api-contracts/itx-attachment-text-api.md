@@ -108,7 +108,7 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | `422 Unprocessable Entity` | The file does not parse as its format: damaged, truncated, or of another type than its record claims (a missing or malformed main part, a parser panic) | `this file is damaged or is not the type it claims` |
 | `422 Unprocessable Entity` | The extraction spent its limits: the `.docx`/`.pptx` entry cap, or the 20-second budget or the child's memory limit | `this file is too complex to read within the service's limits` |
 | `429 Too Many Requests` | The caller is over its fetch limit (below), on a request the cache does not answer. A `Retry-After` header gives the seconds until the caller's next request is allowed | `too many requests; please try again shortly` |
-| `503 Service Unavailable` | ITX or the file host unavailable, a timeout of the ITX request or the file fetch (an extraction past its 20-second budget answers `422` instead), another non-2xx, no extraction slot free within 5 seconds, the replica already running as many fetching requests as it allows at once (`TEXT_FETCH_MAX_CONCURRENT`, shared with the transcript route; checked before the caller's limit, so it spends none of it), the temporary file that cannot be written, or an extraction child that cannot start or run in the deployment (logged as an error) . Only the two that waiting resolves, no slot free in time and the bound on fetches at once reached, carry a `Retry-After` header (5 seconds) | `file could not be retrieved; please retry` |
+| `503 Service Unavailable` | ITX or the file host unavailable, a timeout of the ITX request or the file fetch (an extraction past its 20-second budget answers `422` instead), another non-2xx, no extraction slot free within 5 seconds, the replica already running as many fetching requests as it allows at once (`TEXT_FETCH_MAX_CONCURRENT`, shared with the transcript route; checked before the caller's limit, so it spends none of it), the temporary file that cannot be written, or an extraction child that cannot start or run in the deployment (logged as an error) . Only the two that waiting resolves, no slot free in time and no fetch place free within 2 seconds (or too many already waiting for one), carry a `Retry-After` header (5 seconds) | `file could not be retrieved; please retry` |
 | `503 Service Unavailable` | The container's limits cannot hold one extraction, so the routes are off in this environment (below) | `attachment text is not available in this environment` |
 
 ## How a file is read
@@ -145,7 +145,7 @@ At startup the service reads its container's memory and CPU limits from its cgro
 
 - a slot needs the child's allowance (`ATTACHMENT_TEXT_EXTRACT_MEMORY_MB`) plus what a child holds at start (4 MiB) plus what the service holds for it (20 MiB): 152 MiB with the defaults;
 - beside the slots, the service keeps a reserve for everything else it does (`TEXT_SERVICE_RESERVE_MB`, 128 MiB, shared with the transcript route's sizing) and the cache's bound (32 MiB, or an eighth of the memory limit when that is lower);
-- each fetch place the slots leave free (`TEXT_FETCH_MAX_CONCURRENT`, at most 3, shared with the transcript route and itself sized to the container's memory) may hold a transcript read at the same time: 16 MiB each (a transcript at its 8 MiB per-record bound, read line by line; see the transcript contract's "Fetches at once"). With no bound set (`0`), nothing is counted for them;
+- each fetch place the slots leave free (`TEXT_FETCH_MAX_CONCURRENT`, at most 5, shared with the transcript route and itself sized to the container's memory) may hold a transcript read at the same time: 16 MiB each (a transcript at its 8 MiB per-record bound, read line by line; see the transcript contract's "Fetches at once"). With no bound set (`0`), nothing is counted for them;
 - a CPU limit below `ATTACHMENT_TEXT_MIN_CPU_MILLICORES` (250m: at that share, the 20-second budget is 5 seconds of CPU time; `0` skips the check) runs no slot.
 
 When fewer slots fit than `ATTACHMENT_TEXT_EXTRACT_CONCURRENCY` asks for, it runs those (logged once at startup). When none fits, the attachment text routes are off: both answer `503 attachment text is not available in this environment`, before any read. The rest of the service, the transcript route included, runs as usual; that is logged once at startup. No limit set, or none readable, runs the slots as configured (an unreadable limit is logged).
@@ -164,7 +164,7 @@ Go's memory limit, which the service sets at startup from the container's limit 
 | Temporary directory / its volume | `/tmp/attachment-text` / 64 MiB `emptyDir` | `ATTACHMENT_TEXT_TMP_DIR`, chart `attachmentText.tempDir` |
 | Service reserve / minimum CPU, for the slots that fit | 128 MiB / 250m | `TEXT_SERVICE_RESERVE_MB`, `ATTACHMENT_TEXT_MIN_CPU_MILLICORES` |
 | Fetches per caller | 5 per minute, per replica | `TEXT_FETCH_RATE_LIMIT` |
-| Fetching requests at once, across callers and the transcript route, per replica | at most 3, fewer when the container's memory holds fewer; a request past it answers `503`, with `Retry-After`, without spending the caller's budget | `TEXT_FETCH_MAX_CONCURRENT` |
+| Fetching requests at once, across callers and the transcript route, per replica | at most 5, fewer when the container's memory holds fewer; a request past it waits up to 2 s for a place (two waiting per place at most, past that refused at once), then answers `503`, with `Retry-After`, without spending the caller's budget | `TEXT_FETCH_MAX_CONCURRENT` |
 | Wait for a slot | 5 s | `ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT` |
 | Extracted text | 2,000,000 characters | `constants.AttachmentTextMaxChars` |
 | `.docx` / `.pptx` archive | 5,000 entries; 100 MiB decompressed over all parts read | `constants.AttachmentTextMaxZipEntries`, `constants.AttachmentTextMaxZipBytes` |
@@ -179,9 +179,9 @@ The extraction children run in the service's container, so their memory counts a
 |---|---|
 | 2 extraction children: 128 MiB each that the data segment may grow, plus what is resident at start (4 MiB) | 264 MiB |
 | In the service, per slot: the child's output being decoded (up to 12 MiB) and the decoded text (up to 8 MiB); the fetched file is on disk; 2 slots | 40 MiB |
-| A transcript read in the fetch place the 2 slots leave free (3 places) | 16 MiB |
+| A transcript read in each of the 3 fetch places the 2 slots leave free (5 places) | 48 MiB |
 | The cache | 32 MiB |
-| **Total** | **about 352 MiB** |
+| **Total** | **about 384 MiB** |
 
 The total does not count starting writable mappings of a child that become resident during an extraction.
 
@@ -189,13 +189,13 @@ What a deployment needs, with the defaults (the same rule the service applies at
 
 | | Memory limit | CPU limit |
 |---|---|---|
-| Below this, the routes are off | 344 MiB (reserve 128 + cache 32 + one slot 152 + two transcript reads 32) | 250m |
-| Both slots | 480 MiB (reserve 128 + cache 32 + two slots 304 + one transcript read 16) | 250m |
+| Below this, the routes are off | 376 MiB (reserve 128 + cache 32 + one slot 152 + four transcript reads 64) | 250m |
+| Both slots | 512 MiB (reserve 128 + cache 32 + two slots 304 + three transcript reads 48) | 250m |
 | Recommended | 512 MiB (the chart's default) | 500m (the chart's default) |
 
-A deployment that overrides the chart's limits with smaller ones gets less: at 256 MiB of memory, or a CPU limit under 250m, the attachment text routes are off (`503 attachment text is not available in this environment`) while the transcript route runs, with 3 fetch places. Turning these routes on there needs the limits raised to the recommended ones first.
+A deployment that overrides the chart's limits with smaller ones gets less: at 256 MiB of memory, or a CPU limit under 250m, the attachment text routes are off (`503 attachment text is not available in this environment`) while the transcript route runs, with 5 fetch places. Turning these routes on there needs the limits raised to the recommended ones first.
 
-The temporary volume needs 64 MiB of the node's ephemeral storage. The chart's default limit, 512 MiB, holds both slots and a transcript read with 32 MiB beside the 128 MiB reserve; that is not guaranteed headroom for the rest of the service, since the estimate leaves out the resident pages above. The pod's limit has to stay above the service's own peak use plus what the children and the cache use at their peak; below that, the container can be killed under load. The startup check turns the routes off rather than run slots that do not fit, and `TEXT_SERVICE_RESERVE_MB` sets how much it keeps for the rest of the service.
+The temporary volume needs 64 MiB of the node's ephemeral storage. The chart's default limit, 512 MiB, holds both slots and three transcript reads with nothing beside the 128 MiB reserve; the reserve is not guaranteed headroom for the rest of the service, since the estimate leaves out the resident pages above. The pod's limit has to stay above the service's own peak use plus what the children and the cache use at their peak; below that, the container can be killed under load. The startup check turns the routes off rather than run slots that do not fit, and `TEXT_SERVICE_RESERVE_MB` sets how much it keeps for the rest of the service.
 
 ### What remains after these bounds
 

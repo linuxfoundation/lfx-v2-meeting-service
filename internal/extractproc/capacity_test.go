@@ -11,10 +11,10 @@ import (
 
 func TestSlotsFor(t *testing.T) {
 	const mib = int64(1) << 20
-	// The defaults: 3 fetch places shared with the transcript route, 16 MiB for each
+	// The defaults: 5 fetch places shared with the transcript route, 16 MiB for each
 	// transcript read beside the extractions.
 	needs := Needs{ReserveBytes: 128 * mib, CacheBytes: 32 * mib, SlotBytes: 152 * mib,
-		FetchPlaces: 3, FetchBytes: 16 * mib, MinCPUMillicores: 250}
+		FetchPlaces: 5, FetchBytes: 16 * mib, MinCPUMillicores: 250}
 	cases := []struct {
 		name       string
 		memory     int64
@@ -23,13 +23,12 @@ func TestSlotsFor(t *testing.T) {
 		reason     bool
 	}{
 		{"no limits: as configured", 0, 0, 2, 2, false},
-		{"the chart's default limits hold two", 512 * mib, 500, 2, 2, false},
-		{"both slots' worth exactly", 480 * mib, 0, 2, 2, false},
-		{"a byte below both: one", 480*mib - 1, 500, 2, 1, true},
+		{"the chart's default limits hold two, exactly", 512 * mib, 500, 2, 2, false},
+		{"a byte below both: one", 512*mib - 1, 500, 2, 1, true},
 		{"a 256 MiB pod holds none: off", 256 * mib, 500, 2, 0, true},
 		{"64 MiB holds none: off", 64 * mib, 0, 2, 0, true},
-		{"just one slot's worth, with two transcript reads beside it", 344 * mib, 0, 2, 1, true},
-		{"below one slot's worth by a byte: off", 344*mib - 1, 0, 2, 0, true},
+		{"just one slot's worth, with four transcript reads beside it", 376 * mib, 0, 2, 1, true},
+		{"below one slot's worth by a byte: off", 376*mib - 1, 0, 2, 0, true},
 		{"CPU below the minimum: off, whatever the memory", 0, 50, 2, 0, true},
 		{"CPU at the minimum", 512 * mib, 250, 2, 2, false},
 	}
