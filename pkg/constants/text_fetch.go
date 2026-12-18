@@ -15,4 +15,11 @@ const (
 	TextFetchRateLimit = 10
 	// TextFetchRateWindow is the sliding window the limit counts over.
 	TextFetchRateWindow = time.Minute
+	// TextFetchMaxConcurrent is the number of requests, across all callers, that
+	// may fetch and parse files at once on one replica (environment:
+	// TEXT_FETCH_MAX_CONCURRENT; 0 sets no bound). It bounds the memory those
+	// requests hold together: for one TRANSCRIPT file at its 5 MiB cap, parsing
+	// allocates about 36 MiB on top of the bytes read, and the turns keep about
+	// 5 MiB until the page is built (BenchmarkParseAtCap in internal/webvtt).
+	TextFetchMaxConcurrent = 4
 )

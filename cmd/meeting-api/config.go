@@ -151,14 +151,28 @@ func parseNATSRespondersEnabled() bool {
 // gives the default; 0 turns the limit off; a negative or unparsable value is
 // logged and gives the default.
 func parseTextFetchRateLimit() int {
-	raw := os.Getenv("TEXT_FETCH_RATE_LIMIT")
+	return parseNonNegativeInt("TEXT_FETCH_RATE_LIMIT", constants.TextFetchRateLimit)
+}
+
+// parseTextFetchMaxConcurrent parses TEXT_FETCH_MAX_CONCURRENT, the requests that
+// may fetch and parse files at once on one replica, across all callers. Unset
+// gives the default; 0 sets no bound; a negative or unparsable value is logged
+// and gives the default.
+func parseTextFetchMaxConcurrent() int {
+	return parseNonNegativeInt("TEXT_FETCH_MAX_CONCURRENT", constants.TextFetchMaxConcurrent)
+}
+
+// parseNonNegativeInt reads the environment variable name as an integer of 0 or
+// more. Unset gives def; a negative or unparsable value is logged and gives def.
+func parseNonNegativeInt(name string, def int) int {
+	raw := os.Getenv(name)
 	if raw == "" {
-		return constants.TextFetchRateLimit
+		return def
 	}
 	n, err := strconv.Atoi(raw)
 	if err != nil || n < 0 {
-		slog.Warn("invalid TEXT_FETCH_RATE_LIMIT, using the default", "value", raw, "default", constants.TextFetchRateLimit)
-		return constants.TextFetchRateLimit
+		slog.Warn("invalid "+name+", using the default", "value", raw, "default", def)
+		return def
 	}
 	return n
 }

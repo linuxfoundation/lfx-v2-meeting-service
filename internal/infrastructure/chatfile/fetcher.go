@@ -1,8 +1,12 @@
 // Copyright The Linux Foundation and each contributor to LFX.
 // SPDX-License-Identifier: MIT
 
-// Package chatfile fetches text recording files (such as a saved chat) from the
-// provider links held in a recording record.
+// Package chatfile fetches text recording files from the provider links held in
+// a recording record: the saved chat and the transcript, despite the package's
+// name. The errors that tell a link the provider no longer serves (a
+// *StatusError, an HTML page) are classified here for both; what each route
+// answers for them is the route's choice (the transcript route answers 410, the
+// chat route 503).
 //
 // Those links are bearer links: anyone holding one can download the file. The
 // fetcher therefore treats the URL as a secret: it is never logged, never put on

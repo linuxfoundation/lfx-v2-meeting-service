@@ -106,7 +106,7 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | `410 Gone` | The link of a transcript file no longer serves the file, which a retry does not fix: the provider answers `403`, `404` or `410`, or answers a `2xx` with an HTML page instead of the file (by its `text/html` label or by its content). An expired link answers `200` with an HTML error page | `transcript is no longer available from the recording provider` |
 | `429 Too Many Requests` | The caller made more fetching requests in the last minute than its limit allows (see Rate limit). Checked after the record is read and a `TRANSCRIPT` file found, before any fetch | `too many requests; please try again shortly` |
 | `500 Internal Server Error` | The recording record exists but cannot be decoded (logged at error level with the identifier only, never the record contents) | `transcript record could not be decoded` |
-| `503 Service Unavailable` | NATS not configured at startup (no recording record reader); the `v1-objects` bucket not yet bound (bound lazily on first use, as for the chat route); a KV read failure; any other failure to fetch a transcript file as WebVTT: link not `https`, connection failure, timeout, any other non-2xx status (`5xx`, `401`, `429` and the rest, decided by the status whatever the body), a content type other than `text/*`, `text/html` or `application/octet-stream`, or a body without the `WEBVTT` signature. One failing file fails the whole request: never a partial transcript | `transcript could not be retrieved; please retry`, `recording record store unavailable`, `recording record could not be read` |
+| `503 Service Unavailable` | NATS not configured at startup (no recording record reader); the `v1-objects` bucket not yet bound (bound lazily on first use, as for the chat route); a KV read failure; any other failure to fetch a transcript file as WebVTT: link not `https`, connection failure, timeout, any other non-2xx status (`5xx`, `401`, `429` and the rest, decided by the status whatever the body), a content type other than `text/*`, `text/html` or `application/octet-stream`, or a body without the `WEBVTT` signature; the replica already running as many fetches as it allows at once (see Fetches at once), checked before the caller's limit so it spends none of it. One failing file fails the whole request: never a partial transcript | `transcript could not be retrieved; please retry`, `recording record store unavailable`, `recording record could not be read` |
 
 ## Bounds
 
@@ -119,12 +119,19 @@ All errors use the service's standard `{ "code": "<status>", "message": "<text>"
 | Redirects followed per fetch | at most 5, `https` only, with the `Referer` header removed | `internal/infrastructure/chatfile` |
 | Files per request | every `TRANSCRIPT` file of the record, fetched sequentially, each under its own timeout | `internal/service/itx/past_meeting_transcript_service.go` |
 | Fetching requests per caller | 10 in any minute; `0` turns the limit off | `TEXT_FETCH_RATE_LIMIT`, `constants.TextFetchRateLimit` |
+| Fetching requests at once, across callers, per replica | 4; `0` sets no bound | `TEXT_FETCH_MAX_CONCURRENT`, `constants.TextFetchMaxConcurrent` |
 
 ### Rate limit
 
 Each caller may make 10 requests that fetch files in any rolling minute, by default. The caller is the principal the gateway passes in its token. The budget is shared with the attachment text routes, once they exist: one count per caller across them. Only a request that goes on to fetch counts; one answered without a fetch (`400`, `404`, `500`, or a refused request) does not. A request over the limit answers `429` and is not counted, so waiting is enough.
 
 The count is kept in each replica's memory. The chart runs one replica by default; a deployment with several lets a caller make up to the limit on each of them.
+
+### Fetches at once
+
+The per-caller limit does not bound the memory of many callers at once, so each replica also runs at most 4 fetching requests at a time, by default, across all callers. A request that would fetch while 4 are running answers `503` at once, without waiting and without spending the caller's budget. Its place is held from before the first file is fetched until the last one is parsed.
+
+What one request holds: for one `TRANSCRIPT` file at the 5 MB cap, the file's bytes, about 36 MiB allocated while it is parsed (most of it short-lived), and about 5 MiB of turns kept until the page is built, per file of the record. `BenchmarkParseAtCap` in `internal/webvtt` measures these (`go test -run '^$' -bench ParseAtCap ./internal/webvtt/`). Typical transcripts are far below the cap. The bound and the chart's `TEXT_FETCH_MAX_CONCURRENT` are set together with the container's memory limit.
 
 ## Provider assumptions
 
