@@ -176,7 +176,7 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 | `from_occurrence_id` | string | First occurrence the reset covers (Unix timestamp) |
 | `single_occurrence` | bool | `true` when only the occurrence in `from_occurrence_id` is covered; `false` when it and every later occurrence are |
 | `reset_at` | string (RFC3339) | When the reset was recorded. Kept for audit; it is the freshness fallback only when `ics_sequence` is absent |
-| `ics_sequence` | int (optional) | SEQUENCE of the updated invite that asks guests to answer again. Omitted for resets recorded before sequences were tracked |
+| `ics_sequence` | int (optional) | SEQUENCE of the updated invite that asks guests to answer again. Omitted for resets recorded before sequences were tracked, and when the sequence is zero, which means not recorded |
 
 An RSVP is stale for an occurrence a reset covers when the reset has an `ics_sequence` and the RSVP's `ics_sequence` is absent or lower. A reset without a sequence falls back to comparing `reset_at` with the RSVP's `modified_at`. An RSVP is never stale when no occurrence is being evaluated.
 

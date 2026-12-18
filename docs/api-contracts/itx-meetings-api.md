@@ -762,7 +762,7 @@ x-scope: manage:zoom
 
 ### Response Reset Object
 
-Returned in `response_resets` on the meeting response (omitted when there are none). Each entry records a schedule change that asks guests to answer again. The proxy passes the list through unchanged; it is never accepted in a request.
+Returned in `response_resets` on the meeting response (omitted when there are none). Each entry records a schedule change that asks guests to answer again. The proxy passes the list through, omitting `single_occurrence` when it is `false` (an omitted `single_occurrence` means `false`); it is never accepted in a request.
 
 ```json
 {
@@ -778,9 +778,9 @@ Returned in `response_resets` on the meeting response (omitted when there are no
 | `from_occurrence_id` | string | First occurrence the reset covers (Unix timestamp) |
 | `single_occurrence` | bool | `true` when only that occurrence is covered; `false` when it and every later occurrence are |
 | `reset_at` | string (RFC3339) | When the reset was recorded |
-| `ics_sequence` | int (optional) | SEQUENCE of the updated invite that asks guests to answer again; omitted for older resets |
+| `ics_sequence` | int (optional) | SEQUENCE of the updated invite that asks guests to answer again; omitted for older resets, and when the sequence is zero (not recorded) |
 
-An RSVP made before a covering reset is stale when its `ics_sequence` (returned by the meeting responses endpoint as `ics_sequence`) is absent or lower than the reset's.
+When a covering reset has an `ics_sequence`, an RSVP is stale when its own `ics_sequence` (returned by the meeting responses endpoint as `ics_sequence`) is absent or lower than the reset's, whenever the RSVP arrived. When the reset has no `ics_sequence`, `reset_at` is compared with the RSVP's `modified_at`: an RSVP last modified before `reset_at` is stale.
 
 ### Occurrence Object
 
