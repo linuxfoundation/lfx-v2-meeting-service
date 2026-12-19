@@ -455,14 +455,54 @@ func (p *NATSPublisher) PublishPastMeetingParticipantEvent(ctx context.Context, 
 	return nil
 }
 
+// pastMeetingArtifactIsPublic reports whether a recording, transcript or summary is indexed
+// as public: only when its past meeting is public and the artifact's own access setting
+// (recording_access, transcript_access or ai_summary_access, read from the past meeting) is
+// "public". It sets only the index document's public flag. The FGA viewer tuples written by
+// PublishPastMeetingEvent still follow the access setting alone.
+func pastMeetingArtifactIsPublic(pastMeetingVisibility, access string) bool {
+	return pastMeetingVisibility == "public" && access == "public"
+}
+
 // PublishPastMeetingRecordingEvent publishes a recording event to the indexer only; it sends no
 // FGA message (see the note at the end of the function).
 func (p *NATSPublisher) PublishPastMeetingRecordingEvent(ctx context.Context, action string, recording *models.RecordingEventData) error {
 	p.logger.InfoContext(ctx, "publishing past meeting recording event", "action", action, "recording_id", recording.ID)
 
+	indexerMsg := pastMeetingRecordingIndexerMessage(action, recording)
+
+	if err := p.publish(ctx, IndexV1PastMeetingRecordingSubject, indexerMsg); err != nil {
+		return fmt.Errorf("failed to publish recording to indexer: %w", err)
+	}
+
+	// FGA access for recordings is managed in PublishPastMeetingEvent, not here,
+	// because recording_access lives on the past meeting record. This ensures FGA
+	// stays in sync when the access setting changes without a new recording event.
+	return nil
+}
+
+// PublishPastMeetingTranscriptEvent publishes a transcript event to the indexer only; it sends no
+// FGA message (see the note at the end of the function).
+func (p *NATSPublisher) PublishPastMeetingTranscriptEvent(ctx context.Context, action string, transcript *models.TranscriptEventData) error {
+	p.logger.InfoContext(ctx, "publishing past meeting transcript event", "action", action, "transcript_id", transcript.ID)
+
+	indexerMsg := pastMeetingTranscriptIndexerMessage(action, transcript)
+
+	if err := p.publish(ctx, IndexV1PastMeetingTranscriptSubject, indexerMsg); err != nil {
+		return fmt.Errorf("failed to publish transcript to indexer: %w", err)
+	}
+
+	// FGA access for transcripts is managed in PublishPastMeetingEvent, not here,
+	// because transcript_access lives on the past meeting record.
+	return nil
+}
+
+// pastMeetingRecordingIndexerMessage builds the indexer envelope for a recording document.
+// The document is public only when pastMeetingArtifactIsPublic allows it.
+func pastMeetingRecordingIndexerMessage(action string, recording *models.RecordingEventData) indexerTypes.IndexerMessageEnvelope {
 	tags := recording.Tags()
-	isPublic := recording.RecordingAccess == "public"
-	indexerMsg := indexerTypes.IndexerMessageEnvelope{
+	isPublic := pastMeetingArtifactIsPublic(recording.Visibility, recording.RecordingAccess)
+	return indexerTypes.IndexerMessageEnvelope{
 		Action:  indexerConstants.MessageAction(action),
 		Headers: map[string]string{"authorization": authorizationHeaderValue},
 		Data:    recording,
@@ -481,25 +521,14 @@ func (p *NATSPublisher) PublishPastMeetingRecordingEvent(ctx context.Context, ac
 			Fulltext:             recording.FullText(),
 		},
 	}
-
-	if err := p.publish(ctx, IndexV1PastMeetingRecordingSubject, indexerMsg); err != nil {
-		return fmt.Errorf("failed to publish recording to indexer: %w", err)
-	}
-
-	// FGA access for recordings is managed in PublishPastMeetingEvent, not here,
-	// because recording_access lives on the past meeting record. This ensures FGA
-	// stays in sync when the access setting changes without a new recording event.
-	return nil
 }
 
-// PublishPastMeetingTranscriptEvent publishes a transcript event to the indexer only; it sends no
-// FGA message (see the note at the end of the function).
-func (p *NATSPublisher) PublishPastMeetingTranscriptEvent(ctx context.Context, action string, transcript *models.TranscriptEventData) error {
-	p.logger.InfoContext(ctx, "publishing past meeting transcript event", "action", action, "transcript_id", transcript.ID)
-
+// pastMeetingTranscriptIndexerMessage builds the indexer envelope for a transcript document.
+// The document is public only when pastMeetingArtifactIsPublic allows it.
+func pastMeetingTranscriptIndexerMessage(action string, transcript *models.TranscriptEventData) indexerTypes.IndexerMessageEnvelope {
 	tags := transcript.Tags()
-	isPublic := transcript.TranscriptAccess == "public"
-	indexerMsg := indexerTypes.IndexerMessageEnvelope{
+	isPublic := pastMeetingArtifactIsPublic(transcript.Visibility, transcript.TranscriptAccess)
+	return indexerTypes.IndexerMessageEnvelope{
 		Action:  indexerConstants.MessageAction(action),
 		Headers: map[string]string{"authorization": authorizationHeaderValue},
 		Data:    transcript,
@@ -518,14 +547,6 @@ func (p *NATSPublisher) PublishPastMeetingTranscriptEvent(ctx context.Context, a
 			Fulltext:             transcript.FullText(),
 		},
 	}
-
-	if err := p.publish(ctx, IndexV1PastMeetingTranscriptSubject, indexerMsg); err != nil {
-		return fmt.Errorf("failed to publish transcript to indexer: %w", err)
-	}
-
-	// FGA access for transcripts is managed in PublishPastMeetingEvent, not here,
-	// because transcript_access lives on the past meeting record.
-	return nil
 }
 
 // PublishPastMeetingSummaryEvent publishes a summary event to the indexer.
@@ -570,13 +591,14 @@ func pastMeetingSummaryIndexerMessage(action string, summary *models.SummaryEven
 // summary_approver as well because auditor is broader than it, and the history
 // audience must not exceed the access audience.
 //
-// Any other summary is public when ai_summary_access is "public" and is checked
-// against v1_past_meeting#ai_summary_viewer, with auditor for history.
+// Any other summary is public when its past meeting is public and ai_summary_access
+// is "public", and is checked against v1_past_meeting#ai_summary_viewer, with
+// auditor for history.
 //
 // Every publish carries the full config, so approving a summary (or revoking an
 // approval) re-indexes the document with the matching relation.
 func PastMeetingSummaryIndexingConfig(summary *models.SummaryEventData, summaryAccess string) *indexerTypes.IndexingConfig {
-	isPublic := summaryAccess == "public"
+	isPublic := pastMeetingArtifactIsPublic(summary.Visibility, summaryAccess)
 	accessRelation := "ai_summary_viewer"
 	historyRelation := "auditor"
 	if summary.AwaitingApproval() {

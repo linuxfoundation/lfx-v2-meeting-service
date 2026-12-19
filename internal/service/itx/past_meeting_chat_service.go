@@ -18,9 +18,6 @@ import (
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/models/itx"
 )
 
-// chatFileType is the provider's file_type of a saved chat in a recording record.
-const chatFileType = "CHAT"
-
 // meetingAndOccurrenceIDPattern bounds the path parameter before any KV read. The
 // record keys are hyphenated ("12343245463-1630560600000"); the colon form some
 // documents show as an example is admitted here and answered 404 by the reader,
@@ -140,7 +137,7 @@ func validateChatRequest(meetingAndOccurrenceID string, window PastMeetingChatWi
 func selectChatFiles(files []models.RecordingFile) []models.RecordingFile {
 	var chat []models.RecordingFile
 	for _, f := range files {
-		if f.FileType == chatFileType {
+		if f.FileType == constants.RecordingFileTypeChat {
 			chat = append(chat, f)
 		}
 	}

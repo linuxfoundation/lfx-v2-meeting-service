@@ -64,6 +64,9 @@ type parentPastMeetingInfo struct {
 	PrimaryCommitteeSFID string
 	RecordingAccess      string
 	TranscriptAccess     string
+	// Visibility is the past meeting's own visibility ("public" or "private"). Its artifacts are
+	// indexed as public only when it is "public".
+	Visibility string
 }
 
 // lookupParentPastMeeting fetches all key fields from the parent past meeting record in the
@@ -108,7 +111,18 @@ func lookupParentPastMeeting(
 		PrimaryCommitteeSFID: utils.GetString(pastMeetingData["committee"]),
 		RecordingAccess:      utils.GetString(pastMeetingData["recording_access"]),
 		TranscriptAccess:     utils.GetString(pastMeetingData["transcript_access"]),
+		Visibility:           pastMeetingVisibility(pastMeetingData),
 	}, nil
+}
+
+// pastMeetingVisibility returns the visibility of a past meeting record, or "" when the record
+// is a soft delete. A deleted past meeting keeps its last fields in the KV bucket, but its
+// recordings, transcripts and summaries must not be indexed as public from them.
+func pastMeetingVisibility(pastMeetingData map[string]any) string {
+	if _, deleted := softDeletedAt(pastMeetingData); deleted {
+		return ""
+	}
+	return utils.GetString(pastMeetingData["visibility"])
 }
 
 // lookupProjectFromPastMeeting fetches the project and primary committee SFID from the parent past

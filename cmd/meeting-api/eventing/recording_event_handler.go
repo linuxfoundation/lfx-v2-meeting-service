@@ -16,6 +16,7 @@ import (
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/eventing"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/v1objects"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
+	meetingconstants "github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 )
 
 // =============================================================================
@@ -97,9 +98,14 @@ func (h *EventHandlers) handlePastMeetingRecordingUpdate(
 		recordingData.TranscriptAccess = ""
 	}
 
+	// The recording and transcript are public only when the past meeting is public, so their
+	// visibility is the parent's too, not the snapshot on the recording record.
+	recordingData.Visibility = parent.Visibility
+
 	if transcriptData != nil {
 		transcriptData.Committees = committees
 		transcriptData.TranscriptAccess = recordingData.TranscriptAccess
+		transcriptData.Visibility = parent.Visibility
 	}
 
 	// Determine action (created vs updated)
@@ -212,10 +218,15 @@ func convertMapToRecordingData(
 
 	// Split recording files into recording-only and transcript-only lists.
 	// Transcript file types from Zoom: TRANSCRIPT (VTT), TIMELINE (JSON timeline).
+	// The saved chat (CHAT) is left out of both: its file holds messages sent to individual
+	// participants, and the chat route is the only path that serves it, filtered.
 	// All other file types (MP4, M4A, CC, etc.) belong to the recording.
 	var recordingFiles []models.RecordingFile
 	var transcriptFiles []models.RecordingFile
 	for _, rawFile := range rawRecording.RecordingFiles {
+		if rawFile.FileType == meetingconstants.RecordingFileTypeChat {
+			continue
+		}
 		recordingStart, _ := parseTime(rawFile.RecordingStart)
 		recordingEnd, _ := parseTime(rawFile.RecordingEnd)
 
