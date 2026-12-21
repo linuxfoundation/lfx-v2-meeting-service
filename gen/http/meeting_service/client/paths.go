@@ -179,6 +179,11 @@ func GetItxPastMeetingChatMeetingServicePath(meetingAndOccurrenceID string) stri
 	return fmt.Sprintf("/itx/past_meetings/%v/chat", meetingAndOccurrenceID)
 }
 
+// GetItxPastMeetingTranscriptMeetingServicePath returns the URL path to the Meeting Service service get-itx-past-meeting-transcript HTTP endpoint.
+func GetItxPastMeetingTranscriptMeetingServicePath(pastMeetingID string) string {
+	return fmt.Sprintf("/itx/past_meetings/%v/transcript", pastMeetingID)
+}
+
 // CreateItxPastMeetingParticipantMeetingServicePath returns the URL path to the Meeting Service service create-itx-past-meeting-participant HTTP endpoint.
 func CreateItxPastMeetingParticipantMeetingServicePath(pastMeetingID string) string {
 	return fmt.Sprintf("/itx/past_meetings/%v/participants", pastMeetingID)
@@ -234,6 +239,11 @@ func GetItxMeetingAttachmentDownloadMeetingServicePath(meetingID string, attachm
 	return fmt.Sprintf("/itx/meetings/%v/attachments/%v/download", meetingID, attachmentID)
 }
 
+// GetItxMeetingAttachmentTextMeetingServicePath returns the URL path to the Meeting Service service get-itx-meeting-attachment-text HTTP endpoint.
+func GetItxMeetingAttachmentTextMeetingServicePath(meetingID string, attachmentID string) string {
+	return fmt.Sprintf("/itx/meetings/%v/attachments/%v/text", meetingID, attachmentID)
+}
+
 // CreateItxPastMeetingAttachmentMeetingServicePath returns the URL path to the Meeting Service service create-itx-past-meeting-attachment HTTP endpoint.
 func CreateItxPastMeetingAttachmentMeetingServicePath(meetingAndOccurrenceID string) string {
 	return fmt.Sprintf("/itx/past_meetings/%v/attachments", meetingAndOccurrenceID)
@@ -262,4 +272,9 @@ func CreateItxPastMeetingAttachmentPresignMeetingServicePath(meetingAndOccurrenc
 // GetItxPastMeetingAttachmentDownloadMeetingServicePath returns the URL path to the Meeting Service service get-itx-past-meeting-attachment-download HTTP endpoint.
 func GetItxPastMeetingAttachmentDownloadMeetingServicePath(meetingAndOccurrenceID string, attachmentID string) string {
 	return fmt.Sprintf("/itx/past_meetings/%v/attachments/%v/download", meetingAndOccurrenceID, attachmentID)
+}
+
+// GetItxPastMeetingAttachmentTextMeetingServicePath returns the URL path to the Meeting Service service get-itx-past-meeting-attachment-text HTTP endpoint.
+func GetItxPastMeetingAttachmentTextMeetingServicePath(meetingAndOccurrenceID string, attachmentID string) string {
+	return fmt.Sprintf("/itx/past_meetings/%v/attachments/%v/text", meetingAndOccurrenceID, attachmentID)
 }

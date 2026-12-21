@@ -123,6 +123,74 @@ var PreconditionFailedError = Type("PreconditionFailedError", func() {
 	Required("code", "message")
 })
 
+// TooManyRequestsError is the DSL type for a 429 Too Many Requests error: the caller
+// made more requests than its limit allows.
+var TooManyRequestsError = Type("TooManyRequestsError", func() {
+	Attribute("code", String, "HTTP status code", func() {
+		Example("429")
+	})
+	Attribute("message", String, "Error message", func() {
+		Example("too many requests; please try again shortly")
+	})
+	Attribute("retry_after", Int, "Seconds until the caller's next request is allowed (Retry-After header)", func() {
+		Example(12)
+	})
+	Required("code", "message")
+})
+
+// TextFetchUnavailableError is the 503 of the routes that fetch a file to read as
+// text: the standard body, and a Retry-After header when waiting helps (the
+// replica is already running as many fetches as it allows). The other routes keep
+// ServiceUnavailableError.
+var TextFetchUnavailableError = Type("TextFetchUnavailableError", func() {
+	Attribute("code", String, "HTTP status code", func() {
+		Example("503")
+	})
+	Attribute("message", String, "Error message", func() {
+		Example("transcript could not be retrieved; please retry")
+	})
+	Attribute("retry_after", Int, "Seconds to wait before retrying, when waiting helps (Retry-After header)", func() {
+		Example(5)
+	})
+	Required("code", "message")
+})
+
+// UnsupportedMediaTypeError is the DSL type for a 415 Unsupported Media Type error: the
+// resource's media type cannot be served by the operation.
+var UnsupportedMediaTypeError = Type("UnsupportedMediaTypeError", func() {
+	Attribute("code", String, "HTTP status code", func() {
+		Example("415")
+	})
+	Attribute("message", String, "Error message", func() {
+		Example("this file type cannot be read as text")
+	})
+	Required("code", "message")
+})
+
+// GoneError is the DSL type for a 410 Gone error: the record still names the resource,
+// but its upstream copy is no longer served.
+var GoneError = Type("GoneError", func() {
+	Attribute("code", String, "HTTP status code", func() {
+		Example("410")
+	})
+	Attribute("message", String, "Error message", func() {
+		Example("The resource is no longer available.")
+	})
+	Required("code", "message")
+})
+
+// UnprocessableEntityError is the DSL type for a 422 Unprocessable Entity error: the
+// resource exists but cannot be processed as asked.
+var UnprocessableEntityError = Type("UnprocessableEntityError", func() {
+	Attribute("code", String, "HTTP status code", func() {
+		Example("422")
+	})
+	Attribute("message", String, "Error message", func() {
+		Example("no text could be extracted from this file")
+	})
+	Required("code", "message")
+})
+
 // InternalServerError is the DSL type for an internal server error.
 var InternalServerError = Type("InternalServerError", func() {
 	Attribute("code", String, "HTTP status code", func() {

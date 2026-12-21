@@ -913,6 +913,144 @@ paths:
                 - http
             security:
                 - jwt_header_Authorization: []
+    /itx/meetings/{meeting_id}/attachments/{attachment_id}/text:
+        get:
+            tags:
+                - Meeting Service
+            summary: get-itx-meeting-attachment-text Meeting Service
+            description: 'Get one page of the text of a meeting attachment''s file, extracted on request. Readable formats: PDF (pages marked [page N]), plain text, Markdown, CSV, Word (.docx) and PowerPoint (.pptx, slides marked [slide N], speaker notes after Notes:). offset and limit count characters (Unicode code points) of the extracted text; a page ends at a line break, else a space, in its last 2,000 characters. The text is kept in memory for 15 minutes, keyed by the file''s identity, so a replaced file is read again. The response carries no file link, storage key or uploader identity.'
+            operationId: Meeting Service#get-itx-meeting-attachment-text
+            parameters:
+                - name: v
+                  in: query
+                  description: Version of the API
+                  required: false
+                  type: string
+                  enum:
+                    - "1"
+                - name: meeting_id
+                  in: path
+                  description: Meeting ID
+                  required: true
+                  type: string
+                - name: attachment_id
+                  in: path
+                  description: Attachment ID
+                  required: true
+                  type: string
+                  format: uuid
+                - name: offset
+                  in: query
+                  description: Character offset of the first character returned
+                  required: false
+                  type: integer
+                  default: 0
+                  minimum: 0
+                - name: limit
+                  in: query
+                  description: Maximum number of characters returned
+                  required: false
+                  type: integer
+                  default: 30000
+                  maximum: 36000
+                  minimum: 1000
+            responses:
+                "200":
+                    description: OK response.
+                    schema:
+                        $ref: '#/definitions/ITXAttachmentText'
+                        required:
+                            - attachment_id
+                            - name
+                            - file_content_type
+                            - total_chars
+                            - offset
+                            - truncated
+                            - text
+                "400":
+                    description: 'BadRequest: Bad request'
+                    schema:
+                        $ref: '#/definitions/BadRequestError'
+                        required:
+                            - code
+                            - message
+                "401":
+                    description: 'Unauthorized: Unauthorized'
+                    schema:
+                        $ref: '#/definitions/UnauthorizedError'
+                        required:
+                            - code
+                            - message
+                "403":
+                    description: 'Forbidden: Forbidden'
+                    schema:
+                        $ref: '#/definitions/ForbiddenError'
+                        required:
+                            - code
+                            - message
+                "404":
+                    description: 'NotFound: No readable file for this attachment (no such attachment), or a file never fully uploaded'
+                    schema:
+                        $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "410":
+                    description: 'Gone: The storage no longer has the file its record says was uploaded'
+                    schema:
+                        $ref: '#/definitions/GoneError'
+                        required:
+                            - code
+                            - message
+                "415":
+                    description: 'UnsupportedMediaType: The file type cannot be read as text'
+                    schema:
+                        $ref: '#/definitions/UnsupportedMediaTypeError'
+                        required:
+                            - code
+                            - message
+                "422":
+                    description: 'UnprocessableEntity: The attachment cannot be read as text: a link attachment (its document lives at the link), or a file too large, with no text in it, password-protected, damaged, or too complex for the service''s limits'
+                    schema:
+                        $ref: '#/definitions/UnprocessableEntityError'
+                        required:
+                            - code
+                            - message
+                "429":
+                    description: 'TooManyRequests: The caller fetched too many files in the last minute'
+                    schema:
+                        $ref: '#/definitions/TooManyRequestsError'
+                        required:
+                            - code
+                            - message
+                    headers:
+                        Retry-After:
+                            description: Seconds until the caller's next request is allowed (Retry-After header)
+                            type: integer
+                            format: int64
+                "500":
+                    description: 'InternalServerError: Internal server error'
+                    schema:
+                        $ref: '#/definitions/InternalServerError'
+                        required:
+                            - code
+                            - message
+                "503":
+                    description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment'
+                    schema:
+                        $ref: '#/definitions/TextFetchUnavailableError'
+                        required:
+                            - code
+                            - message
+                    headers:
+                        Retry-After:
+                            description: Seconds to wait before retrying, when waiting helps (Retry-After header)
+                            type: integer
+                            format: int64
+            schemes:
+                - http
+            security:
+                - jwt_header_Authorization: []
     /itx/meetings/{meeting_id}/attachments/presign:
         post:
             tags:
@@ -2723,6 +2861,144 @@ paths:
                 - http
             security:
                 - jwt_header_Authorization: []
+    /itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}/text:
+        get:
+            tags:
+                - Meeting Service
+            summary: get-itx-past-meeting-attachment-text Meeting Service
+            description: 'Get one page of the text of a past meeting attachment''s file, extracted on request. Readable formats: PDF (pages marked [page N]), plain text, Markdown, CSV, Word (.docx) and PowerPoint (.pptx, slides marked [slide N], speaker notes after Notes:). offset and limit count characters (Unicode code points) of the extracted text; a page ends at a line break, else a space, in its last 2,000 characters. The text is kept in memory for 15 minutes, keyed by the file''s identity, so a replaced file is read again. The response carries no file link, storage key or uploader identity.'
+            operationId: Meeting Service#get-itx-past-meeting-attachment-text
+            parameters:
+                - name: v
+                  in: query
+                  description: Version of the API
+                  required: false
+                  type: string
+                  enum:
+                    - "1"
+                - name: meeting_and_occurrence_id
+                  in: path
+                  description: Past meeting and occurrence ID
+                  required: true
+                  type: string
+                - name: attachment_id
+                  in: path
+                  description: Attachment ID
+                  required: true
+                  type: string
+                  format: uuid
+                - name: offset
+                  in: query
+                  description: Character offset of the first character returned
+                  required: false
+                  type: integer
+                  default: 0
+                  minimum: 0
+                - name: limit
+                  in: query
+                  description: Maximum number of characters returned
+                  required: false
+                  type: integer
+                  default: 30000
+                  maximum: 36000
+                  minimum: 1000
+            responses:
+                "200":
+                    description: OK response.
+                    schema:
+                        $ref: '#/definitions/ITXAttachmentText'
+                        required:
+                            - attachment_id
+                            - name
+                            - file_content_type
+                            - total_chars
+                            - offset
+                            - truncated
+                            - text
+                "400":
+                    description: 'BadRequest: Bad request'
+                    schema:
+                        $ref: '#/definitions/BadRequestError'
+                        required:
+                            - code
+                            - message
+                "401":
+                    description: 'Unauthorized: Unauthorized'
+                    schema:
+                        $ref: '#/definitions/UnauthorizedError'
+                        required:
+                            - code
+                            - message
+                "403":
+                    description: 'Forbidden: Forbidden'
+                    schema:
+                        $ref: '#/definitions/ForbiddenError'
+                        required:
+                            - code
+                            - message
+                "404":
+                    description: 'NotFound: No readable file for this attachment (no such attachment), or a file never fully uploaded'
+                    schema:
+                        $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "410":
+                    description: 'Gone: The storage no longer has the file its record says was uploaded'
+                    schema:
+                        $ref: '#/definitions/GoneError'
+                        required:
+                            - code
+                            - message
+                "415":
+                    description: 'UnsupportedMediaType: The file type cannot be read as text'
+                    schema:
+                        $ref: '#/definitions/UnsupportedMediaTypeError'
+                        required:
+                            - code
+                            - message
+                "422":
+                    description: 'UnprocessableEntity: The attachment cannot be read as text: a link attachment (its document lives at the link), or a file too large, with no text in it, password-protected, damaged, or too complex for the service''s limits'
+                    schema:
+                        $ref: '#/definitions/UnprocessableEntityError'
+                        required:
+                            - code
+                            - message
+                "429":
+                    description: 'TooManyRequests: The caller fetched too many files in the last minute'
+                    schema:
+                        $ref: '#/definitions/TooManyRequestsError'
+                        required:
+                            - code
+                            - message
+                    headers:
+                        Retry-After:
+                            description: Seconds until the caller's next request is allowed (Retry-After header)
+                            type: integer
+                            format: int64
+                "500":
+                    description: 'InternalServerError: Internal server error'
+                    schema:
+                        $ref: '#/definitions/InternalServerError'
+                        required:
+                            - code
+                            - message
+                "503":
+                    description: 'ServiceUnavailable: Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment'
+                    schema:
+                        $ref: '#/definitions/TextFetchUnavailableError'
+                        required:
+                            - code
+                            - message
+                    headers:
+                        Retry-After:
+                            description: Seconds to wait before retrying, when waiting helps (Retry-After header)
+                            type: integer
+                            format: int64
+            schemes:
+                - http
+            security:
+                - jwt_header_Authorization: []
     /itx/past_meetings/{meeting_and_occurrence_id}/attachments/presign:
         post:
             tags:
@@ -3859,6 +4135,123 @@ paths:
             security:
                 - jwt_header_Authorization: []
     /itx/past_meetings/{past_meeting_id}/transcript:
+        get:
+            tags:
+                - Meeting Service
+            summary: get-itx-past-meeting-transcript Meeting Service
+            description: Get the transcript saved with a past meeting's recording, compacted into speaker turns and paged. The response carries no provider link and no password. limit and offset count turns over all sessions; a page also stops before its speakers and texts reach 40,000 characters; a run of one speaker is split into turns before it would reach that bound, so only a single cue that alone reaches it can exceed it.
+            operationId: Meeting Service#get-itx-past-meeting-transcript
+            parameters:
+                - name: v
+                  in: query
+                  description: Version of the API
+                  required: false
+                  type: string
+                  enum:
+                    - "1"
+                - name: limit
+                  in: query
+                  description: Maximum number of turns returned
+                  required: false
+                  type: integer
+                  default: 500
+                  maximum: 2000
+                  minimum: 1
+                - name: offset
+                  in: query
+                  description: Number of turns skipped, over all sessions, before the window starts
+                  required: false
+                  type: integer
+                  default: 0
+                  minimum: 0
+                - name: past_meeting_id
+                  in: path
+                  description: Past meeting ID (meeting_id-occurrence_id, the meeting_and_occurrence_id of the recording record)
+                  required: true
+                  type: string
+            responses:
+                "200":
+                    description: OK response.
+                    schema:
+                        $ref: '#/definitions/PastMeetingTranscript'
+                        required:
+                            - meeting_and_occurrence_id
+                            - total_turns
+                            - offset
+                            - truncated
+                            - speakers
+                            - sessions
+                            - turns
+                "400":
+                    description: 'BadRequest: Bad request'
+                    schema:
+                        $ref: '#/definitions/BadRequestError'
+                        required:
+                            - code
+                            - message
+                "401":
+                    description: 'Unauthorized: Unauthorized'
+                    schema:
+                        $ref: '#/definitions/UnauthorizedError'
+                        required:
+                            - code
+                            - message
+                "403":
+                    description: 'Forbidden: Forbidden'
+                    schema:
+                        $ref: '#/definitions/ForbiddenError'
+                        required:
+                            - code
+                            - message
+                "404":
+                    description: 'NotFound: No transcript for this past meeting'
+                    schema:
+                        $ref: '#/definitions/NotFoundError'
+                        required:
+                            - code
+                            - message
+                "410":
+                    description: 'Gone: The recording provider no longer serves the transcript'
+                    schema:
+                        $ref: '#/definitions/GoneError'
+                        required:
+                            - code
+                            - message
+                "429":
+                    description: 'TooManyRequests: The caller fetched too many files in the last minute'
+                    schema:
+                        $ref: '#/definitions/TooManyRequestsError'
+                        required:
+                            - code
+                            - message
+                    headers:
+                        Retry-After:
+                            description: Seconds until the caller's next request is allowed (Retry-After header)
+                            type: integer
+                            format: int64
+                "500":
+                    description: 'InternalServerError: Internal server error'
+                    schema:
+                        $ref: '#/definitions/InternalServerError'
+                        required:
+                            - code
+                            - message
+                "503":
+                    description: 'ServiceUnavailable: Service unavailable'
+                    schema:
+                        $ref: '#/definitions/TextFetchUnavailableError'
+                        required:
+                            - code
+                            - message
+                    headers:
+                        Retry-After:
+                            description: Seconds to wait before retrying, when waiting helps (Retry-After header)
+                            type: integer
+                            format: int64
+            schemes:
+                - http
+            security:
+                - jwt_header_Authorization: []
         delete:
             tags:
                 - Meeting Service
@@ -4090,6 +4483,24 @@ definitions:
         required:
             - code
             - message
+    GoneError:
+        title: GoneError
+        type: object
+        properties:
+            code:
+                type: string
+                description: HTTP status code
+                example: "410"
+            message:
+                type: string
+                description: Error message
+                example: The resource is no longer available.
+        example:
+            code: "410"
+            message: The resource is no longer available.
+        required:
+            - code
+            - message
     ITXAttachmentDownloadResponse:
         title: ITXAttachmentDownloadResponse
         type: object
@@ -4103,6 +4514,74 @@ definitions:
             download_url: Id perferendis expedita cumque facere id.
         required:
             - download_url
+    ITXAttachmentText:
+        title: ITXAttachmentText
+        type: object
+        properties:
+            attachment_id:
+                type: string
+                description: Attachment ID
+                example: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+                format: uuid
+            file_content_type:
+                type: string
+                description: The file's media type, as recorded
+                example: application/pdf
+            name:
+                type: string
+                description: Attachment name, as recorded
+                example: Board deck Q4.pdf
+            next_offset:
+                type: integer
+                description: Character offset of the first character not returned; omitted when this page reaches the end
+                example: 29871
+                format: int64
+            offset:
+                type: integer
+                description: Character offset of the first character of text (the request's offset)
+                example: 0
+                format: int64
+            page_count:
+                type: integer
+                description: Number of PDF pages or PowerPoint slides; omitted for other formats
+                example: 24
+                format: int64
+            text:
+                type: string
+                description: 'The page''s text: at most limit characters starting at offset, ending at a line break or a space where one falls near the end of the window. Empty past the end. PDF pages are marked by a line [page N] and slides by [slide N]'
+                example: |-
+                    [page 1]
+                    Agenda
+            total_chars:
+                type: integer
+                description: Number of characters (Unicode code points) of the whole extracted text
+                example: 61234
+                format: int64
+            truncated:
+                type: boolean
+                description: True when the extracted text was cut at the service's character cap, or a Word or PowerPoint file at its decompressed-size cap
+                example: false
+        description: One page of the text extracted from an attachment's file. The response carries no file link, storage key or uploader identity
+        example:
+            attachment_id: 7cad5a8d-19d0-41a4-81a6-043453daf9ee
+            file_content_type: application/pdf
+            name: Board deck Q4.pdf
+            next_offset: 29871
+            offset: 0
+            page_count: 24
+            text: |-
+                [page 1]
+                Agenda
+            total_chars: 61234
+            truncated: false
+        required:
+            - attachment_id
+            - name
+            - file_content_type
+            - total_chars
+            - offset
+            - truncated
+            - text
     ITXMeetingAttachment:
         title: ITXMeetingAttachment
         type: object
@@ -7765,6 +8244,165 @@ definitions:
         example:
             meeting_id: "12343245463"
             meeting_uuid: aDYlohsHRtCd4ii1uC2+hA==
+    PastMeetingTranscript:
+        title: PastMeetingTranscript
+        type: object
+        properties:
+            meeting_and_occurrence_id:
+                type: string
+                description: The past meeting identifier
+                example: 96365872728-1630560600000
+            next_offset:
+                type: integer
+                description: Offset of the first turn not returned; omitted when the page reaches the end
+                example: 180
+                format: int64
+                minimum: 0
+            offset:
+                type: integer
+                description: The requested offset
+                example: 0
+                format: int64
+                minimum: 0
+            sessions:
+                type: array
+                items:
+                    $ref: '#/definitions/PastMeetingTranscriptSession'
+                description: Recording sessions that saved a transcript, ordered by recording_start
+                example:
+                    - recording_end: "2026-10-01T16:02:11Z"
+                      recording_start: "2026-10-01T15:00:00Z"
+                      turn_count: 412
+                    - recording_end: "2026-10-01T16:02:11Z"
+                      recording_start: "2026-10-01T15:00:00Z"
+                      turn_count: 412
+            speakers:
+                type: array
+                items:
+                    type: string
+                    example: Ut facilis dolorem nesciunt expedita.
+                description: Distinct speakers of the whole transcript, in order of first appearance
+                example:
+                    - A. Person
+                    - B. Person
+            total_turns:
+                type: integer
+                description: Number of turns in the whole transcript
+                example: 412
+                format: int64
+                minimum: 0
+            truncated:
+                type: boolean
+                description: True when a transcript file exceeded the byte cap and was cut at its last complete cue
+                example: false
+            turns:
+                type: array
+                items:
+                    $ref: '#/definitions/PastMeetingTranscriptTurn'
+                description: The page of turns; empty, not omitted, past the end
+                example:
+                    - offset: "00:12:34"
+                      session: 0
+                      speaker: A. Person
+                      text: Let's start with the agenda.
+                    - offset: "00:12:34"
+                      session: 0
+                      speaker: A. Person
+                      text: Let's start with the agenda.
+        description: One page of the transcript saved with the recording of a past meeting, in speaker turns over all sessions in recording order
+        example:
+            meeting_and_occurrence_id: 96365872728-1630560600000
+            next_offset: 180
+            offset: 0
+            sessions:
+                - recording_end: "2026-10-01T16:02:11Z"
+                  recording_start: "2026-10-01T15:00:00Z"
+                  turn_count: 412
+                - recording_end: "2026-10-01T16:02:11Z"
+                  recording_start: "2026-10-01T15:00:00Z"
+                  turn_count: 412
+            speakers:
+                - A. Person
+                - B. Person
+            total_turns: 412
+            truncated: false
+            turns:
+                - offset: "00:12:34"
+                  session: 0
+                  speaker: A. Person
+                  text: Let's start with the agenda.
+                - offset: "00:12:34"
+                  session: 0
+                  speaker: A. Person
+                  text: Let's start with the agenda.
+        required:
+            - meeting_and_occurrence_id
+            - total_turns
+            - offset
+            - truncated
+            - speakers
+            - sessions
+            - turns
+    PastMeetingTranscriptSession:
+        title: PastMeetingTranscriptSession
+        type: object
+        properties:
+            recording_end:
+                type: string
+                description: End of the recording session (RFC3339); omitted when the recording record carries no parsable value
+                example: "2026-10-01T16:02:11Z"
+                format: date-time
+            recording_start:
+                type: string
+                description: Start of the recording session (RFC3339); omitted when the recording record carries no parsable value
+                example: "2026-10-01T15:00:00Z"
+                format: date-time
+            turn_count:
+                type: integer
+                description: Number of turns in the session
+                example: 412
+                format: int64
+                minimum: 0
+        description: One recording session (one transcript file) of a past meeting
+        example:
+            recording_end: "2026-10-01T16:02:11Z"
+            recording_start: "2026-10-01T15:00:00Z"
+            turn_count: 412
+        required:
+            - turn_count
+    PastMeetingTranscriptTurn:
+        title: PastMeetingTranscriptTurn
+        type: object
+        properties:
+            offset:
+                type: string
+                description: Start of the turn's first cue, elapsed since the session's recording started (HH:MM:SS)
+                example: "00:12:34"
+            session:
+                type: integer
+                description: Index of the turn's recording session in sessions
+                example: 0
+                format: int64
+                minimum: 0
+            speaker:
+                type: string
+                description: Display name of the speaker as written in the transcript; empty when the cues name none
+                example: A. Person
+            text:
+                type: string
+                description: The turn's text, verbatim apart from whitespace collapsed to single spaces
+                example: Let's start with the agenda.
+        description: A run of consecutive transcript cues by one speaker within one recording session, split at a cue boundary before it would reach 40,000 characters; a single cue that alone reaches that bound is a turn of its own
+        example:
+            offset: "00:12:34"
+            session: 0
+            speaker: A. Person
+            text: Let's start with the agenda.
+        required:
+            - session
+            - offset
+            - speaker
+            - text
     PreconditionFailedError:
         title: PreconditionFailedError
         type: object
@@ -7935,6 +8573,42 @@ definitions:
         required:
             - start_time
             - end_time
+    TextFetchUnavailableError:
+        title: TextFetchUnavailableError
+        type: object
+        properties:
+            code:
+                type: string
+                description: HTTP status code
+                example: "503"
+            message:
+                type: string
+                description: Error message
+                example: transcript could not be retrieved; please retry
+        example:
+            code: "503"
+            message: transcript could not be retrieved; please retry
+        required:
+            - code
+            - message
+    TooManyRequestsError:
+        title: TooManyRequestsError
+        type: object
+        properties:
+            code:
+                type: string
+                description: HTTP status code
+                example: "429"
+            message:
+                type: string
+                description: Error message
+                example: too many requests; please try again shortly
+        example:
+            code: "429"
+            message: too many requests; please try again shortly
+        required:
+            - code
+            - message
     UnauthorizedError:
         title: UnauthorizedError
         type: object
@@ -7950,6 +8624,42 @@ definitions:
         example:
             code: "401"
             message: Unauthorized request.
+        required:
+            - code
+            - message
+    UnprocessableEntityError:
+        title: UnprocessableEntityError
+        type: object
+        properties:
+            code:
+                type: string
+                description: HTTP status code
+                example: "422"
+            message:
+                type: string
+                description: Error message
+                example: no text could be extracted from this file
+        example:
+            code: "422"
+            message: no text could be extracted from this file
+        required:
+            - code
+            - message
+    UnsupportedMediaTypeError:
+        title: UnsupportedMediaTypeError
+        type: object
+        properties:
+            code:
+                type: string
+                description: HTTP status code
+                example: "415"
+            message:
+                type: string
+                description: Error message
+                example: this file type cannot be read as text
+        example:
+            code: "415"
+            message: this file type cannot be read as text
         required:
             - code
             - message

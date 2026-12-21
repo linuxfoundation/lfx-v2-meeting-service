@@ -1038,6 +1038,44 @@ spec:
             values:
               aud: {{ .Values.app.audience }}
 
+    # The transcript is read under the same relation that guards the transcript
+    # index document (transcript_viewer): a caller reads the transcript exactly when
+    # they may see it in search. The route parameter is the recording record's key,
+    # so no further check is needed in the service. The path is shared with the
+    # DELETE and restore transcript rules above, which match other methods. Like the
+    # chat rule this one has no anonymous_authenticator fallback: a public
+    # transcript's wildcard tuple would otherwise admit an unsigned-in caller, and
+    # the transcript is for signed-in users only.
+    - id: "rule:lfx:lfx-v2-meeting-service:itx:past_meeting_transcript:get"
+      match:
+        methods:
+          - GET
+        routes:
+          - path: /itx/past_meetings/:past_meeting_id/transcript
+      allow_encoded_slashes: "off"
+      execute:
+        - authenticator: oidc
+        {{- if .Values.app.use_oidc_contextualizer }}
+        - contextualizer: oidc_contextualizer
+        {{- end }}
+        {{- if .Values.openfga.enabled }}
+        - authorizer: openfga_check
+          config:
+            values:
+              relation: transcript_viewer
+              object: "v1_past_meeting:{{ "{{- .Request.URL.Captures.past_meeting_id -}}" }}"
+        {{- else }}
+        {{/*
+          When OpenFGA is disabled, allow all requests
+          (Only meant for *local development* because OpenFGA should be enabled when deployed)
+        */}}
+        - authorizer: allow_all
+        {{- end }}
+        - finalizer: create_jwt
+          config:
+            values:
+              aud: {{ .Values.app.audience }}
+
     # A participant carries an email, an LF user ID and attendance sessions. Unlike
     # the other rules this one has no anonymous_authenticator fallback: a public
     # past meeting's wildcard viewer tuple would otherwise admit an unsigned-in
@@ -1346,6 +1384,35 @@ spec:
           config:
             values:
               aud: {{ .Values.app.audience }}
+    # The extracted text of an attachment's file (PDF, text, Markdown, CSV, .docx,
+    # .pptx), read server-side. It checks the same relation as the meeting attachment download
+    # route above, but with no anonymous_authenticator fallback: the route runs text
+    # extraction on an uploaded file, so it is for signed-in callers only.
+    - id: "rule:lfx:lfx-v2-meeting-service:itx:meeting_attachments:get_text"
+      match:
+        methods:
+          - GET
+        routes:
+          - path: /itx/meetings/:meeting_id/attachments/:attachment_id/text
+      allow_encoded_slashes: "off"
+      execute:
+        - authenticator: oidc
+        {{- if .Values.app.use_oidc_contextualizer }}
+        - contextualizer: oidc_contextualizer
+        {{- end }}
+        {{- if .Values.openfga.enabled }}
+        - authorizer: openfga_check
+          config:
+            values:
+              relation: viewer
+              object: "v1_meeting:{{ "{{- .Request.URL.Captures.meeting_id -}}" }}"
+        {{- else }}
+        - authorizer: allow_all
+        {{- end }}
+        - finalizer: create_jwt
+          config:
+            values:
+              aud: {{ .Values.app.audience }}
     - id: "rule:lfx:lfx-v2-meeting-service:itx:past_meeting_attachments:create"
       match:
         methods:
@@ -1486,6 +1553,35 @@ spec:
       execute:
         - authenticator: oidc
         - authenticator: anonymous_authenticator
+        {{- if .Values.app.use_oidc_contextualizer }}
+        - contextualizer: oidc_contextualizer
+        {{- end }}
+        {{- if .Values.openfga.enabled }}
+        - authorizer: openfga_check
+          config:
+            values:
+              relation: viewer
+              object: "v1_past_meeting:{{ "{{- .Request.URL.Captures.meeting_and_occurrence_id -}}" }}"
+        {{- else }}
+        - authorizer: allow_all
+        {{- end }}
+        - finalizer: create_jwt
+          config:
+            values:
+              aud: {{ .Values.app.audience }}
+    # The extracted text of an attachment's file (PDF, text, Markdown, CSV, .docx,
+    # .pptx), read server-side. It checks the same relation as the past meeting attachment download
+    # route above, but with no anonymous_authenticator fallback: the route runs text
+    # extraction on an uploaded file, so it is for signed-in callers only.
+    - id: "rule:lfx:lfx-v2-meeting-service:itx:past_meeting_attachments:get_text"
+      match:
+        methods:
+          - GET
+        routes:
+          - path: /itx/past_meetings/:meeting_and_occurrence_id/attachments/:attachment_id/text
+      allow_encoded_slashes: "off"
+      execute:
+        - authenticator: oidc
         {{- if .Values.app.use_oidc_contextualizer }}
         - contextualizer: oidc_contextualizer
         {{- end }}

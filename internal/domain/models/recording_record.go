@@ -17,6 +17,10 @@ type RecordingRecord struct {
 	// "meeting_participants"). It is informational here: route authorization is
 	// Heimdall's, on the recording_viewer relation.
 	RecordingAccess string
-	RecordingFiles  []RecordingFile
-	Sessions        []RecordingSession
+	// TranscriptDeletedAt is the record's transcript tombstone (transcript_deleted_at),
+	// as written; empty when nobody deleted the transcript. A set value means the
+	// transcript is gone whatever file entries the record still lists.
+	TranscriptDeletedAt string
+	RecordingFiles      []RecordingFile
+	Sessions            []RecordingSession
 }

@@ -173,6 +173,13 @@ type Service interface {
 	// The response carries no provider link and no password. limit and offset
 	// apply to the messages of each session.
 	GetItxPastMeetingChat(context.Context, *GetItxPastMeetingChatPayload) (res *PastMeetingChat, err error)
+	// Get the transcript saved with a past meeting's recording, compacted into
+	// speaker turns and paged. The response carries no provider link and no
+	// password. limit and offset count turns over all sessions; a page also stops
+	// before its speakers and texts reach 40,000 characters; a run of one speaker
+	// is split into turns before it would reach that bound, so only a single cue
+	// that alone reaches it can exceed it.
+	GetItxPastMeetingTranscript(context.Context, *GetItxPastMeetingTranscriptPayload) (res *PastMeetingTranscript, err error)
 	// Create a past meeting participant through ITX API proxy - routes to invitee
 	// and/or attendee endpoints based on flags
 	CreateItxPastMeetingParticipant(context.Context, *CreateItxPastMeetingParticipantPayload) (res *ITXPastMeetingParticipant, err error)
@@ -256,6 +263,15 @@ type Service interface {
 	CreateItxMeetingAttachmentPresign(context.Context, *CreateItxMeetingAttachmentPresignPayload) (res *ITXMeetingAttachmentPresignResponse, err error)
 	// Generate presigned URL for meeting attachment download through ITX API proxy
 	GetItxMeetingAttachmentDownload(context.Context, *GetItxMeetingAttachmentDownloadPayload) (res *ITXAttachmentDownloadResponse, err error)
+	// Get one page of the text of a meeting attachment's file, extracted on
+	// request. Readable formats: PDF (pages marked [page N]), plain text,
+	// Markdown, CSV, Word (.docx) and PowerPoint (.pptx, slides marked [slide N],
+	// speaker notes after Notes:). offset and limit count characters (Unicode code
+	// points) of the extracted text; a page ends at a line break, else a space, in
+	// its last 2,000 characters. The text is kept in memory for 15 minutes, keyed
+	// by the file's identity, so a replaced file is read again. The response
+	// carries no file link, storage key or uploader identity.
+	GetItxMeetingAttachmentText(context.Context, *GetItxMeetingAttachmentTextPayload) (res *ITXAttachmentText, err error)
 	// Create a past meeting attachment through ITX API proxy
 	CreateItxPastMeetingAttachment(context.Context, *CreateItxPastMeetingAttachmentPayload) (res *ITXPastMeetingAttachment, err error)
 	// Get a past meeting attachment through ITX API proxy
@@ -282,6 +298,15 @@ type Service interface {
 	// Generate presigned URL for past meeting attachment download through ITX API
 	// proxy
 	GetItxPastMeetingAttachmentDownload(context.Context, *GetItxPastMeetingAttachmentDownloadPayload) (res *ITXAttachmentDownloadResponse, err error)
+	// Get one page of the text of a past meeting attachment's file, extracted on
+	// request. Readable formats: PDF (pages marked [page N]), plain text,
+	// Markdown, CSV, Word (.docx) and PowerPoint (.pptx, slides marked [slide N],
+	// speaker notes after Notes:). offset and limit count characters (Unicode code
+	// points) of the extracted text; a page ends at a line break, else a space, in
+	// its last 2,000 characters. The text is kept in memory for 15 minutes, keyed
+	// by the file's identity, so a replaced file is read again. The response
+	// carries no file link, storage key or uploader identity.
+	GetItxPastMeetingAttachmentText(context.Context, *GetItxPastMeetingAttachmentTextPayload) (res *ITXAttachmentText, err error)
 }
 
 // Auther defines the authorization functions to be implemented by the service.
@@ -304,7 +329,7 @@ const ServiceName = "Meeting Service"
 // MethodNames lists the service method names as defined in the design. These
 // are the same values that are set in the endpoint request contexts under the
 // MethodKey key.
-var MethodNames = [51]string{"readyz", "livez", "create-itx-meeting", "get-itx-meeting", "delete-itx-meeting", "update-itx-meeting", "get-itx-meeting-count", "create-itx-registrant", "self-register-itx-meeting", "self-unregister-itx-meeting", "get-itx-registrant", "update-itx-registrant", "delete-itx-registrant", "get-itx-join-link", "get-itx-registrant-ics", "resend-itx-registrant-invitation", "self-resend-itx-registrant-invitation", "resend-itx-meeting-invitations", "register-itx-committee-members", "update-itx-occurrence", "delete-itx-occurrence", "submit-itx-meeting-response", "create-itx-past-meeting", "get-itx-past-meeting", "delete-itx-past-meeting", "delete-itx-past-meeting-recording", "delete-itx-past-meeting-transcript", "restore-itx-past-meeting-recording", "restore-itx-past-meeting-transcript", "delete-itx-past-meeting-summary", "update-itx-past-meeting", "get-itx-past-meeting-summary", "update-itx-past-meeting-summary", "get-itx-past-meeting-chat", "create-itx-past-meeting-participant", "get-itx-past-meeting-participant", "update-itx-past-meeting-participant", "delete-itx-past-meeting-participant", "get-itx-meeting-attachments", "create-itx-meeting-attachment", "get-itx-meeting-attachment", "update-itx-meeting-attachment", "delete-itx-meeting-attachment", "create-itx-meeting-attachment-presign", "get-itx-meeting-attachment-download", "create-itx-past-meeting-attachment", "get-itx-past-meeting-attachment", "update-itx-past-meeting-attachment", "delete-itx-past-meeting-attachment", "create-itx-past-meeting-attachment-presign", "get-itx-past-meeting-attachment-download"}
+var MethodNames = [54]string{"readyz", "livez", "create-itx-meeting", "get-itx-meeting", "delete-itx-meeting", "update-itx-meeting", "get-itx-meeting-count", "create-itx-registrant", "self-register-itx-meeting", "self-unregister-itx-meeting", "get-itx-registrant", "update-itx-registrant", "delete-itx-registrant", "get-itx-join-link", "get-itx-registrant-ics", "resend-itx-registrant-invitation", "self-resend-itx-registrant-invitation", "resend-itx-meeting-invitations", "register-itx-committee-members", "update-itx-occurrence", "delete-itx-occurrence", "submit-itx-meeting-response", "create-itx-past-meeting", "get-itx-past-meeting", "delete-itx-past-meeting", "delete-itx-past-meeting-recording", "delete-itx-past-meeting-transcript", "restore-itx-past-meeting-recording", "restore-itx-past-meeting-transcript", "delete-itx-past-meeting-summary", "update-itx-past-meeting", "get-itx-past-meeting-summary", "update-itx-past-meeting-summary", "get-itx-past-meeting-chat", "get-itx-past-meeting-transcript", "create-itx-past-meeting-participant", "get-itx-past-meeting-participant", "update-itx-past-meeting-participant", "delete-itx-past-meeting-participant", "get-itx-meeting-attachments", "create-itx-meeting-attachment", "get-itx-meeting-attachment", "update-itx-meeting-attachment", "delete-itx-meeting-attachment", "create-itx-meeting-attachment-presign", "get-itx-meeting-attachment-download", "get-itx-meeting-attachment-text", "create-itx-past-meeting-attachment", "get-itx-past-meeting-attachment", "update-itx-past-meeting-attachment", "delete-itx-past-meeting-attachment", "create-itx-past-meeting-attachment-presign", "get-itx-past-meeting-attachment-download", "get-itx-past-meeting-attachment-text"}
 
 // Voting status filter for committee members
 type AllowedVotingStatus string
@@ -826,6 +851,23 @@ type GetItxMeetingAttachmentResult struct {
 	Etag *string
 }
 
+// GetItxMeetingAttachmentTextPayload is the payload type of the Meeting
+// Service service get-itx-meeting-attachment-text method.
+type GetItxMeetingAttachmentTextPayload struct {
+	// JWT token issued by Heimdall
+	BearerToken *string
+	// Version of the API
+	Version *string
+	// Meeting ID
+	MeetingID string
+	// Attachment ID
+	AttachmentID string
+	// Character offset of the first character returned
+	Offset int
+	// Maximum number of characters returned
+	Limit int
+}
+
 // GetItxMeetingAttachmentsPayload is the payload type of the Meeting Service
 // service get-itx-meeting-attachments method.
 type GetItxMeetingAttachmentsPayload struct {
@@ -904,6 +946,23 @@ type GetItxPastMeetingAttachmentResult struct {
 	Etag *string
 }
 
+// GetItxPastMeetingAttachmentTextPayload is the payload type of the Meeting
+// Service service get-itx-past-meeting-attachment-text method.
+type GetItxPastMeetingAttachmentTextPayload struct {
+	// JWT token issued by Heimdall
+	BearerToken *string
+	// Version of the API
+	Version *string
+	// Past meeting and occurrence ID
+	MeetingAndOccurrenceID string
+	// Attachment ID
+	AttachmentID string
+	// Character offset of the first character returned
+	Offset int
+	// Maximum number of characters returned
+	Limit int
+}
+
 // GetItxPastMeetingChatPayload is the payload type of the Meeting Service
 // service get-itx-past-meeting-chat method.
 type GetItxPastMeetingChatPayload struct {
@@ -980,6 +1039,22 @@ type GetItxPastMeetingSummaryResult struct {
 	Etag *string
 }
 
+// GetItxPastMeetingTranscriptPayload is the payload type of the Meeting
+// Service service get-itx-past-meeting-transcript method.
+type GetItxPastMeetingTranscriptPayload struct {
+	// JWT token issued by Heimdall
+	BearerToken *string
+	// Version of the API
+	Version *string
+	// Past meeting ID (meeting_id-occurrence_id, the meeting_and_occurrence_id of
+	// the recording record)
+	PastMeetingID string
+	// Maximum number of turns returned
+	Limit int
+	// Number of turns skipped, over all sessions, before the window starts
+	Offset int
+}
+
 // GetItxRegistrantIcsPayload is the payload type of the Meeting Service
 // service get-itx-registrant-ics method.
 type GetItxRegistrantIcsPayload struct {
@@ -1014,11 +1089,45 @@ type GetItxRegistrantResult struct {
 	Etag *string
 }
 
+type GoneError struct {
+	// HTTP status code
+	Code string
+	// Error message
+	Message string
+}
+
 // ITXAttachmentDownloadResponse is the result type of the Meeting Service
 // service get-itx-meeting-attachment-download method.
 type ITXAttachmentDownloadResponse struct {
 	// Presigned S3 URL for file download (valid for 60 minutes)
 	DownloadURL string
+}
+
+// ITXAttachmentText is the result type of the Meeting Service service
+// get-itx-meeting-attachment-text method.
+type ITXAttachmentText struct {
+	// Attachment ID
+	AttachmentID string
+	// Attachment name, as recorded
+	Name string
+	// The file's media type, as recorded
+	FileContentType string
+	// Number of PDF pages or PowerPoint slides; omitted for other formats
+	PageCount *int
+	// Number of characters (Unicode code points) of the whole extracted text
+	TotalChars int
+	// Character offset of the first character of text (the request's offset)
+	Offset int
+	// Character offset of the first character not returned; omitted when this page
+	// reaches the end
+	NextOffset *int
+	// True when the extracted text was cut at the service's character cap, or a
+	// Word or PowerPoint file at its decompressed-size cap
+	Truncated bool
+	// The page's text: at most limit characters starting at offset, ending at a
+	// line break or a space where one falls near the end of the window. Empty past
+	// the end. PDF pages are marked by a line [page N] and slides by [slide N]
+	Text string
 }
 
 // ITXMeetingAttachment is the result type of the Meeting Service service
@@ -1694,6 +1803,56 @@ type PastMeetingSummaryZoomConfig struct {
 	MeetingUUID *string
 }
 
+// PastMeetingTranscript is the result type of the Meeting Service service
+// get-itx-past-meeting-transcript method.
+type PastMeetingTranscript struct {
+	// The past meeting identifier
+	MeetingAndOccurrenceID string
+	// Number of turns in the whole transcript
+	TotalTurns int
+	// The requested offset
+	Offset int
+	// Offset of the first turn not returned; omitted when the page reaches the end
+	NextOffset *int
+	// True when a transcript file exceeded the byte cap and was cut at its last
+	// complete cue
+	Truncated bool
+	// Distinct speakers of the whole transcript, in order of first appearance
+	Speakers []string
+	// Recording sessions that saved a transcript, ordered by recording_start
+	Sessions []*PastMeetingTranscriptSession
+	// The page of turns; empty, not omitted, past the end
+	Turns []*PastMeetingTranscriptTurn
+}
+
+// One recording session (one transcript file) of a past meeting
+type PastMeetingTranscriptSession struct {
+	// Start of the recording session (RFC3339); omitted when the recording record
+	// carries no parsable value
+	RecordingStart *string
+	// End of the recording session (RFC3339); omitted when the recording record
+	// carries no parsable value
+	RecordingEnd *string
+	// Number of turns in the session
+	TurnCount int
+}
+
+// A run of consecutive transcript cues by one speaker within one recording
+// session, split at a cue boundary before it would reach 40,000 characters; a
+// single cue that alone reaches that bound is a turn of its own
+type PastMeetingTranscriptTurn struct {
+	// Index of the turn's recording session in sessions
+	Session int
+	// Start of the turn's first cue, elapsed since the session's recording started
+	// (HH:MM:SS)
+	Offset string
+	// Display name of the speaker as written in the transcript; empty when the
+	// cues name none
+	Speaker string
+	// The turn's text, verbatim apart from whitespace collapsed to single spaces
+	Text string
+}
+
 type PreconditionFailedError struct {
 	// HTTP status code
 	Code string
@@ -1874,7 +2033,39 @@ type SummaryData struct {
 	EditedContent *string
 }
 
+type TextFetchUnavailableError struct {
+	// HTTP status code
+	Code string
+	// Error message
+	Message string
+	// Seconds to wait before retrying, when waiting helps (Retry-After header)
+	RetryAfter *int
+}
+
+type TooManyRequestsError struct {
+	// HTTP status code
+	Code string
+	// Error message
+	Message string
+	// Seconds until the caller's next request is allowed (Retry-After header)
+	RetryAfter *int
+}
+
 type UnauthorizedError struct {
+	// HTTP status code
+	Code string
+	// Error message
+	Message string
+}
+
+type UnprocessableEntityError struct {
+	// HTTP status code
+	Code string
+	// Error message
+	Message string
+}
+
+type UnsupportedMediaTypeError struct {
 	// HTTP status code
 	Code string
 	// Error message
@@ -2267,6 +2458,23 @@ func (e *ForbiddenError) GoaErrorName() string {
 }
 
 // Error returns an error description.
+func (e *GoneError) Error() string {
+	return ""
+}
+
+// ErrorName returns the error name.
+//
+// Deprecated: Use GoaErrorName - https://github.com/goadesign/goa/issues/3105
+func (e *GoneError) ErrorName() string {
+	return e.GoaErrorName()
+}
+
+// GoaErrorName returns the error name.
+func (e *GoneError) GoaErrorName() string {
+	return "Gone"
+}
+
+// Error returns an error description.
 func (e *InternalServerError) Error() string {
 	return ""
 }
@@ -2335,6 +2543,40 @@ func (e *ServiceUnavailableError) GoaErrorName() string {
 }
 
 // Error returns an error description.
+func (e *TextFetchUnavailableError) Error() string {
+	return ""
+}
+
+// ErrorName returns the error name.
+//
+// Deprecated: Use GoaErrorName - https://github.com/goadesign/goa/issues/3105
+func (e *TextFetchUnavailableError) ErrorName() string {
+	return e.GoaErrorName()
+}
+
+// GoaErrorName returns the error name.
+func (e *TextFetchUnavailableError) GoaErrorName() string {
+	return "ServiceUnavailable"
+}
+
+// Error returns an error description.
+func (e *TooManyRequestsError) Error() string {
+	return ""
+}
+
+// ErrorName returns the error name.
+//
+// Deprecated: Use GoaErrorName - https://github.com/goadesign/goa/issues/3105
+func (e *TooManyRequestsError) ErrorName() string {
+	return e.GoaErrorName()
+}
+
+// GoaErrorName returns the error name.
+func (e *TooManyRequestsError) GoaErrorName() string {
+	return "TooManyRequests"
+}
+
+// Error returns an error description.
 func (e *UnauthorizedError) Error() string {
 	return ""
 }
@@ -2349,4 +2591,38 @@ func (e *UnauthorizedError) ErrorName() string {
 // GoaErrorName returns the error name.
 func (e *UnauthorizedError) GoaErrorName() string {
 	return "Unauthorized"
+}
+
+// Error returns an error description.
+func (e *UnprocessableEntityError) Error() string {
+	return ""
+}
+
+// ErrorName returns the error name.
+//
+// Deprecated: Use GoaErrorName - https://github.com/goadesign/goa/issues/3105
+func (e *UnprocessableEntityError) ErrorName() string {
+	return e.GoaErrorName()
+}
+
+// GoaErrorName returns the error name.
+func (e *UnprocessableEntityError) GoaErrorName() string {
+	return "UnprocessableEntity"
+}
+
+// Error returns an error description.
+func (e *UnsupportedMediaTypeError) Error() string {
+	return ""
+}
+
+// ErrorName returns the error name.
+//
+// Deprecated: Use GoaErrorName - https://github.com/goadesign/goa/issues/3105
+func (e *UnsupportedMediaTypeError) ErrorName() string {
+	return e.GoaErrorName()
+}
+
+// GoaErrorName returns the error name.
+func (e *UnsupportedMediaTypeError) GoaErrorName() string {
+	return "UnsupportedMediaType"
 }
