@@ -10785,6 +10785,20 @@ func unmarshalITXOccurrenceResponseBodyToMeetingserviceITXOccurrence(v *ITXOccur
 	return res
 }
 
+// unmarshalITXResponseResetResponseBodyToMeetingserviceITXResponseReset builds
+// a value of type *meetingservice.ITXResponseReset from a value of type
+// *ITXResponseResetResponseBody.
+func unmarshalITXResponseResetResponseBodyToMeetingserviceITXResponseReset(v *ITXResponseResetResponseBody) *meetingservice.ITXResponseReset {
+	res := &meetingservice.ITXResponseReset{
+		FromOccurrenceID: *v.FromOccurrenceID,
+		SingleOccurrence: v.SingleOccurrence,
+		ResetAt:          *v.ResetAt,
+		IcsSequence:      v.IcsSequence,
+	}
+
+	return res
+}
+
 // unmarshalPastMeetingSummaryZoomConfigResponseBodyToMeetingservicePastMeetingSummaryZoomConfig
 // builds a value of type *meetingservice.PastMeetingSummaryZoomConfig from a
 // value of type *PastMeetingSummaryZoomConfigResponseBody.

@@ -77,6 +77,7 @@ These fields are indexed and queryable via `filters` or `cel_filter` in the quer
 | `occurrences` | []object (optional) | Upcoming meeting occurrences (see [Occurrence schema](#occurrence-schema)) |
 | `cancelled_occurrences` | []string (optional) | Occurrence IDs that have been cancelled |
 | `updated_occurrences` | []object (optional) | Occurrences with custom overrides (see [Updated Occurrence schema](#updated-occurrence-schema)) |
+| `response_resets` | []object (optional) | Schedule changes that ask guests to answer again (see [Response Reset schema](#response-reset-schema)) |
 | `ics_uid_timezone` | string (optional) | Timezone anchored for calendar UID generation |
 | `ics_additional_uids` | []string (optional) | Additional calendar event UIDs for updated occurrence sequences |
 | `zoom_config` | object | Zoom-specific configuration (see [Zoom Config schema](#zoom-config-schema)) |
@@ -165,6 +166,19 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 | `description` | string | Updated description |
 | `recurrence` | object (optional) | Updated recurrence pattern |
 | `all_following` | bool | Whether changes apply to all following occurrences |
+
+#### Response Reset Schema
+
+`response_resets` is omitted when the meeting has no resets. Each entry records a schedule change (start time, end or duration, recurrence, or a timezone change that moves when guests attend) that asks guests to answer again. Entries are appended in the order they happened.
+
+| Field | Type | Description |
+|---|---|---|
+| `from_occurrence_id` | string | First occurrence the reset covers (Unix timestamp) |
+| `single_occurrence` | bool | `true` when only the occurrence in `from_occurrence_id` is covered; `false` when it and every later occurrence are |
+| `reset_at` | string (RFC3339) | When the reset was recorded. Kept for audit; it is the freshness fallback only when `ics_sequence` is absent |
+| `ics_sequence` | int (optional) | SEQUENCE of the updated invite that asks guests to answer again. Omitted for resets recorded before sequences were tracked, and when the sequence is zero, which means not recorded |
+
+An RSVP is stale for an occurrence a reset covers when the reset has an `ics_sequence` and the RSVP's `ics_sequence` is absent or lower. A reset without a sequence falls back to comparing `reset_at` with the RSVP's `modified_at`. An RSVP is never stale when no occurrence is being evaluated.
 
 #### Zoom Config Schema
 
@@ -375,6 +389,7 @@ Used by `created_by`, `updated_by`, `owner`, and entries in `updated_by_list`:
 | `response_type` | string | RSVP response (`"accepted"`, `"declined"`, `"maybe"`) |
 | `scope` | string | Response scope (`"all"`, `"single"`, `"this_and_following"`) |
 | `is_recurring` | bool | Whether the parent meeting is recurring |
+| `ics_sequence` | int (optional) | SEQUENCE of the invite this answer replied to. Absent means unknown (the answer predates sequence tracking); an explicit `0` is a recorded sequence of zero |
 | `created_at` | string (RFC3339) | Creation time |
 | `modified_at` | string (RFC3339) | Last modification time |
 

@@ -1294,6 +1294,8 @@ type ITXMeetingResponseResult struct {
 	CreatedAt *string
 	// Last update timestamp (RFC3339)
 	UpdatedAt *string
+	// SEQUENCE of the invite the response answers. Absent when unknown
+	IcsSequence *int
 }
 
 // Meeting occurrence from ITX
@@ -1513,6 +1515,22 @@ type ITXPastZoomMeeting struct {
 	MeetingPassword *string
 }
 
+// Schedule change after which invite responses recorded before reset_at no
+// longer apply to the occurrences it covers
+type ITXResponseReset struct {
+	// First occurrence covered, as a Unix timestamp in seconds
+	FromOccurrenceID string
+	// When true the reset covers only from_occurrence_id; otherwise it covers that
+	// occurrence and all later ones
+	SingleOccurrence *bool
+	// RFC3339 time the reset was recorded, kept for troubleshooting
+	ResetAt string
+	// SEQUENCE of the updated invite that asked guests to confirm again; a
+	// response counts only if it answered an invite with at least this SEQUENCE.
+	// Absent when not recorded
+	IcsSequence *int
+}
+
 // User information from ITX
 type ITXUser struct {
 	// Username
@@ -1675,6 +1693,8 @@ type ITXZoomMeetingResponse struct {
 	Occurrences []*ITXOccurrence
 	// Number of registrants
 	RegistrantCount *int
+	// Schedule changes after which earlier invite responses no longer apply
+	ResponseResets []*ITXResponseReset
 }
 
 type InternalServerError struct {

@@ -1044,3 +1044,63 @@ func TestParseDeleteITXMeetingBody(t *testing.T) {
 		})
 	}
 }
+
+func TestConvertITXMeetingResponseToGoa_ResponseResets(t *testing.T) {
+	t.Run("maps response resets", func(t *testing.T) {
+		resp := &itx.ZoomMeetingResponse{
+			ID: "123",
+			ResponseResets: []itx.ResponseReset{
+				{FromOccurrenceID: "1797552000", ResetAt: "2026-12-16T00:10:40Z"},
+				{FromOccurrenceID: "1798156800", SingleOccurrence: true, ResetAt: "2026-12-17T00:00:00Z"},
+			},
+		}
+
+		got := ConvertITXMeetingResponseToGoa(resp)
+
+		if len(got.ResponseResets) != 2 {
+			t.Fatalf("expected 2 response resets, got %d", len(got.ResponseResets))
+		}
+		first := got.ResponseResets[0]
+		if first.FromOccurrenceID != "1797552000" || first.ResetAt != "2026-12-16T00:10:40Z" || first.SingleOccurrence != nil {
+			t.Errorf("unexpected first reset: %+v", first)
+		}
+		second := got.ResponseResets[1]
+		if second.SingleOccurrence == nil || !*second.SingleOccurrence {
+			t.Errorf("expected second reset to be single occurrence, got %+v", second)
+		}
+	})
+
+	t.Run("maps the sequence of a reset and omits it when not recorded", func(t *testing.T) {
+		resp := &itx.ZoomMeetingResponse{
+			ID: "123",
+			ResponseResets: []itx.ResponseReset{
+				{FromOccurrenceID: "1797552000", ResetAt: "2026-12-16T00:10:40Z", ICSSequence: 7},
+				{FromOccurrenceID: "1798156800", ResetAt: "2026-12-17T00:00:00Z"},
+			},
+		}
+
+		got := ConvertITXMeetingResponseToGoa(resp)
+
+		require.Len(t, got.ResponseResets, 2)
+		require.NotNil(t, got.ResponseResets[0].IcsSequence)
+		assert.Equal(t, 7, *got.ResponseResets[0].IcsSequence)
+		assert.Nil(t, got.ResponseResets[1].IcsSequence)
+	})
+
+	t.Run("omits response resets when none", func(t *testing.T) {
+		got := ConvertITXMeetingResponseToGoa(&itx.ZoomMeetingResponse{ID: "123"})
+		if got.ResponseResets != nil {
+			t.Errorf("expected nil response resets, got %+v", got.ResponseResets)
+		}
+	})
+}
+
+func TestConvertITXMeetingResponseResultToGoa_ICSSequence(t *testing.T) {
+	sequence := 7
+	got := ConvertITXMeetingResponseResultToGoa(&itx.MeetingResponseResult{ID: "resp-1", MeetingID: "123", RegistrantID: "reg-1", Response: "accepted", Scope: "all", ICSSequence: &sequence})
+	require.NotNil(t, got.IcsSequence)
+	assert.Equal(t, 7, *got.IcsSequence)
+
+	got = ConvertITXMeetingResponseResultToGoa(&itx.MeetingResponseResult{ID: "resp-1", MeetingID: "123", RegistrantID: "reg-1", Response: "accepted", Scope: "all"})
+	assert.Nil(t, got.IcsSequence)
+}
