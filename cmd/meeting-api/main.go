@@ -25,6 +25,7 @@ import (
 	apieventing "github.com/linuxfoundation/lfx-v2-meeting-service/cmd/meeting-api/eventing"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/cgrouplimits"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/extractproc"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/chatfile"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/eventing"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/infrastructure/idmapper"
@@ -36,6 +37,7 @@ import (
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/service"
 	itxservice "github.com/linuxfoundation/lfx-v2-meeting-service/internal/service/itx"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textcache"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/textextract"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/utils"
 )
@@ -48,6 +50,12 @@ var (
 )
 
 func main() {
+	// The attachment text routes run each extraction in a child process of this
+	// binary (internal/extractproc). That mode is checked first: it reads one file from
+	// stdin, writes its text to stdout and exits, and starts nothing else.
+	if extractproc.IsChild(os.Args) {
+		os.Exit(extractproc.ChildMain(os.Args[2:], os.Stdout))
+	}
 	os.Exit(run())
 }
 
@@ -213,8 +221,8 @@ func run() int {
 	itxPastMeetingChatService := itxservice.NewPastMeetingChatService(recordingRecords, chatFileFetcher, constants.PastMeetingChatMaxBytes)
 	// The transcript route reads the same record and fetches with the same fetcher and bounds.
 	// One per-caller budget, one bound on fetches at once, and one text cache, for
-	// every route that fetches a file to read as text.
-	// The cache and the bound on fetches at once are sized from the container's
+	// every route that fetches a file to read as text: the transcript route and the
+	// attachment text routes. The cache and the bound on fetches at once are sized from the container's
 	// memory limit, read from its cgroup; the configured values are ceilings.
 	containerLimits := readContainerLimits(ctx)
 	configuredCacheBytes := parseTextCacheMaxBytes()
@@ -240,10 +248,13 @@ func run() int {
 		constants.PastMeetingTranscriptMaxBytes, constants.PastMeetingTranscriptMaxPageChars).
 		WithRecordLimit(constants.PastMeetingTranscriptMaxRecordBytes).
 		WithFetchLimit(fetchBounds.limiter).WithFetchGate(fetchBounds.gate).WithCache(textCache)
-	setGoMemoryLimit(ctx, containerLimits.MemoryBytes, 0)
 	itxPastMeetingParticipantService := itxservice.NewPastMeetingParticipantService(itxClient.Participants(), idMapper, userMetadataReader)
 	itxMeetingAttachmentService := itxservice.NewMeetingAttachmentService(itxClient.MeetingAttachments(), userMetadataReader)
 	itxPastMeetingAttachmentService := itxservice.NewPastMeetingAttachmentService(itxClient.PastMeetingAttachments(), userMetadataReader)
+	itxAttachmentTextService, extractionChildBytes := newAttachmentTextService(ctx, env.AttachmentTextConfig, containerLimits, itxClient,
+		textCache, textCacheBytes, textServiceReserve, fetchBounds)
+	// Go's limit leaves out what the extraction children may use of the container's.
+	setGoMemoryLimit(ctx, containerLimits.MemoryBytes, extractionChildBytes)
 	authService := service.NewAuthService(jwtAuth)
 	slog.InfoContext(ctx, "ITX proxy client initialized")
 
@@ -337,6 +348,7 @@ func run() int {
 		itxPastMeetingParticipantService,
 		itxMeetingAttachmentService,
 		itxPastMeetingAttachmentService,
+		itxAttachmentTextService,
 	)
 
 	httpServer := setupHTTPServer(flags, svc, &gracefulCloseWG)
@@ -546,4 +558,74 @@ type textFetchBounds struct {
 	limiter *ratelimit.Limiter
 	gate    *ratelimit.Gate
 	places  int
+}
+
+// newAttachmentTextService wires the attachment text routes: a fetcher with the
+// attachment bounds, the extraction child processes, the shared text cache and the
+// shared fetch bounds. It reads the container's limits first and runs only the
+// extraction slots that fit under them, beside a transcript read in each fetch
+// place the slots leave free; when none fits, or the extraction cannot be set up,
+// the routes are off (503 "attachment text is not available in this
+// environment") and the rest of the service runs as usual. Either is logged once.
+//
+// It also returns what the extraction children it runs may use of the
+// container's memory, which Go's memory limit leaves out (0 when the routes are
+// off).
+func newAttachmentTextService(ctx context.Context, cfg attachmentTextConfig, limits cgrouplimits.Limits, itxClient *itxclient.Client,
+	cache *textcache.Cache, cacheBytes, reserveBytes int64, bounds textFetchBounds) (*itxservice.AttachmentTextService, int64) {
+	off := func(reason string) (*itxservice.AttachmentTextService, int64) {
+		slog.WarnContext(ctx, "attachment text routes are off in this environment", "reason", reason)
+		return newAttachmentTextServiceWith(itxClient, nil, cache, bounds), 0
+	}
+
+	slots, reason := extractproc.SlotsFor(limits.MemoryBytes, limits.CPUMillicores, extractproc.Needs{
+		ReserveBytes:     reserveBytes,
+		CacheBytes:       cacheBytes,
+		SlotBytes:        cfg.ExtractMemoryBytes + constants.AttachmentTextChildStartBytes + constants.AttachmentTextServiceSlotBytes,
+		FetchPlaces:      bounds.places,
+		FetchBytes:       constants.TextFetchServiceBytes,
+		MinCPUMillicores: cfg.MinCPUMillicores,
+	}, cfg.ExtractConcurrency)
+	if slots == 0 {
+		return off(reason)
+	}
+	if reason != "" {
+		slog.WarnContext(ctx, "attachment text runs fewer extraction slots than configured", "slots", slots, "reason", reason)
+	}
+
+	runner, err := extractproc.New(extractproc.Config{
+		Concurrency:      slots,
+		SlotWait:         cfg.ExtractSlotWait,
+		Budget:           cfg.ExtractBudget,
+		MemoryLimitBytes: cfg.ExtractMemoryBytes,
+		TempDir:          cfg.TempDir,
+		Limits: textextract.Limits{
+			MaxChars:      constants.AttachmentTextMaxChars,
+			MaxZipEntries: constants.AttachmentTextMaxZipEntries,
+			MaxZipBytes:   constants.AttachmentTextMaxZipBytes,
+		},
+	})
+	if err != nil {
+		slog.With(logging.ErrKey, err).ErrorContext(ctx, "attachment text extraction could not be set up")
+		return off("the extraction could not be set up")
+	}
+	slog.InfoContext(ctx, "attachment text routes are on", "slots", slots)
+	childBytes := int64(slots) * (cfg.ExtractMemoryBytes + constants.AttachmentTextChildStartBytes)
+	return newAttachmentTextServiceWith(itxClient, runner, cache, bounds), childBytes
+}
+
+// newAttachmentTextServiceWith builds the service on extractor (nil: routes off).
+func newAttachmentTextServiceWith(itxClient *itxclient.Client, extractor itxservice.TextExtractor,
+	cache *textcache.Cache, bounds textFetchBounds) *itxservice.AttachmentTextService {
+	return itxservice.NewAttachmentTextService(
+		itxClient.MeetingAttachments(),
+		itxClient.PastMeetingAttachments(),
+		chatfile.NewFetcher(constants.AttachmentTextFetchTimeout, nil),
+		extractor,
+		cache,
+		itxservice.AttachmentTextConfig{
+			MaxFileBytes: constants.AttachmentTextMaxFileBytes,
+			BreakWindow:  constants.AttachmentTextBreakWindow,
+		},
+	).WithFetchLimit(bounds.limiter).WithFetchGate(bounds.gate)
 }

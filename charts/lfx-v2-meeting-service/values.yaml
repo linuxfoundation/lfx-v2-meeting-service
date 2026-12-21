@@ -48,6 +48,16 @@ podDisruptionBudget:
 #         app: lfx-v2-meeting-service
 topologySpreadConstraints: []
 
+# attachmentText configures the attachment text routes' deployment side.
+attachmentText:
+  # tempDir is where each fetched attachment file is written for the length of its
+  # request, then deleted: an emptyDir volume on the node's disk.
+  tempDir:
+    mountPath: /tmp/attachment-text
+    # sizeLimit holds the files of the extraction slots at once: 2 slots of up to
+    # 25 MiB each, plus margin. Raise it with ATTACHMENT_TEXT_EXTRACT_CONCURRENCY.
+    sizeLimit: 64Mi
+
 resources:
   # limits define the maximum resources the container can use
   limits:
@@ -207,7 +217,8 @@ app:
     EVENT_MAX_ACK_PENDING:
       value: "1000"
     # TEXT_FETCH_RATE_LIMIT is the number of requests a caller may make per minute
-    # that fetch a file to read as text (the transcript route), counted per
+    # that fetch a file to read as text (the transcript and attachment text
+    # routes, one budget), counted per
     # replica; over it the route answers 429. Quote the value: "0" turns it off
     # (default: 10)
     TEXT_FETCH_RATE_LIMIT:
@@ -215,16 +226,31 @@ app:
     # TEXT_FETCH_MAX_CONCURRENT is the number of those requests that may fetch
     # and parse files at once on one replica, across all callers; a request past
     # it waits up to 2 s for a place, then answers 503 and does not count against
-    # the caller's limit. It bounds the memory those requests hold together. It
-    # is a ceiling: at startup it is lowered to the reads that fit in the
-    # container's memory limit, never below 1. Quote the value: "0" sets no
-    # ceiling (default: 5)
+    # the caller's limit. It bounds the memory those requests hold together,
+    # shared by the transcript and attachment text routes. It is a ceiling: at
+    # startup it is lowered to the reads that fit in the container's memory
+    # limit, never below 1, and the extraction slots run only where they fit
+    # beside the places they leave free. Quote the value: "0" sets no ceiling
+    # (default: 5)
     TEXT_FETCH_MAX_CONCURRENT:
       value: "5"
     # TEXT_CACHE_MAX_MB:  # the shared text cache; an eighth of the memory limit when that is lower
     #   value: "32"
     # TEXT_SERVICE_RESERVE_MB:  # kept for the rest of the service when the text bounds are sized
     #   value: "128"
+    # The attachment text routes' settings, each with its default; uncomment to
+    # change one (see docs/api-contracts/itx-attachment-text-api.md). The service
+    # runs only the extraction slots that fit under the container's limits.
+    # ATTACHMENT_TEXT_EXTRACT_CONCURRENCY:  # extraction slots wanted per pod
+    #   value: "2"
+    # ATTACHMENT_TEXT_EXTRACT_MEMORY_MB:  # memory a child may add beyond its start
+    #   value: "128"
+    # ATTACHMENT_TEXT_EXTRACT_BUDGET:  # time an extraction may take
+    #   value: "20s"
+    # ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT:  # wait for a free slot before 503
+    #   value: "5s"
+    # ATTACHMENT_TEXT_MIN_CPU_MILLICORES:  # CPU limit below which no slot runs; "0" skips the check
+    #   value: "250"
     # OTEL_SERVICE_NAME is the service name for OpenTelemetry resource identification
     # (default: "lfx-v2-meeting-service")
     # OTEL_SERVICE_NAME:

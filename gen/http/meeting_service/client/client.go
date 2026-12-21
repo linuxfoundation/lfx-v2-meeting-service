@@ -199,6 +199,10 @@ type Client struct {
 	// requests to the get-itx-meeting-attachment-download endpoint.
 	GetItxMeetingAttachmentDownloadDoer goahttp.Doer
 
+	// GetItxMeetingAttachmentText Doer is the HTTP client used to make requests to
+	// the get-itx-meeting-attachment-text endpoint.
+	GetItxMeetingAttachmentTextDoer goahttp.Doer
+
 	// CreateItxPastMeetingAttachment Doer is the HTTP client used to make requests
 	// to the create-itx-past-meeting-attachment endpoint.
 	CreateItxPastMeetingAttachmentDoer goahttp.Doer
@@ -222,6 +226,10 @@ type Client struct {
 	// GetItxPastMeetingAttachmentDownload Doer is the HTTP client used to make
 	// requests to the get-itx-past-meeting-attachment-download endpoint.
 	GetItxPastMeetingAttachmentDownloadDoer goahttp.Doer
+
+	// GetItxPastMeetingAttachmentText Doer is the HTTP client used to make
+	// requests to the get-itx-past-meeting-attachment-text endpoint.
+	GetItxPastMeetingAttachmentTextDoer goahttp.Doer
 
 	// RestoreResponseBody controls whether the response bodies are reset after
 	// decoding so they can be read again.
@@ -290,12 +298,14 @@ func NewClient(
 		DeleteItxMeetingAttachmentDoer:            doer,
 		CreateItxMeetingAttachmentPresignDoer:     doer,
 		GetItxMeetingAttachmentDownloadDoer:       doer,
+		GetItxMeetingAttachmentTextDoer:           doer,
 		CreateItxPastMeetingAttachmentDoer:        doer,
 		GetItxPastMeetingAttachmentDoer:           doer,
 		UpdateItxPastMeetingAttachmentDoer:        doer,
 		DeleteItxPastMeetingAttachmentDoer:        doer,
 		CreateItxPastMeetingAttachmentPresignDoer: doer,
 		GetItxPastMeetingAttachmentDownloadDoer:   doer,
+		GetItxPastMeetingAttachmentTextDoer:       doer,
 		RestoreResponseBody:                       restoreBody,
 		scheme:                                    scheme,
 		host:                                      host,
@@ -1400,6 +1410,30 @@ func (c *Client) GetItxMeetingAttachmentDownload() goa.Endpoint {
 	}
 }
 
+// GetItxMeetingAttachmentText returns an endpoint that makes HTTP requests to
+// the Meeting Service service get-itx-meeting-attachment-text server.
+func (c *Client) GetItxMeetingAttachmentText() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeGetItxMeetingAttachmentTextRequest(c.encoder)
+		decodeResponse = DecodeGetItxMeetingAttachmentTextResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildGetItxMeetingAttachmentTextRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.GetItxMeetingAttachmentTextDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("Meeting Service", "get-itx-meeting-attachment-text", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
 // CreateItxPastMeetingAttachment returns an endpoint that makes HTTP requests
 // to the Meeting Service service create-itx-past-meeting-attachment server.
 func (c *Client) CreateItxPastMeetingAttachment() goa.Endpoint {
@@ -1541,6 +1575,30 @@ func (c *Client) GetItxPastMeetingAttachmentDownload() goa.Endpoint {
 		resp, err := c.GetItxPastMeetingAttachmentDownloadDoer.Do(req)
 		if err != nil {
 			return nil, goahttp.ErrRequestError("Meeting Service", "get-itx-past-meeting-attachment-download", err)
+		}
+		return decodeResponse(resp)
+	}
+}
+
+// GetItxPastMeetingAttachmentText returns an endpoint that makes HTTP requests
+// to the Meeting Service service get-itx-past-meeting-attachment-text server.
+func (c *Client) GetItxPastMeetingAttachmentText() goa.Endpoint {
+	var (
+		encodeRequest  = EncodeGetItxPastMeetingAttachmentTextRequest(c.encoder)
+		decodeResponse = DecodeGetItxPastMeetingAttachmentTextResponse(c.decoder, c.RestoreResponseBody)
+	)
+	return func(ctx context.Context, v any) (any, error) {
+		req, err := c.BuildGetItxPastMeetingAttachmentTextRequest(ctx, v)
+		if err != nil {
+			return nil, err
+		}
+		err = encodeRequest(req, v)
+		if err != nil {
+			return nil, err
+		}
+		resp, err := c.GetItxPastMeetingAttachmentTextDoer.Do(req)
+		if err != nil {
+			return nil, goahttp.ErrRequestError("Meeting Service", "get-itx-past-meeting-attachment-text", err)
 		}
 		return decodeResponse(resp)
 	}

@@ -1045,3 +1045,37 @@ var ITXAttachmentDownloadResponse = Type("ITXAttachmentDownloadResponse", func()
 	Attribute("download_url", String, "Presigned S3 URL for file download (valid for 60 minutes)")
 	Required("download_url")
 })
+
+// ITXAttachmentText is one page of the text of a meeting or past meeting attachment's file.
+var ITXAttachmentText = Type("ITXAttachmentText", func() {
+	Description("One page of the text extracted from an attachment's file. The response carries no file link, storage key or uploader identity")
+	Attribute("attachment_id", String, "Attachment ID", func() {
+		Format(FormatUUID)
+		Example("7cad5a8d-19d0-41a4-81a6-043453daf9ee")
+	})
+	Attribute("name", String, "Attachment name, as recorded", func() {
+		Example("Board deck Q4.pdf")
+	})
+	Attribute("file_content_type", String, "The file's media type, as recorded", func() {
+		Example("application/pdf")
+	})
+	Attribute("page_count", Int, "Number of PDF pages or PowerPoint slides; omitted for other formats", func() {
+		Example(24)
+	})
+	Attribute("total_chars", Int, "Number of characters (Unicode code points) of the whole extracted text", func() {
+		Example(61234)
+	})
+	Attribute("offset", Int, "Character offset of the first character of text (the request's offset)", func() {
+		Example(0)
+	})
+	Attribute("next_offset", Int, "Character offset of the first character not returned; omitted when this page reaches the end", func() {
+		Example(29871)
+	})
+	Attribute("truncated", Boolean, "True when the extracted text was cut at the service's character cap, or a Word or PowerPoint file at its decompressed-size cap", func() {
+		Example(false)
+	})
+	Attribute("text", String, "The page's text: at most limit characters starting at offset, ending at a line break or a space where one falls near the end of the window. Empty past the end. PDF pages are marked by a line [page N] and slides by [slide N]", func() {
+		Example("[page 1]\nAgenda")
+	})
+	Required("attachment_id", "name", "file_content_type", "total_chars", "offset", "truncated", "text")
+})

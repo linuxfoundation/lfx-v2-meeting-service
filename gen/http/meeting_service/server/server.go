@@ -66,12 +66,14 @@ type Server struct {
 	DeleteItxMeetingAttachment            http.Handler
 	CreateItxMeetingAttachmentPresign     http.Handler
 	GetItxMeetingAttachmentDownload       http.Handler
+	GetItxMeetingAttachmentText           http.Handler
 	CreateItxPastMeetingAttachment        http.Handler
 	GetItxPastMeetingAttachment           http.Handler
 	UpdateItxPastMeetingAttachment        http.Handler
 	DeleteItxPastMeetingAttachment        http.Handler
 	CreateItxPastMeetingAttachmentPresign http.Handler
 	GetItxPastMeetingAttachmentDownload   http.Handler
+	GetItxPastMeetingAttachmentText       http.Handler
 	GenHTTPOpenapiJSON                    http.Handler
 	GenHTTPOpenapiYaml                    http.Handler
 	GenHTTPOpenapi3JSON                   http.Handler
@@ -171,12 +173,14 @@ func New(
 			{"DeleteItxMeetingAttachment", "DELETE", "/itx/meetings/{meeting_id}/attachments/{attachment_id}"},
 			{"CreateItxMeetingAttachmentPresign", "POST", "/itx/meetings/{meeting_id}/attachments/presign"},
 			{"GetItxMeetingAttachmentDownload", "GET", "/itx/meetings/{meeting_id}/attachments/{attachment_id}/download"},
+			{"GetItxMeetingAttachmentText", "GET", "/itx/meetings/{meeting_id}/attachments/{attachment_id}/text"},
 			{"CreateItxPastMeetingAttachment", "POST", "/itx/past_meetings/{meeting_and_occurrence_id}/attachments"},
 			{"GetItxPastMeetingAttachment", "GET", "/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}"},
 			{"UpdateItxPastMeetingAttachment", "PUT", "/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}"},
 			{"DeleteItxPastMeetingAttachment", "DELETE", "/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}"},
 			{"CreateItxPastMeetingAttachmentPresign", "POST", "/itx/past_meetings/{meeting_and_occurrence_id}/attachments/presign"},
 			{"GetItxPastMeetingAttachmentDownload", "GET", "/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}/download"},
+			{"GetItxPastMeetingAttachmentText", "GET", "/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}/text"},
 			{"Serve gen/http/openapi.json", "GET", "/_meetings/openapi.json"},
 			{"Serve gen/http/openapi.yaml", "GET", "/_meetings/openapi.yaml"},
 			{"Serve gen/http/openapi3.json", "GET", "/_meetings/openapi3.json"},
@@ -228,12 +232,14 @@ func New(
 		DeleteItxMeetingAttachment:            NewDeleteItxMeetingAttachmentHandler(e.DeleteItxMeetingAttachment, mux, decoder, encoder, errhandler, formatter),
 		CreateItxMeetingAttachmentPresign:     NewCreateItxMeetingAttachmentPresignHandler(e.CreateItxMeetingAttachmentPresign, mux, decoder, encoder, errhandler, formatter),
 		GetItxMeetingAttachmentDownload:       NewGetItxMeetingAttachmentDownloadHandler(e.GetItxMeetingAttachmentDownload, mux, decoder, encoder, errhandler, formatter),
+		GetItxMeetingAttachmentText:           NewGetItxMeetingAttachmentTextHandler(e.GetItxMeetingAttachmentText, mux, decoder, encoder, errhandler, formatter),
 		CreateItxPastMeetingAttachment:        NewCreateItxPastMeetingAttachmentHandler(e.CreateItxPastMeetingAttachment, mux, decoder, encoder, errhandler, formatter),
 		GetItxPastMeetingAttachment:           NewGetItxPastMeetingAttachmentHandler(e.GetItxPastMeetingAttachment, mux, decoder, encoder, errhandler, formatter),
 		UpdateItxPastMeetingAttachment:        NewUpdateItxPastMeetingAttachmentHandler(e.UpdateItxPastMeetingAttachment, mux, decoder, encoder, errhandler, formatter),
 		DeleteItxPastMeetingAttachment:        NewDeleteItxPastMeetingAttachmentHandler(e.DeleteItxPastMeetingAttachment, mux, decoder, encoder, errhandler, formatter),
 		CreateItxPastMeetingAttachmentPresign: NewCreateItxPastMeetingAttachmentPresignHandler(e.CreateItxPastMeetingAttachmentPresign, mux, decoder, encoder, errhandler, formatter),
 		GetItxPastMeetingAttachmentDownload:   NewGetItxPastMeetingAttachmentDownloadHandler(e.GetItxPastMeetingAttachmentDownload, mux, decoder, encoder, errhandler, formatter),
+		GetItxPastMeetingAttachmentText:       NewGetItxPastMeetingAttachmentTextHandler(e.GetItxPastMeetingAttachmentText, mux, decoder, encoder, errhandler, formatter),
 		GenHTTPOpenapiJSON:                    http.FileServer(fileSystemGenHTTPOpenapiJSON),
 		GenHTTPOpenapiYaml:                    http.FileServer(fileSystemGenHTTPOpenapiYaml),
 		GenHTTPOpenapi3JSON:                   http.FileServer(fileSystemGenHTTPOpenapi3JSON),
@@ -292,12 +298,14 @@ func (s *Server) Use(m func(http.Handler) http.Handler) {
 	s.DeleteItxMeetingAttachment = m(s.DeleteItxMeetingAttachment)
 	s.CreateItxMeetingAttachmentPresign = m(s.CreateItxMeetingAttachmentPresign)
 	s.GetItxMeetingAttachmentDownload = m(s.GetItxMeetingAttachmentDownload)
+	s.GetItxMeetingAttachmentText = m(s.GetItxMeetingAttachmentText)
 	s.CreateItxPastMeetingAttachment = m(s.CreateItxPastMeetingAttachment)
 	s.GetItxPastMeetingAttachment = m(s.GetItxPastMeetingAttachment)
 	s.UpdateItxPastMeetingAttachment = m(s.UpdateItxPastMeetingAttachment)
 	s.DeleteItxPastMeetingAttachment = m(s.DeleteItxPastMeetingAttachment)
 	s.CreateItxPastMeetingAttachmentPresign = m(s.CreateItxPastMeetingAttachmentPresign)
 	s.GetItxPastMeetingAttachmentDownload = m(s.GetItxPastMeetingAttachmentDownload)
+	s.GetItxPastMeetingAttachmentText = m(s.GetItxPastMeetingAttachmentText)
 }
 
 // MethodNames returns the methods served.
@@ -351,12 +359,14 @@ func Mount(mux goahttp.Muxer, h *Server) {
 	MountDeleteItxMeetingAttachmentHandler(mux, h.DeleteItxMeetingAttachment)
 	MountCreateItxMeetingAttachmentPresignHandler(mux, h.CreateItxMeetingAttachmentPresign)
 	MountGetItxMeetingAttachmentDownloadHandler(mux, h.GetItxMeetingAttachmentDownload)
+	MountGetItxMeetingAttachmentTextHandler(mux, h.GetItxMeetingAttachmentText)
 	MountCreateItxPastMeetingAttachmentHandler(mux, h.CreateItxPastMeetingAttachment)
 	MountGetItxPastMeetingAttachmentHandler(mux, h.GetItxPastMeetingAttachment)
 	MountUpdateItxPastMeetingAttachmentHandler(mux, h.UpdateItxPastMeetingAttachment)
 	MountDeleteItxPastMeetingAttachmentHandler(mux, h.DeleteItxPastMeetingAttachment)
 	MountCreateItxPastMeetingAttachmentPresignHandler(mux, h.CreateItxPastMeetingAttachmentPresign)
 	MountGetItxPastMeetingAttachmentDownloadHandler(mux, h.GetItxPastMeetingAttachmentDownload)
+	MountGetItxPastMeetingAttachmentTextHandler(mux, h.GetItxPastMeetingAttachmentText)
 	MountGenHTTPOpenapiJSON(mux, http.StripPrefix("/_meetings", h.GenHTTPOpenapiJSON))
 	MountGenHTTPOpenapiYaml(mux, http.StripPrefix("/_meetings", h.GenHTTPOpenapiYaml))
 	MountGenHTTPOpenapi3JSON(mux, http.StripPrefix("/_meetings", h.GenHTTPOpenapi3JSON))
@@ -2838,6 +2848,60 @@ func NewGetItxMeetingAttachmentDownloadHandler(
 	})
 }
 
+// MountGetItxMeetingAttachmentTextHandler configures the mux to serve the
+// "Meeting Service" service "get-itx-meeting-attachment-text" endpoint.
+func MountGetItxMeetingAttachmentTextHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("GET", "/itx/meetings/{meeting_id}/attachments/{attachment_id}/text", f)
+}
+
+// NewGetItxMeetingAttachmentTextHandler creates a HTTP handler which loads the
+// HTTP request and calls the "Meeting Service" service
+// "get-itx-meeting-attachment-text" endpoint.
+func NewGetItxMeetingAttachmentTextHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeGetItxMeetingAttachmentTextRequest(mux, decoder)
+		encodeResponse = EncodeGetItxMeetingAttachmentTextResponse(encoder)
+		encodeError    = EncodeGetItxMeetingAttachmentTextError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "get-itx-meeting-attachment-text")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "Meeting Service")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
 // MountCreateItxPastMeetingAttachmentHandler configures the mux to serve the
 // "Meeting Service" service "create-itx-past-meeting-attachment" endpoint.
 func MountCreateItxPastMeetingAttachmentHandler(mux goahttp.Muxer, h http.Handler) {
@@ -3141,6 +3205,60 @@ func NewGetItxPastMeetingAttachmentDownloadHandler(
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
 		ctx = context.WithValue(ctx, goa.MethodKey, "get-itx-past-meeting-attachment-download")
+		ctx = context.WithValue(ctx, goa.ServiceKey, "Meeting Service")
+		payload, err := decodeRequest(r)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		res, err := endpoint(ctx, payload)
+		if err != nil {
+			if err := encodeError(ctx, w, err); err != nil && errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+			return
+		}
+		if err := encodeResponse(ctx, w, res); err != nil {
+			if errhandler != nil {
+				errhandler(ctx, w, err)
+			}
+		}
+	})
+}
+
+// MountGetItxPastMeetingAttachmentTextHandler configures the mux to serve the
+// "Meeting Service" service "get-itx-past-meeting-attachment-text" endpoint.
+func MountGetItxPastMeetingAttachmentTextHandler(mux goahttp.Muxer, h http.Handler) {
+	f, ok := h.(http.HandlerFunc)
+	if !ok {
+		f = func(w http.ResponseWriter, r *http.Request) {
+			h.ServeHTTP(w, r)
+		}
+	}
+	mux.Handle("GET", "/itx/past_meetings/{meeting_and_occurrence_id}/attachments/{attachment_id}/text", f)
+}
+
+// NewGetItxPastMeetingAttachmentTextHandler creates a HTTP handler which loads
+// the HTTP request and calls the "Meeting Service" service
+// "get-itx-past-meeting-attachment-text" endpoint.
+func NewGetItxPastMeetingAttachmentTextHandler(
+	endpoint goa.Endpoint,
+	mux goahttp.Muxer,
+	decoder func(*http.Request) goahttp.Decoder,
+	encoder func(context.Context, http.ResponseWriter) goahttp.Encoder,
+	errhandler func(context.Context, http.ResponseWriter, error),
+	formatter func(ctx context.Context, err error) goahttp.Statuser,
+) http.Handler {
+	var (
+		decodeRequest  = DecodeGetItxPastMeetingAttachmentTextRequest(mux, decoder)
+		encodeResponse = EncodeGetItxPastMeetingAttachmentTextResponse(encoder)
+		encodeError    = EncodeGetItxPastMeetingAttachmentTextError(encoder, formatter)
+	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ctx := context.WithValue(r.Context(), goahttp.AcceptTypeKey, r.Header.Get("Accept"))
+		ctx = context.WithValue(ctx, goa.MethodKey, "get-itx-past-meeting-attachment-text")
 		ctx = context.WithValue(ctx, goa.ServiceKey, "Meeting Service")
 		payload, err := decodeRequest(r)
 		if err != nil {

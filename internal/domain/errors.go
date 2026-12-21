@@ -13,15 +13,17 @@ import (
 type ErrorType int
 
 const (
-	ErrorTypeValidation         ErrorType = iota // Input validation errors (400 Bad Request)
-	ErrorTypeForbidden                           // Business-logic forbidden errors (403 Forbidden)
-	ErrorTypeNotFound                            // Resource not found errors (404 Not Found)
-	ErrorTypeConflict                            // Resource conflict errors (409 Conflict)
-	ErrorTypeInternal                            // Internal server errors (500 Internal Server Error)
-	ErrorTypeUnavailable                         // Service unavailable errors (503 Service Unavailable)
-	ErrorTypePreconditionFailed                  // If-Match precondition failed: the resource changed since it was read (412 Precondition Failed)
-	ErrorTypeGone                                // The resource existed but its upstream copy is no longer available (410 Gone)
-	ErrorTypeTooManyRequests                     // The caller made more requests than its limit allows (429 Too Many Requests)
+	ErrorTypeValidation           ErrorType = iota // Input validation errors (400 Bad Request)
+	ErrorTypeForbidden                             // Business-logic forbidden errors (403 Forbidden)
+	ErrorTypeNotFound                              // Resource not found errors (404 Not Found)
+	ErrorTypeConflict                              // Resource conflict errors (409 Conflict)
+	ErrorTypeInternal                              // Internal server errors (500 Internal Server Error)
+	ErrorTypeUnavailable                           // Service unavailable errors (503 Service Unavailable)
+	ErrorTypePreconditionFailed                    // If-Match precondition failed: the resource changed since it was read (412 Precondition Failed)
+	ErrorTypeGone                                  // The resource existed but its upstream copy is no longer available (410 Gone)
+	ErrorTypeTooManyRequests                       // The caller made more requests than its limit allows (429 Too Many Requests)
+	ErrorTypeUnsupportedMediaType                  // The resource's media type cannot be served by the operation (415 Unsupported Media Type)
+	ErrorTypeUnprocessable                         // The resource exists but cannot be processed as asked (422 Unprocessable Entity)
 )
 
 // DomainError represents an error with semantic type information
@@ -103,6 +105,10 @@ func (t ErrorType) String() string {
 		return "conflict"
 	case ErrorTypePreconditionFailed:
 		return "precondition_failed"
+	case ErrorTypeUnsupportedMediaType:
+		return "unsupported_media_type"
+	case ErrorTypeUnprocessable:
+		return "unprocessable"
 	case ErrorTypeUnavailable:
 		return "unavailable"
 	case ErrorTypeInternal:
@@ -133,6 +139,20 @@ func NewConflictError(message string, err ...error) *DomainError {
 // since the revision the caller read (412 Precondition Failed).
 func NewPreconditionFailedError(message string, err ...error) *DomainError {
 	return &DomainError{Type: ErrorTypePreconditionFailed, Message: message, Err: errors.Join(err...)}
+}
+
+// NewUnsupportedMediaTypeError creates an error for a resource whose media type the
+// operation cannot serve (415 Unsupported Media Type), such as a file that cannot be
+// read as text.
+func NewUnsupportedMediaTypeError(message string, err ...error) *DomainError {
+	return &DomainError{Type: ErrorTypeUnsupportedMediaType, Message: message, Err: errors.Join(err...)}
+}
+
+// NewUnprocessableError creates an error for a resource that exists but cannot be
+// processed as asked (422 Unprocessable Entity), such as a file too large to read or
+// one with no text in it.
+func NewUnprocessableError(message string, err ...error) *DomainError {
+	return &DomainError{Type: ErrorTypeUnprocessable, Message: message, Err: errors.Join(err...)}
 }
 
 func NewInternalError(message string, err ...error) *DomainError {

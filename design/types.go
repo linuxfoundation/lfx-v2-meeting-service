@@ -155,6 +155,18 @@ var TextFetchUnavailableError = Type("TextFetchUnavailableError", func() {
 	Required("code", "message")
 })
 
+// UnsupportedMediaTypeError is the DSL type for a 415 Unsupported Media Type error: the
+// resource's media type cannot be served by the operation.
+var UnsupportedMediaTypeError = Type("UnsupportedMediaTypeError", func() {
+	Attribute("code", String, "HTTP status code", func() {
+		Example("415")
+	})
+	Attribute("message", String, "Error message", func() {
+		Example("this file type cannot be read as text")
+	})
+	Required("code", "message")
+})
+
 // GoneError is the DSL type for a 410 Gone error: the record still names the resource,
 // but its upstream copy is no longer served.
 var GoneError = Type("GoneError", func() {
@@ -163,6 +175,18 @@ var GoneError = Type("GoneError", func() {
 	})
 	Attribute("message", String, "Error message", func() {
 		Example("The resource is no longer available.")
+	})
+	Required("code", "message")
+})
+
+// UnprocessableEntityError is the DSL type for a 422 Unprocessable Entity error: the
+// resource exists but cannot be processed as asked.
+var UnprocessableEntityError = Type("UnprocessableEntityError", func() {
+	Attribute("code", String, "HTTP status code", func() {
+		Example("422")
+	})
+	Attribute("message", String, "Error message", func() {
+		Example("no text could be extracted from this file")
 	})
 	Required("code", "message")
 })

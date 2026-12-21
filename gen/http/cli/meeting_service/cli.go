@@ -23,7 +23,7 @@ import (
 //	command (subcommand1|subcommand2|...)
 func UsageCommands() []string {
 	return []string{
-		"meeting-service (readyz|livez|create-itx-meeting|get-itx-meeting|delete-itx-meeting|update-itx-meeting|get-itx-meeting-count|create-itx-registrant|self-register-itx-meeting|self-unregister-itx-meeting|get-itx-registrant|update-itx-registrant|delete-itx-registrant|get-itx-join-link|get-itx-registrant-ics|resend-itx-registrant-invitation|self-resend-itx-registrant-invitation|resend-itx-meeting-invitations|register-itx-committee-members|update-itx-occurrence|delete-itx-occurrence|submit-itx-meeting-response|create-itx-past-meeting|get-itx-past-meeting|delete-itx-past-meeting|delete-itx-past-meeting-recording|delete-itx-past-meeting-transcript|restore-itx-past-meeting-recording|restore-itx-past-meeting-transcript|delete-itx-past-meeting-summary|update-itx-past-meeting|get-itx-past-meeting-summary|update-itx-past-meeting-summary|get-itx-past-meeting-chat|get-itx-past-meeting-transcript|create-itx-past-meeting-participant|get-itx-past-meeting-participant|update-itx-past-meeting-participant|delete-itx-past-meeting-participant|get-itx-meeting-attachments|create-itx-meeting-attachment|get-itx-meeting-attachment|update-itx-meeting-attachment|delete-itx-meeting-attachment|create-itx-meeting-attachment-presign|get-itx-meeting-attachment-download|create-itx-past-meeting-attachment|get-itx-past-meeting-attachment|update-itx-past-meeting-attachment|delete-itx-past-meeting-attachment|create-itx-past-meeting-attachment-presign|get-itx-past-meeting-attachment-download)",
+		"meeting-service (readyz|livez|create-itx-meeting|get-itx-meeting|delete-itx-meeting|update-itx-meeting|get-itx-meeting-count|create-itx-registrant|self-register-itx-meeting|self-unregister-itx-meeting|get-itx-registrant|update-itx-registrant|delete-itx-registrant|get-itx-join-link|get-itx-registrant-ics|resend-itx-registrant-invitation|self-resend-itx-registrant-invitation|resend-itx-meeting-invitations|register-itx-committee-members|update-itx-occurrence|delete-itx-occurrence|submit-itx-meeting-response|create-itx-past-meeting|get-itx-past-meeting|delete-itx-past-meeting|delete-itx-past-meeting-recording|delete-itx-past-meeting-transcript|restore-itx-past-meeting-recording|restore-itx-past-meeting-transcript|delete-itx-past-meeting-summary|update-itx-past-meeting|get-itx-past-meeting-summary|update-itx-past-meeting-summary|get-itx-past-meeting-chat|get-itx-past-meeting-transcript|create-itx-past-meeting-participant|get-itx-past-meeting-participant|update-itx-past-meeting-participant|delete-itx-past-meeting-participant|get-itx-meeting-attachments|create-itx-meeting-attachment|get-itx-meeting-attachment|update-itx-meeting-attachment|delete-itx-meeting-attachment|create-itx-meeting-attachment-presign|get-itx-meeting-attachment-download|get-itx-meeting-attachment-text|create-itx-past-meeting-attachment|get-itx-past-meeting-attachment|update-itx-past-meeting-attachment|delete-itx-past-meeting-attachment|create-itx-past-meeting-attachment-presign|get-itx-past-meeting-attachment-download|get-itx-past-meeting-attachment-text)",
 	}
 }
 
@@ -342,6 +342,14 @@ func ParseEndpoint(
 		meetingServiceGetItxMeetingAttachmentDownloadVersionFlag      = new(cliStringFlag)
 		meetingServiceGetItxMeetingAttachmentDownloadBearerTokenFlag  = new(cliStringFlag)
 
+		meetingServiceGetItxMeetingAttachmentTextFlags            = flag.NewFlagSet("get-itx-meeting-attachment-text", flag.ExitOnError)
+		meetingServiceGetItxMeetingAttachmentTextMeetingIDFlag    = new(cliStringFlag)
+		meetingServiceGetItxMeetingAttachmentTextAttachmentIDFlag = new(cliStringFlag)
+		meetingServiceGetItxMeetingAttachmentTextVersionFlag      = new(cliStringFlag)
+		meetingServiceGetItxMeetingAttachmentTextOffsetFlag       = meetingServiceGetItxMeetingAttachmentTextFlags.String("offset", "0", "")
+		meetingServiceGetItxMeetingAttachmentTextLimitFlag        = meetingServiceGetItxMeetingAttachmentTextFlags.String("limit", "30000", "")
+		meetingServiceGetItxMeetingAttachmentTextBearerTokenFlag  = new(cliStringFlag)
+
 		meetingServiceCreateItxPastMeetingAttachmentFlags                      = flag.NewFlagSet("create-itx-past-meeting-attachment", flag.ExitOnError)
 		meetingServiceCreateItxPastMeetingAttachmentBodyFlag                   = new(cliStringFlag)
 		meetingServiceCreateItxPastMeetingAttachmentMeetingAndOccurrenceIDFlag = new(cliStringFlag)
@@ -379,6 +387,14 @@ func ParseEndpoint(
 		meetingServiceGetItxPastMeetingAttachmentDownloadAttachmentIDFlag           = new(cliStringFlag)
 		meetingServiceGetItxPastMeetingAttachmentDownloadVersionFlag                = new(cliStringFlag)
 		meetingServiceGetItxPastMeetingAttachmentDownloadBearerTokenFlag            = new(cliStringFlag)
+
+		meetingServiceGetItxPastMeetingAttachmentTextFlags                      = flag.NewFlagSet("get-itx-past-meeting-attachment-text", flag.ExitOnError)
+		meetingServiceGetItxPastMeetingAttachmentTextMeetingAndOccurrenceIDFlag = new(cliStringFlag)
+		meetingServiceGetItxPastMeetingAttachmentTextAttachmentIDFlag           = new(cliStringFlag)
+		meetingServiceGetItxPastMeetingAttachmentTextVersionFlag                = new(cliStringFlag)
+		meetingServiceGetItxPastMeetingAttachmentTextOffsetFlag                 = meetingServiceGetItxPastMeetingAttachmentTextFlags.String("offset", "0", "")
+		meetingServiceGetItxPastMeetingAttachmentTextLimitFlag                  = meetingServiceGetItxPastMeetingAttachmentTextFlags.String("limit", "30000", "")
+		meetingServiceGetItxPastMeetingAttachmentTextBearerTokenFlag            = new(cliStringFlag)
 	)
 	meetingServiceCreateItxMeetingFlags.Var(meetingServiceCreateItxMeetingBodyFlag, "body", "")
 	meetingServiceCreateItxMeetingFlags.Var(meetingServiceCreateItxMeetingVersionFlag, "version", "")
@@ -562,6 +578,10 @@ func ParseEndpoint(
 	meetingServiceGetItxMeetingAttachmentDownloadFlags.Var(meetingServiceGetItxMeetingAttachmentDownloadAttachmentIDFlag, "attachment-id", "Attachment ID")
 	meetingServiceGetItxMeetingAttachmentDownloadFlags.Var(meetingServiceGetItxMeetingAttachmentDownloadVersionFlag, "version", "")
 	meetingServiceGetItxMeetingAttachmentDownloadFlags.Var(meetingServiceGetItxMeetingAttachmentDownloadBearerTokenFlag, "bearer-token", "")
+	meetingServiceGetItxMeetingAttachmentTextFlags.Var(meetingServiceGetItxMeetingAttachmentTextMeetingIDFlag, "meeting-id", "Meeting ID")
+	meetingServiceGetItxMeetingAttachmentTextFlags.Var(meetingServiceGetItxMeetingAttachmentTextAttachmentIDFlag, "attachment-id", "Attachment ID")
+	meetingServiceGetItxMeetingAttachmentTextFlags.Var(meetingServiceGetItxMeetingAttachmentTextVersionFlag, "version", "")
+	meetingServiceGetItxMeetingAttachmentTextFlags.Var(meetingServiceGetItxMeetingAttachmentTextBearerTokenFlag, "bearer-token", "")
 	meetingServiceCreateItxPastMeetingAttachmentFlags.Var(meetingServiceCreateItxPastMeetingAttachmentBodyFlag, "body", "")
 	meetingServiceCreateItxPastMeetingAttachmentFlags.Var(meetingServiceCreateItxPastMeetingAttachmentMeetingAndOccurrenceIDFlag, "meeting-and-occurrence-id", "Past meeting and occurrence ID")
 	meetingServiceCreateItxPastMeetingAttachmentFlags.Var(meetingServiceCreateItxPastMeetingAttachmentVersionFlag, "version", "")
@@ -588,6 +608,10 @@ func ParseEndpoint(
 	meetingServiceGetItxPastMeetingAttachmentDownloadFlags.Var(meetingServiceGetItxPastMeetingAttachmentDownloadAttachmentIDFlag, "attachment-id", "Attachment ID")
 	meetingServiceGetItxPastMeetingAttachmentDownloadFlags.Var(meetingServiceGetItxPastMeetingAttachmentDownloadVersionFlag, "version", "")
 	meetingServiceGetItxPastMeetingAttachmentDownloadFlags.Var(meetingServiceGetItxPastMeetingAttachmentDownloadBearerTokenFlag, "bearer-token", "")
+	meetingServiceGetItxPastMeetingAttachmentTextFlags.Var(meetingServiceGetItxPastMeetingAttachmentTextMeetingAndOccurrenceIDFlag, "meeting-and-occurrence-id", "Past meeting and occurrence ID")
+	meetingServiceGetItxPastMeetingAttachmentTextFlags.Var(meetingServiceGetItxPastMeetingAttachmentTextAttachmentIDFlag, "attachment-id", "Attachment ID")
+	meetingServiceGetItxPastMeetingAttachmentTextFlags.Var(meetingServiceGetItxPastMeetingAttachmentTextVersionFlag, "version", "")
+	meetingServiceGetItxPastMeetingAttachmentTextFlags.Var(meetingServiceGetItxPastMeetingAttachmentTextBearerTokenFlag, "bearer-token", "")
 
 	meetingServiceFlags.Usage = meetingServiceUsage
 	meetingServiceReadyzFlags.Usage = meetingServiceReadyzUsage
@@ -636,12 +660,14 @@ func ParseEndpoint(
 	meetingServiceDeleteItxMeetingAttachmentFlags.Usage = meetingServiceDeleteItxMeetingAttachmentUsage
 	meetingServiceCreateItxMeetingAttachmentPresignFlags.Usage = meetingServiceCreateItxMeetingAttachmentPresignUsage
 	meetingServiceGetItxMeetingAttachmentDownloadFlags.Usage = meetingServiceGetItxMeetingAttachmentDownloadUsage
+	meetingServiceGetItxMeetingAttachmentTextFlags.Usage = meetingServiceGetItxMeetingAttachmentTextUsage
 	meetingServiceCreateItxPastMeetingAttachmentFlags.Usage = meetingServiceCreateItxPastMeetingAttachmentUsage
 	meetingServiceGetItxPastMeetingAttachmentFlags.Usage = meetingServiceGetItxPastMeetingAttachmentUsage
 	meetingServiceUpdateItxPastMeetingAttachmentFlags.Usage = meetingServiceUpdateItxPastMeetingAttachmentUsage
 	meetingServiceDeleteItxPastMeetingAttachmentFlags.Usage = meetingServiceDeleteItxPastMeetingAttachmentUsage
 	meetingServiceCreateItxPastMeetingAttachmentPresignFlags.Usage = meetingServiceCreateItxPastMeetingAttachmentPresignUsage
 	meetingServiceGetItxPastMeetingAttachmentDownloadFlags.Usage = meetingServiceGetItxPastMeetingAttachmentDownloadUsage
+	meetingServiceGetItxPastMeetingAttachmentTextFlags.Usage = meetingServiceGetItxPastMeetingAttachmentTextUsage
 
 	if err := flag.CommandLine.Parse(os.Args[1:]); err != nil {
 		return nil, nil, err
@@ -815,6 +841,9 @@ func ParseEndpoint(
 			case "get-itx-meeting-attachment-download":
 				epf = meetingServiceGetItxMeetingAttachmentDownloadFlags
 
+			case "get-itx-meeting-attachment-text":
+				epf = meetingServiceGetItxMeetingAttachmentTextFlags
+
 			case "create-itx-past-meeting-attachment":
 				epf = meetingServiceCreateItxPastMeetingAttachmentFlags
 
@@ -832,6 +861,9 @@ func ParseEndpoint(
 
 			case "get-itx-past-meeting-attachment-download":
 				epf = meetingServiceGetItxPastMeetingAttachmentDownloadFlags
+
+			case "get-itx-past-meeting-attachment-text":
+				epf = meetingServiceGetItxPastMeetingAttachmentTextFlags
 
 			}
 
@@ -1008,6 +1040,9 @@ func ParseEndpoint(
 			case "get-itx-meeting-attachment-download":
 				endpoint = c.GetItxMeetingAttachmentDownload()
 				data, err = meetingservicec.BuildGetItxMeetingAttachmentDownloadPayload(meetingServiceGetItxMeetingAttachmentDownloadMeetingIDFlag.value, meetingServiceGetItxMeetingAttachmentDownloadAttachmentIDFlag.value, meetingServiceGetItxMeetingAttachmentDownloadVersionFlag.value, meetingServiceGetItxMeetingAttachmentDownloadBearerTokenFlag.value)
+			case "get-itx-meeting-attachment-text":
+				endpoint = c.GetItxMeetingAttachmentText()
+				data, err = meetingservicec.BuildGetItxMeetingAttachmentTextPayload(meetingServiceGetItxMeetingAttachmentTextMeetingIDFlag.value, meetingServiceGetItxMeetingAttachmentTextAttachmentIDFlag.value, meetingServiceGetItxMeetingAttachmentTextVersionFlag.value, *meetingServiceGetItxMeetingAttachmentTextOffsetFlag, *meetingServiceGetItxMeetingAttachmentTextLimitFlag, meetingServiceGetItxMeetingAttachmentTextBearerTokenFlag.value)
 			case "create-itx-past-meeting-attachment":
 				endpoint = c.CreateItxPastMeetingAttachment()
 				data, err = meetingservicec.BuildCreateItxPastMeetingAttachmentPayload(meetingServiceCreateItxPastMeetingAttachmentBodyFlag.value, meetingServiceCreateItxPastMeetingAttachmentMeetingAndOccurrenceIDFlag.value, meetingServiceCreateItxPastMeetingAttachmentVersionFlag.value, meetingServiceCreateItxPastMeetingAttachmentBearerTokenFlag.value)
@@ -1026,6 +1061,9 @@ func ParseEndpoint(
 			case "get-itx-past-meeting-attachment-download":
 				endpoint = c.GetItxPastMeetingAttachmentDownload()
 				data, err = meetingservicec.BuildGetItxPastMeetingAttachmentDownloadPayload(meetingServiceGetItxPastMeetingAttachmentDownloadMeetingAndOccurrenceIDFlag.value, meetingServiceGetItxPastMeetingAttachmentDownloadAttachmentIDFlag.value, meetingServiceGetItxPastMeetingAttachmentDownloadVersionFlag.value, meetingServiceGetItxPastMeetingAttachmentDownloadBearerTokenFlag.value)
+			case "get-itx-past-meeting-attachment-text":
+				endpoint = c.GetItxPastMeetingAttachmentText()
+				data, err = meetingservicec.BuildGetItxPastMeetingAttachmentTextPayload(meetingServiceGetItxPastMeetingAttachmentTextMeetingAndOccurrenceIDFlag.value, meetingServiceGetItxPastMeetingAttachmentTextAttachmentIDFlag.value, meetingServiceGetItxPastMeetingAttachmentTextVersionFlag.value, *meetingServiceGetItxPastMeetingAttachmentTextOffsetFlag, *meetingServiceGetItxPastMeetingAttachmentTextLimitFlag, meetingServiceGetItxPastMeetingAttachmentTextBearerTokenFlag.value)
 			}
 		}
 	}
@@ -1088,12 +1126,14 @@ func meetingServiceUsage() {
 	fmt.Fprintln(os.Stderr, `    delete-itx-meeting-attachment: Delete a meeting attachment through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    create-itx-meeting-attachment-presign: Generate presigned URL for meeting attachment upload through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    get-itx-meeting-attachment-download: Generate presigned URL for meeting attachment download through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `    get-itx-meeting-attachment-text: Get one page of the text of a meeting attachment's file, extracted on request. Readable formats: PDF (pages marked [page N]), plain text, Markdown, CSV, Word (.docx) and PowerPoint (.pptx, slides marked [slide N], speaker notes after Notes:). offset and limit count characters (Unicode code points) of the extracted text; a page ends at a line break, else a space, in its last 2,000 characters. The text is kept in memory for 15 minutes, keyed by the file's identity, so a replaced file is read again. The response carries no file link, storage key or uploader identity.`)
 	fmt.Fprintln(os.Stderr, `    create-itx-past-meeting-attachment: Create a past meeting attachment through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-attachment: Get a past meeting attachment through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    update-itx-past-meeting-attachment: Update a past meeting attachment through ITX API proxy. The update leaves the file's upload state and the link to the scheduled meeting attachment it was copied from as they are: other writers own them. An optional If-Match header (the ETag from a GET) makes the update fail with 412 if the attachment changed since it was read. A successful update returns no ETag: read the attachment again before updating it a second time. If-Match is optional: V2 forwards it to ITX, and without it the write is unconditional (428 does not apply). A malformed value returns 400. Semantics: full replacement of the attachment's metadata. Send the whole representation, as returned by GET: type, category and name are required, type must match the stored type, and link is required for a link attachment. ITX owns the persistence of omitted optional fields. The file upload fields (file_*) and source_meeting_attachment_id are not changed by this request.`)
 	fmt.Fprintln(os.Stderr, `    delete-itx-past-meeting-attachment: Delete a past meeting attachment through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    create-itx-past-meeting-attachment-presign: Generate presigned URL for past meeting attachment upload through ITX API proxy`)
 	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-attachment-download: Generate presigned URL for past meeting attachment download through ITX API proxy`)
+	fmt.Fprintln(os.Stderr, `    get-itx-past-meeting-attachment-text: Get one page of the text of a past meeting attachment's file, extracted on request. Readable formats: PDF (pages marked [page N]), plain text, Markdown, CSV, Word (.docx) and PowerPoint (.pptx, slides marked [slide N], speaker notes after Notes:). offset and limit count characters (Unicode code points) of the extracted text; a page ends at a line break, else a space, in its last 2,000 characters. The text is kept in memory for 15 minutes, keyed by the file's identity, so a replaced file is read again. The response carries no file link, storage key or uploader identity.`)
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Additional help:")
 	fmt.Fprintf(os.Stderr, "    %s meeting-service COMMAND --help\n", os.Args[0])
@@ -2206,6 +2246,34 @@ func meetingServiceGetItxMeetingAttachmentDownloadUsage() {
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service get-itx-meeting-attachment-download --meeting-id \"Aspernatur fugit eaque cupiditate.\" --attachment-id \"0040711d-58b5-41a5-bfd8-800570944e0b\" --version \"1\" --bearer-token \"eyJhbGci...\"")
 }
 
+func meetingServiceGetItxMeetingAttachmentTextUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] meeting-service get-itx-meeting-attachment-text", os.Args[0])
+	fmt.Fprint(os.Stderr, " -meeting-id STRING")
+	fmt.Fprint(os.Stderr, " -attachment-id STRING")
+	fmt.Fprint(os.Stderr, " -version STRING")
+	fmt.Fprint(os.Stderr, " -offset INT")
+	fmt.Fprint(os.Stderr, " -limit INT")
+	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Get one page of the text of a meeting attachment's file, extracted on request. Readable formats: PDF (pages marked [page N]), plain text, Markdown, CSV, Word (.docx) and PowerPoint (.pptx, slides marked [slide N], speaker notes after Notes:). offset and limit count characters (Unicode code points) of the extracted text; a page ends at a line break, else a space, in its last 2,000 characters. The text is kept in memory for 15 minutes, keyed by the file's identity, so a replaced file is read again. The response carries no file link, storage key or uploader identity.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -meeting-id STRING: Meeting ID`)
+	fmt.Fprintln(os.Stderr, `    -attachment-id STRING: Attachment ID`)
+	fmt.Fprintln(os.Stderr, `    -version STRING: `)
+	fmt.Fprintln(os.Stderr, `    -offset INT: `)
+	fmt.Fprintln(os.Stderr, `    -limit INT: `)
+	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service get-itx-meeting-attachment-text --meeting-id \"96365872728\" --attachment-id \"d3111e3f-5932-4dc8-9cf5-5d832fda19ee\" --version \"1\" --offset 0 --limit 30000 --bearer-token \"eyJhbGci...\"")
+}
+
 func meetingServiceCreateItxPastMeetingAttachmentUsage() {
 	// Header with flags
 	fmt.Fprintf(os.Stderr, "%s [flags] meeting-service create-itx-past-meeting-attachment", os.Args[0])
@@ -2352,4 +2420,32 @@ func meetingServiceGetItxPastMeetingAttachmentDownloadUsage() {
 	fmt.Fprintln(os.Stderr)
 	fmt.Fprintln(os.Stderr, "Example:")
 	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service get-itx-past-meeting-attachment-download --meeting-and-occurrence-id \"Ut id fugiat et facilis.\" --attachment-id \"4eaf0012-6bdc-430b-8398-24d26c2481e3\" --version \"1\" --bearer-token \"eyJhbGci...\"")
+}
+
+func meetingServiceGetItxPastMeetingAttachmentTextUsage() {
+	// Header with flags
+	fmt.Fprintf(os.Stderr, "%s [flags] meeting-service get-itx-past-meeting-attachment-text", os.Args[0])
+	fmt.Fprint(os.Stderr, " -meeting-and-occurrence-id STRING")
+	fmt.Fprint(os.Stderr, " -attachment-id STRING")
+	fmt.Fprint(os.Stderr, " -version STRING")
+	fmt.Fprint(os.Stderr, " -offset INT")
+	fmt.Fprint(os.Stderr, " -limit INT")
+	fmt.Fprint(os.Stderr, " -bearer-token STRING")
+	fmt.Fprintln(os.Stderr)
+
+	// Description
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, `Get one page of the text of a past meeting attachment's file, extracted on request. Readable formats: PDF (pages marked [page N]), plain text, Markdown, CSV, Word (.docx) and PowerPoint (.pptx, slides marked [slide N], speaker notes after Notes:). offset and limit count characters (Unicode code points) of the extracted text; a page ends at a line break, else a space, in its last 2,000 characters. The text is kept in memory for 15 minutes, keyed by the file's identity, so a replaced file is read again. The response carries no file link, storage key or uploader identity.`)
+
+	// Flags list
+	fmt.Fprintln(os.Stderr, `    -meeting-and-occurrence-id STRING: Past meeting and occurrence ID`)
+	fmt.Fprintln(os.Stderr, `    -attachment-id STRING: Attachment ID`)
+	fmt.Fprintln(os.Stderr, `    -version STRING: `)
+	fmt.Fprintln(os.Stderr, `    -offset INT: `)
+	fmt.Fprintln(os.Stderr, `    -limit INT: `)
+	fmt.Fprintln(os.Stderr, `    -bearer-token STRING: `)
+
+	fmt.Fprintln(os.Stderr)
+	fmt.Fprintln(os.Stderr, "Example:")
+	fmt.Fprintf(os.Stderr, "    %s %s\n", os.Args[0], "meeting-service get-itx-past-meeting-attachment-text --meeting-and-occurrence-id \"96365872728-1630560600000\" --attachment-id \"857ef2a7-f3a3-42d6-9fbc-a482de52044b\" --version \"1\" --offset 0 --limit 30000 --bearer-token \"eyJhbGci...\"")
 }
