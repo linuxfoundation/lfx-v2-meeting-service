@@ -102,7 +102,7 @@ paths:
                     - "1"
                 - name: X-Sync
                   in: header
-                  description: Determines if the operation should be synchronous (true) or asynchronous (false, default)
+                  description: Accepted for backward compatibility but has no effect.
                   required: false
                   type: boolean
                 - name: Create-Itx-MeetingRequestBody
@@ -269,7 +269,7 @@ paths:
                   type: string
                 - name: X-Sync
                   in: header
-                  description: Determines if the operation should be synchronous (true) or asynchronous (false, default)
+                  description: Accepted for backward compatibility but has no effect.
                   required: false
                   type: boolean
                 - name: Update-Itx-MeetingRequestBody
