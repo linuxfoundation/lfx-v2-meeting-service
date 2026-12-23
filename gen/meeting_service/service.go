@@ -415,8 +415,7 @@ type CreateItxMeetingPayload struct {
 	BearerToken *string
 	// Version of the API
 	Version *string
-	// Determines if the operation should be synchronous (true) or asynchronous
-	// (false, default)
+	// Accepted for backward compatibility but has no effect.
 	XSync *bool
 	// The UID of the LF project
 	ProjectUID string
@@ -2110,8 +2109,7 @@ type UpdateItxMeetingPayload struct {
 	BearerToken *string
 	// Version of the API
 	Version *string
-	// Determines if the operation should be synchronous (true) or asynchronous
-	// (false, default)
+	// Accepted for backward compatibility but has no effect.
 	XSync *bool
 	// The Zoom meeting ID
 	MeetingID string

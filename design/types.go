@@ -42,9 +42,9 @@ func VersionAttribute() {
 	})
 }
 
-// XSyncAttribute is a reusable X-Sync header attribute for synchronous operations.
+// XSyncAttribute is the X-Sync header attribute, accepted for backward compatibility; it has no effect.
 func XSyncAttribute() {
-	Attribute("x_sync", Boolean, "Determines if the operation should be synchronous (true) or asynchronous (false, default)", func() {
+	Attribute("x_sync", Boolean, "Accepted for backward compatibility but has no effect.", func() {
 		Example(true)
 	})
 }

@@ -121,10 +121,10 @@ paths:
                   example: "1"
                 - name: X-Sync
                   in: header
-                  description: Determines if the operation should be synchronous (true) or asynchronous (false, default)
+                  description: Accepted for backward compatibility but has no effect.
                   schema:
                     type: boolean
-                    description: Determines if the operation should be synchronous (true) or asynchronous (false, default)
+                    description: Accepted for backward compatibility but has no effect.
                     example: true
                   example: true
             requestBody:
@@ -660,10 +660,10 @@ paths:
                   example: "123"
                 - name: X-Sync
                   in: header
-                  description: Determines if the operation should be synchronous (true) or asynchronous (false, default)
+                  description: Accepted for backward compatibility but has no effect.
                   schema:
                     type: boolean
-                    description: Determines if the operation should be synchronous (true) or asynchronous (false, default)
+                    description: Accepted for backward compatibility but has no effect.
                     example: true
                   example: true
             requestBody:
