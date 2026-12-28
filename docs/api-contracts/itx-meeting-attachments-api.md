@@ -156,6 +156,8 @@ Generates a presigned URL for uploading a file attachment directly to object sto
 
 Generates a presigned download URL for a file attachment.
 
+The file's text, extracted and paged, is served by the [attachment text route](itx-attachment-text-api.md), which uses this link server side and returns no link.
+
 **Proxy Endpoint**: `GET /itx/meetings/{meeting_id}/attachments/{attachment_id}/download`
 
 **ITX Endpoint**: `GET /v2/zoom/meetings/{meeting_id}/attachments/{attachment_id}/download`

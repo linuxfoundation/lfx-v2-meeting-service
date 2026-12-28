@@ -216,10 +216,13 @@ type ZoomMeetingResponse struct {
 	CreatedBy               *User  `json:"created_by,omitempty"`
 	UpdatedBy               *User  `json:"updated_by,omitempty"`
 	// Owner is the single user responsible for the meeting.
-	Owner                   *User        `json:"owner,omitempty"`
-	Occurrences             []Occurrence `json:"occurrences,omitempty"`
-	RegistrantCount         int          `json:"registrant_count,omitempty"`
-	EmailDeliveryErrorCount int          `json:"email_delivery_error_count,omitempty"`
+	Owner       *User        `json:"owner,omitempty"`
+	Occurrences []Occurrence `json:"occurrences,omitempty"`
+
+	// ResponseResets lists schedule changes after which earlier invite responses no longer apply.
+	ResponseResets          []ResponseReset `json:"response_resets,omitempty"`
+	RegistrantCount         int             `json:"registrant_count,omitempty"`
+	EmailDeliveryErrorCount int             `json:"email_delivery_error_count,omitempty"`
 }
 
 // OccurrenceStatus represents the status of a recurring meeting occurrence.
@@ -311,4 +314,20 @@ type MeetingResponseResult struct {
 	OccurrenceID string `json:"occurrence_id,omitempty"` // Specific occurrence ID
 	CreatedAt    string `json:"created_at,omitempty"`    // Creation timestamp (RFC3339)
 	UpdatedAt    string `json:"updated_at,omitempty"`    // Last update timestamp (RFC3339)
+	// ICSSequence is the SEQUENCE of the invite the response answers; nil when unknown.
+	ICSSequence *int `json:"ics_sequence,omitempty"`
+}
+
+// ResponseReset marks a schedule change after which invite responses recorded before ResetAt no
+// longer apply to the occurrences it covers.
+type ResponseReset struct {
+	// FromOccurrenceID is the first occurrence covered, as Unix seconds.
+	FromOccurrenceID string `json:"from_occurrence_id"`
+	// SingleOccurrence limits the reset to FromOccurrenceID only; otherwise it covers that occurrence and all later ones.
+	SingleOccurrence bool `json:"single_occurrence,omitempty"`
+	// ResetAt is the RFC3339 time the reset was recorded, kept for troubleshooting.
+	ResetAt string `json:"reset_at"`
+	// ICSSequence is the SEQUENCE of the updated invite that asked guests to confirm again. A response
+	// counts only if it answered an invite with at least this SEQUENCE. Zero means it was not recorded.
+	ICSSequence int `json:"ics_sequence,omitempty"`
 }

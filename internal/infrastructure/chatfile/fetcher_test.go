@@ -5,6 +5,8 @@ package chatfile
 
 import (
 	"context"
+	"fmt"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -14,6 +16,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 )
 
 // newTLSServer starts a TLS test server (the fetcher accepts https links only) and
@@ -192,6 +196,78 @@ func TestFetcher_FetchText(t *testing.T) {
 		assert.Contains(t, err.Error(), "HTTP 404")
 		assert.NotContains(t, err.Error(), "secret-token")
 		assert.NotContains(t, err.Error(), srv.URL)
+	})
+
+	t.Run("a non-2xx error carries the status for domain.RecordingFileHTTPStatus and keeps its text", func(t *testing.T) {
+		for _, code := range []int{http.StatusForbidden, http.StatusNotFound, http.StatusGone, http.StatusInternalServerError, http.StatusBadGateway} {
+			srv, f := newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(code)
+			}))
+			_, _, err := f.FetchText(context.Background(), srv.URL+"/secret-token", 1024)
+			require.ErrorIs(t, err, ErrStatus)
+			var statusErr *StatusError
+			require.ErrorAs(t, err, &statusErr)
+			assert.Equal(t, code, statusErr.StatusCode)
+			got, ok := domain.RecordingFileHTTPStatus(err)
+			assert.True(t, ok)
+			assert.Equal(t, code, got)
+			assert.Equal(t, fmt.Sprintf("recording file fetch returned a non-success status: HTTP %d", code), err.Error())
+		}
+	})
+
+	t.Run("an html page on a 2xx matches domain.ErrRecordingFileHTML, by label or by content", func(t *testing.T) {
+		for name, tc := range map[string]struct {
+			contentType, body string
+			want              error
+		}{
+			"text/html label, the provider's expired-link page": {"text/html;charset=utf-8", "<!DOCTYPE html><html><head><title>Error</title></head></html>", ErrHTMLType},
+			"text/html label, whatever the body":                {"text/html", body, ErrHTMLType},
+			"html body under octet-stream":                      {"application/octet-stream", "<html><body>sign in</body></html>", ErrHTMLBody},
+			"html body under text/plain":                        {"text/plain", "<!doctype html><title>x</title>", ErrHTMLBody},
+			"html body under a refused label":                   {"application/json", "<html><head><title>Error</title></head></html>", ErrHTMLBody},
+			"html body with no content type":                    {"", "<!DOCTYPE html><html></html>", ErrHTMLBody},
+		} {
+			t.Run(name, func(t *testing.T) {
+				srv, f := newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					w.Header().Set("Content-Type", tc.contentType)
+					_, _ = w.Write([]byte(tc.body))
+				}))
+				_, _, err := f.FetchText(context.Background(), srv.URL, 1024)
+				require.ErrorIs(t, err, tc.want)
+				assert.ErrorIs(t, err, ErrNotText, "the chat route still sees a non-text answer")
+				assert.ErrorIs(t, err, domain.ErrRecordingFileHTML)
+			})
+		}
+		assert.Equal(t, "recording file is not served as text: body is an html document", ErrHTMLBody.Error())
+		assert.Equal(t, "recording file is not served as text: served as text/html", ErrHTMLType.Error())
+	})
+
+	t.Run("other wrong media types and non-2xx html pages do not match domain.ErrRecordingFileHTML", func(t *testing.T) {
+		srv, f := newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{}`))
+		}))
+		_, _, err := f.FetchText(context.Background(), srv.URL, 1024)
+		require.ErrorIs(t, err, ErrNotText)
+		assert.NotErrorIs(t, err, domain.ErrRecordingFileHTML)
+
+		// A non-2xx answer is decided by its status before the body or label is read.
+		srv, f = newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/html")
+			w.WriteHeader(http.StatusBadGateway)
+			_, _ = w.Write([]byte("<html>bad gateway</html>"))
+		}))
+		_, _, err = f.FetchText(context.Background(), srv.URL, 1024)
+		require.ErrorIs(t, err, ErrStatus)
+		assert.NotErrorIs(t, err, domain.ErrRecordingFileHTML)
+	})
+
+	t.Run("errors other than a status carry no status", func(t *testing.T) {
+		_, f := newTLSServer(t, time.Second, http.NotFoundHandler())
+		_, _, err := f.FetchText(context.Background(), "http://insecure.example.com/chat", 1024)
+		require.ErrorIs(t, err, ErrInvalidLink)
+		_, ok := domain.RecordingFileHTTPStatus(err)
+		assert.False(t, ok)
 	})
 
 	// The two timeout cases are deterministic and socket-free: a fake transport
@@ -447,3 +523,99 @@ func (b *slowBody) Read(p []byte) (int, error) {
 }
 
 func (b *slowBody) Close() error { return nil }
+
+func TestFetcher_StreamText(t *testing.T) {
+	// stream reads the whole body through StreamText and returns it with truncated.
+	stream := func(t *testing.T, f *Fetcher, link string, maxBytes int64) (string, bool, error) {
+		t.Helper()
+		var got []byte
+		var truncated bool
+		err := f.StreamText(context.Background(), link, maxBytes, func(body io.Reader, cut func() bool) error {
+			var err error
+			if got, err = io.ReadAll(body); err != nil {
+				return err
+			}
+			truncated = cut()
+			return nil
+		})
+		return string(got), truncated, err
+	}
+
+	t.Run("hands over the body as it arrives, cut at the cap", func(t *testing.T) {
+		long := strings.Repeat("y", 100)
+		srv, f := newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "application/octet-stream")
+			for i := 0; i < len(long); i += 10 {
+				_, _ = w.Write([]byte(long[i : i+10]))
+				w.(http.Flusher).Flush()
+			}
+		}))
+		got, truncated, err := stream(t, f, srv.URL, 64)
+		require.NoError(t, err)
+		assert.True(t, truncated)
+		assert.Equal(t, long[:64], got)
+
+		got, truncated, err = stream(t, f, srv.URL, 100)
+		require.NoError(t, err)
+		assert.False(t, truncated, "a body exactly at the cap is not truncated")
+		assert.Equal(t, long, got)
+	})
+
+	t.Run("refuses what FetchText refuses before read runs", func(t *testing.T) {
+		for name, tc := range map[string]struct {
+			contentType, body string
+			status            int
+			want              error
+		}{
+			"html label":           {"text/html", "<html></html>", 200, ErrHTMLType},
+			"html body":            {"text/plain", "\n<!DOCTYPE html><html>", 200, ErrHTMLBody},
+			"refused label":        {"application/json", "{}", 200, ErrNotText},
+			"provider status":      {"text/plain", "gone", 410, ErrStatus},
+			"html under bad label": {"application/json", "<html>", 200, ErrHTMLBody},
+		} {
+			t.Run(name, func(t *testing.T) {
+				srv, f := newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+					w.Header().Set("Content-Type", tc.contentType)
+					w.WriteHeader(tc.status)
+					_, _ = w.Write([]byte(tc.body))
+				}))
+				ran := false
+				err := f.StreamText(context.Background(), srv.URL, 1024, func(io.Reader, func() bool) error {
+					ran = true
+					return nil
+				})
+				assert.ErrorIs(t, err, tc.want)
+				assert.False(t, ran)
+				assert.NotContains(t, err.Error(), srv.URL)
+			})
+		}
+	})
+
+	t.Run("refuses a link that is not https", func(t *testing.T) {
+		f := NewFetcher(time.Second, nil)
+		err := f.StreamText(context.Background(), "http://recordings.example.com/t.vtt", 1024, func(io.Reader, func() bool) error { return nil })
+		assert.ErrorIs(t, err, ErrInvalidLink)
+	})
+
+	t.Run("a body that stops short is a transport error without the URL", func(t *testing.T) {
+		srv, f := newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/plain")
+			w.Header().Set("Content-Length", "1000") // more than is sent
+			_, _ = w.Write([]byte("WEBVTT\n\n"))
+		}))
+		_, _, err := stream(t, f, srv.URL, 4096)
+		require.Error(t, err)
+		assert.ErrorIs(t, err, ErrTransport)
+		assert.NotContains(t, err.Error(), srv.URL)
+	})
+
+	t.Run("returns read's error", func(t *testing.T) {
+		srv, f := newTLSServer(t, time.Second, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/plain")
+			_, _ = w.Write([]byte("WEBVTT\n"))
+		}))
+		sentinel := fmt.Errorf("parser said no")
+		err := f.StreamText(context.Background(), srv.URL, 1024, func(io.Reader, func() bool) error { return sentinel })
+		assert.ErrorIs(t, err, sentinel)
+	})
+}

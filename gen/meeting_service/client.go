@@ -50,6 +50,7 @@ type Client struct {
 	GetItxPastMeetingSummaryEndpoint              goa.Endpoint
 	UpdateItxPastMeetingSummaryEndpoint           goa.Endpoint
 	GetItxPastMeetingChatEndpoint                 goa.Endpoint
+	GetItxPastMeetingTranscriptEndpoint           goa.Endpoint
 	CreateItxPastMeetingParticipantEndpoint       goa.Endpoint
 	GetItxPastMeetingParticipantEndpoint          goa.Endpoint
 	UpdateItxPastMeetingParticipantEndpoint       goa.Endpoint
@@ -61,16 +62,18 @@ type Client struct {
 	DeleteItxMeetingAttachmentEndpoint            goa.Endpoint
 	CreateItxMeetingAttachmentPresignEndpoint     goa.Endpoint
 	GetItxMeetingAttachmentDownloadEndpoint       goa.Endpoint
+	GetItxMeetingAttachmentTextEndpoint           goa.Endpoint
 	CreateItxPastMeetingAttachmentEndpoint        goa.Endpoint
 	GetItxPastMeetingAttachmentEndpoint           goa.Endpoint
 	UpdateItxPastMeetingAttachmentEndpoint        goa.Endpoint
 	DeleteItxPastMeetingAttachmentEndpoint        goa.Endpoint
 	CreateItxPastMeetingAttachmentPresignEndpoint goa.Endpoint
 	GetItxPastMeetingAttachmentDownloadEndpoint   goa.Endpoint
+	GetItxPastMeetingAttachmentTextEndpoint       goa.Endpoint
 }
 
 // NewClient initializes a "Meeting Service" service client given the endpoints.
-func NewClient(readyz, livez, createItxMeeting, getItxMeeting, deleteItxMeeting, updateItxMeeting, getItxMeetingCount, createItxRegistrant, selfRegisterItxMeeting, selfUnregisterItxMeeting, getItxRegistrant, updateItxRegistrant, deleteItxRegistrant, getItxJoinLink, getItxRegistrantIcs, resendItxRegistrantInvitation, selfResendItxRegistrantInvitation, resendItxMeetingInvitations, registerItxCommitteeMembers, updateItxOccurrence, deleteItxOccurrence, submitItxMeetingResponse, createItxPastMeeting, getItxPastMeeting, deleteItxPastMeeting, deleteItxPastMeetingRecording, deleteItxPastMeetingTranscript, restoreItxPastMeetingRecording, restoreItxPastMeetingTranscript, deleteItxPastMeetingSummary, updateItxPastMeeting, getItxPastMeetingSummary, updateItxPastMeetingSummary, getItxPastMeetingChat, createItxPastMeetingParticipant, getItxPastMeetingParticipant, updateItxPastMeetingParticipant, deleteItxPastMeetingParticipant, getItxMeetingAttachments, createItxMeetingAttachment, getItxMeetingAttachment, updateItxMeetingAttachment, deleteItxMeetingAttachment, createItxMeetingAttachmentPresign, getItxMeetingAttachmentDownload, createItxPastMeetingAttachment, getItxPastMeetingAttachment, updateItxPastMeetingAttachment, deleteItxPastMeetingAttachment, createItxPastMeetingAttachmentPresign, getItxPastMeetingAttachmentDownload goa.Endpoint) *Client {
+func NewClient(readyz, livez, createItxMeeting, getItxMeeting, deleteItxMeeting, updateItxMeeting, getItxMeetingCount, createItxRegistrant, selfRegisterItxMeeting, selfUnregisterItxMeeting, getItxRegistrant, updateItxRegistrant, deleteItxRegistrant, getItxJoinLink, getItxRegistrantIcs, resendItxRegistrantInvitation, selfResendItxRegistrantInvitation, resendItxMeetingInvitations, registerItxCommitteeMembers, updateItxOccurrence, deleteItxOccurrence, submitItxMeetingResponse, createItxPastMeeting, getItxPastMeeting, deleteItxPastMeeting, deleteItxPastMeetingRecording, deleteItxPastMeetingTranscript, restoreItxPastMeetingRecording, restoreItxPastMeetingTranscript, deleteItxPastMeetingSummary, updateItxPastMeeting, getItxPastMeetingSummary, updateItxPastMeetingSummary, getItxPastMeetingChat, getItxPastMeetingTranscript, createItxPastMeetingParticipant, getItxPastMeetingParticipant, updateItxPastMeetingParticipant, deleteItxPastMeetingParticipant, getItxMeetingAttachments, createItxMeetingAttachment, getItxMeetingAttachment, updateItxMeetingAttachment, deleteItxMeetingAttachment, createItxMeetingAttachmentPresign, getItxMeetingAttachmentDownload, getItxMeetingAttachmentText, createItxPastMeetingAttachment, getItxPastMeetingAttachment, updateItxPastMeetingAttachment, deleteItxPastMeetingAttachment, createItxPastMeetingAttachmentPresign, getItxPastMeetingAttachmentDownload, getItxPastMeetingAttachmentText goa.Endpoint) *Client {
 	return &Client{
 		ReadyzEndpoint:                                readyz,
 		LivezEndpoint:                                 livez,
@@ -106,6 +109,7 @@ func NewClient(readyz, livez, createItxMeeting, getItxMeeting, deleteItxMeeting,
 		GetItxPastMeetingSummaryEndpoint:              getItxPastMeetingSummary,
 		UpdateItxPastMeetingSummaryEndpoint:           updateItxPastMeetingSummary,
 		GetItxPastMeetingChatEndpoint:                 getItxPastMeetingChat,
+		GetItxPastMeetingTranscriptEndpoint:           getItxPastMeetingTranscript,
 		CreateItxPastMeetingParticipantEndpoint:       createItxPastMeetingParticipant,
 		GetItxPastMeetingParticipantEndpoint:          getItxPastMeetingParticipant,
 		UpdateItxPastMeetingParticipantEndpoint:       updateItxPastMeetingParticipant,
@@ -117,12 +121,14 @@ func NewClient(readyz, livez, createItxMeeting, getItxMeeting, deleteItxMeeting,
 		DeleteItxMeetingAttachmentEndpoint:            deleteItxMeetingAttachment,
 		CreateItxMeetingAttachmentPresignEndpoint:     createItxMeetingAttachmentPresign,
 		GetItxMeetingAttachmentDownloadEndpoint:       getItxMeetingAttachmentDownload,
+		GetItxMeetingAttachmentTextEndpoint:           getItxMeetingAttachmentText,
 		CreateItxPastMeetingAttachmentEndpoint:        createItxPastMeetingAttachment,
 		GetItxPastMeetingAttachmentEndpoint:           getItxPastMeetingAttachment,
 		UpdateItxPastMeetingAttachmentEndpoint:        updateItxPastMeetingAttachment,
 		DeleteItxPastMeetingAttachmentEndpoint:        deleteItxPastMeetingAttachment,
 		CreateItxPastMeetingAttachmentPresignEndpoint: createItxPastMeetingAttachmentPresign,
 		GetItxPastMeetingAttachmentDownloadEndpoint:   getItxPastMeetingAttachmentDownload,
+		GetItxPastMeetingAttachmentTextEndpoint:       getItxPastMeetingAttachmentText,
 	}
 }
 
@@ -702,6 +708,27 @@ func (c *Client) GetItxPastMeetingChat(ctx context.Context, p *GetItxPastMeeting
 	return ires.(*PastMeetingChat), nil
 }
 
+// GetItxPastMeetingTranscript calls the "get-itx-past-meeting-transcript"
+// endpoint of the "Meeting Service" service.
+// GetItxPastMeetingTranscript may return the following errors:
+//   - "BadRequest" (type *BadRequestError): Bad request
+//   - "Unauthorized" (type *UnauthorizedError): Unauthorized
+//   - "Forbidden" (type *ForbiddenError): Forbidden
+//   - "NotFound" (type *NotFoundError): No transcript for this past meeting
+//   - "Gone" (type *GoneError): The recording provider no longer serves the transcript
+//   - "TooManyRequests" (type *TooManyRequestsError): The caller fetched too many files in the last minute
+//   - "InternalServerError" (type *InternalServerError): Internal server error
+//   - "ServiceUnavailable" (type *TextFetchUnavailableError): Service unavailable
+//   - error: internal error
+func (c *Client) GetItxPastMeetingTranscript(ctx context.Context, p *GetItxPastMeetingTranscriptPayload) (res *PastMeetingTranscript, err error) {
+	var ires any
+	ires, err = c.GetItxPastMeetingTranscriptEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*PastMeetingTranscript), nil
+}
+
 // CreateItxPastMeetingParticipant calls the
 // "create-itx-past-meeting-participant" endpoint of the "Meeting Service"
 // service.
@@ -906,6 +933,29 @@ func (c *Client) GetItxMeetingAttachmentDownload(ctx context.Context, p *GetItxM
 	return ires.(*ITXAttachmentDownloadResponse), nil
 }
 
+// GetItxMeetingAttachmentText calls the "get-itx-meeting-attachment-text"
+// endpoint of the "Meeting Service" service.
+// GetItxMeetingAttachmentText may return the following errors:
+//   - "BadRequest" (type *BadRequestError): Bad request
+//   - "Unauthorized" (type *UnauthorizedError): Unauthorized
+//   - "Forbidden" (type *ForbiddenError): Forbidden
+//   - "NotFound" (type *NotFoundError): No readable file for this attachment (no such attachment), or a file never fully uploaded
+//   - "Gone" (type *GoneError): The storage no longer has the file its record says was uploaded
+//   - "UnsupportedMediaType" (type *UnsupportedMediaTypeError): The file type cannot be read as text
+//   - "UnprocessableEntity" (type *UnprocessableEntityError): The attachment cannot be read as text: a link attachment (its document lives at the link), or a file too large, with no text in it, password-protected, damaged, or too complex for the service's limits
+//   - "TooManyRequests" (type *TooManyRequestsError): The caller fetched too many files in the last minute
+//   - "InternalServerError" (type *InternalServerError): Internal server error
+//   - "ServiceUnavailable" (type *TextFetchUnavailableError): Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment
+//   - error: internal error
+func (c *Client) GetItxMeetingAttachmentText(ctx context.Context, p *GetItxMeetingAttachmentTextPayload) (res *ITXAttachmentText, err error) {
+	var ires any
+	ires, err = c.GetItxMeetingAttachmentTextEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*ITXAttachmentText), nil
+}
+
 // CreateItxPastMeetingAttachment calls the
 // "create-itx-past-meeting-attachment" endpoint of the "Meeting Service"
 // service.
@@ -1016,4 +1066,28 @@ func (c *Client) GetItxPastMeetingAttachmentDownload(ctx context.Context, p *Get
 		return
 	}
 	return ires.(*ITXAttachmentDownloadResponse), nil
+}
+
+// GetItxPastMeetingAttachmentText calls the
+// "get-itx-past-meeting-attachment-text" endpoint of the "Meeting Service"
+// service.
+// GetItxPastMeetingAttachmentText may return the following errors:
+//   - "BadRequest" (type *BadRequestError): Bad request
+//   - "Unauthorized" (type *UnauthorizedError): Unauthorized
+//   - "Forbidden" (type *ForbiddenError): Forbidden
+//   - "NotFound" (type *NotFoundError): No readable file for this attachment (no such attachment), or a file never fully uploaded
+//   - "Gone" (type *GoneError): The storage no longer has the file its record says was uploaded
+//   - "UnsupportedMediaType" (type *UnsupportedMediaTypeError): The file type cannot be read as text
+//   - "UnprocessableEntity" (type *UnprocessableEntityError): The attachment cannot be read as text: a link attachment (its document lives at the link), or a file too large, with no text in it, password-protected, damaged, or too complex for the service's limits
+//   - "TooManyRequests" (type *TooManyRequestsError): The caller fetched too many files in the last minute
+//   - "InternalServerError" (type *InternalServerError): Internal server error
+//   - "ServiceUnavailable" (type *TextFetchUnavailableError): Service unavailable: the file could not be retrieved (retry), or attachment text is not available in this environment
+//   - error: internal error
+func (c *Client) GetItxPastMeetingAttachmentText(ctx context.Context, p *GetItxPastMeetingAttachmentTextPayload) (res *ITXAttachmentText, err error) {
+	var ires any
+	ires, err = c.GetItxPastMeetingAttachmentTextEndpoint(ctx, p)
+	if err != nil {
+		return
+	}
+	return ires.(*ITXAttachmentText), nil
 }

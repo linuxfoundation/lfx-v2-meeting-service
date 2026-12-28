@@ -258,3 +258,42 @@ func TestConvertMapToMeetingDataOmitsJoinFields(t *testing.T) {
 	assert.Equal(t, true, zoomConfig["ai_companion_enabled"])
 	assert.Equal(t, true, zoomConfig["ai_summary_require_approval"])
 }
+
+func TestConvertMapToMeetingDataResponseResets(t *testing.T) {
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	kv := &mockKeyValue{}
+	kv.On("Get", mock.Anything, mock.Anything).Return(nil, jetstream.ErrKeyNotFound)
+
+	baseData := func() map[string]interface{} {
+		return map[string]interface{}{
+			"meeting_id": "meeting-1",
+			"proj_id":    "proj-1",
+			"topic":      "Test Meeting",
+			"start_time": "2026-01-01T00:00:00Z",
+			"duration":   30,
+			"updated_by": map[string]interface{}{"user_id": "user-1", "username": "alice"},
+		}
+	}
+
+	t.Run("response resets flow through to the event payload", func(t *testing.T) {
+		data := baseData()
+		data["response_resets"] = []interface{}{
+			map[string]interface{}{"from_occurrence_id": "1797552000", "reset_at": "2026-12-16T00:10:40Z"},
+			map[string]interface{}{"from_occurrence_id": "1798156800", "single_occurrence": true, "reset_at": "2026-12-17T00:00:00Z"},
+		}
+
+		meeting, err := convertMapToMeetingData(context.Background(), data, stubIDMapper{}, kv, logger)
+		require.NoError(t, err)
+		require.Len(t, meeting.ResponseResets, 2)
+		assert.Equal(t, "1797552000", meeting.ResponseResets[0].FromOccurrenceID)
+		assert.False(t, meeting.ResponseResets[0].SingleOccurrence)
+		assert.True(t, meeting.ResponseResets[1].SingleOccurrence)
+		assert.Equal(t, "2026-12-17T00:00:00Z", meeting.ResponseResets[1].ResetAt)
+	})
+
+	t.Run("absent response resets stay empty", func(t *testing.T) {
+		meeting, err := convertMapToMeetingData(context.Background(), baseData(), stubIDMapper{}, kv, logger)
+		require.NoError(t, err)
+		assert.Empty(t, meeting.ResponseResets)
+	})
+}

@@ -117,4 +117,4 @@ These fetch bounds match those LFX Self Serve applies when it reads a transcript
 
 ## What this route does not change
 
-Nothing indexed or published changes: the recording and transcript index documents, their `public` flags, the FGA messages, the KV mappings and the reindex scripts are untouched. [`docs/indexer-contract.md`](../indexer-contract.md) and [`docs/fga-contract.md`](../fga-contract.md) are unchanged by this route. Transcript content is out of scope.
+Nothing indexed or published changes: the recording and transcript index documents, their `public` flags, the FGA messages, the KV mappings and the reindex scripts are untouched. [`docs/indexer-contract.md`](../indexer-contract.md) and [`docs/fga-contract.md`](../fga-contract.md) are unchanged by this route. Transcript content is served by the [transcript route](itx-past-meeting-transcript-api.md), which reuses this route's record reader and fetcher.

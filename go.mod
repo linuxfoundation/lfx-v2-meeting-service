@@ -11,6 +11,7 @@ require (
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/google/uuid v1.6.0
 	github.com/jackc/pgx/v5 v5.13.0
+	github.com/ledongthuc/pdf v0.0.0-20261209143936-5d80f2d4399e
 	github.com/linuxfoundation/lfx-v2-fga-sync v0.3.11
 	github.com/linuxfoundation/lfx-v2-indexer-service v0.5.3
 	github.com/linuxfoundation/lfx-v2-invite-service v0.2.3
@@ -34,6 +35,7 @@ require (
 	go.opentelemetry.io/otel/trace v1.47.0
 	goa.design/goa/v3 v3.32.0
 	golang.org/x/oauth2 v0.37.0
+	golang.org/x/sync v0.25.0
 	gopkg.in/go-jose/go-jose.v2 v2.6.3
 )
 
@@ -77,7 +79,6 @@ require (
 	golang.org/x/crypto v0.60.0 // indirect
 	golang.org/x/mod v0.42.0 // indirect
 	golang.org/x/net v0.64.0 // indirect
-	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/sys v0.50.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
 	golang.org/x/tools v0.52.0 // indirect

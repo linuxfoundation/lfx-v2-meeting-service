@@ -13,6 +13,7 @@ import (
 
 	apieventing "github.com/linuxfoundation/lfx-v2-meeting-service/cmd/meeting-api/eventing"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/constants"
 )
 
 // flags are the command line flags for the meeting service.
@@ -39,6 +40,21 @@ type environment struct {
 	NATSRespondersEnabled bool
 	EventConfig           eventConfig
 	InviteConfig          apieventing.InviteFeatureConfig
+	AttachmentTextConfig  attachmentTextConfig
+}
+
+// attachmentTextConfig holds the settings of the attachment text routes' extraction
+// child processes (the text cache and the service's reserve are shared with the
+// transcript route: TEXT_CACHE_MAX_MB, TEXT_SERVICE_RESERVE_MB). Each has a default in
+// pkg/constants; the memory budget they add is laid out in
+// docs/api-contracts/itx-attachment-text-api.md.
+type attachmentTextConfig struct {
+	ExtractConcurrency int           // ATTACHMENT_TEXT_EXTRACT_CONCURRENCY
+	ExtractMemoryBytes int64         // ATTACHMENT_TEXT_EXTRACT_MEMORY_MB
+	ExtractBudget      time.Duration // ATTACHMENT_TEXT_EXTRACT_BUDGET
+	ExtractSlotWait    time.Duration // ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT
+	TempDir            string        // ATTACHMENT_TEXT_TMP_DIR
+	MinCPUMillicores   int64         // ATTACHMENT_TEXT_MIN_CPU_MILLICORES
 }
 
 // itxConfig holds ITX proxy configuration
@@ -134,6 +150,7 @@ func parseEnv() environment {
 		IDMappingDisabled:     idMappingDisabled,
 		NATSRespondersEnabled: parseNATSRespondersEnabled(),
 		EventConfig:           parseEventConfig(),
+		AttachmentTextConfig:  parseAttachmentTextConfig(),
 		InviteConfig:          parseInviteConfig(lfxEnvironment),
 	}
 }
@@ -143,6 +160,54 @@ func parseEnv() environment {
 // else (unset, "FALSE", "0") keeps the default of true.
 func parseNATSRespondersEnabled() bool {
 	return os.Getenv("NATS_RESPONDERS_ENABLED") != "false" // Default: true
+}
+
+// parseTextFetchRateLimit parses TEXT_FETCH_RATE_LIMIT, the fetching requests a
+// caller may make per minute on the transcript and attachment text routes. Unset
+// gives the default; 0 turns the limit off; a negative or unparsable value is
+// logged and gives the default.
+func parseTextFetchRateLimit() int {
+	return parseNonNegativeInt("TEXT_FETCH_RATE_LIMIT", constants.TextFetchRateLimit)
+}
+
+// parseTextFetchMaxConcurrent parses TEXT_FETCH_MAX_CONCURRENT, the requests that
+// may fetch and parse files at once on one replica, across all callers. Unset
+// gives the default; 0 sets no bound; a negative or unparsable value is logged
+// and gives the default.
+func parseTextFetchMaxConcurrent() int {
+	return parseNonNegativeInt("TEXT_FETCH_MAX_CONCURRENT", constants.TextFetchMaxConcurrent)
+}
+
+// parseTextCacheMaxBytes parses TEXT_CACHE_MAX_MB, the total size of the shared
+// text cache in MiB. Unset gives the default; 0 caches nothing; a negative or
+// unparsable value is logged and gives the default.
+func parseTextCacheMaxBytes() int64 {
+	const mib = 1 << 20
+	return int64(parseNonNegativeInt("TEXT_CACHE_MAX_MB", int(constants.TextCacheMaxBytes/mib))) * mib
+}
+
+// parseTextServiceReserveBytes parses TEXT_SERVICE_RESERVE_MB, the memory kept for
+// the rest of the service when the text routes' bounds are sized from the
+// container's memory limit, in MiB. Unset, negative or unparsable gives the
+// default (logged when invalid).
+func parseTextServiceReserveBytes() int64 {
+	const mib = 1 << 20
+	return int64(parseNonNegativeInt("TEXT_SERVICE_RESERVE_MB", int(constants.TextServiceReserveBytes/mib))) * mib
+}
+
+// parseNonNegativeInt reads the environment variable name as an integer of 0 or
+// more. Unset gives def; a negative or unparsable value is logged and gives def.
+func parseNonNegativeInt(name string, def int) int {
+	raw := os.Getenv(name)
+	if raw == "" {
+		return def
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 0 {
+		slog.Warn("invalid "+name+", using the default", "value", raw, "default", def)
+		return def
+	}
+	return n
 }
 
 // normalizeLFXEnvironment maps raw LFX_ENVIRONMENT values to dev|staging|prod.
@@ -313,4 +378,68 @@ func parseInviteConfig(lfxEnvironment string) apieventing.InviteFeatureConfig {
 		Enabled:          enabled,
 		SelfServeBaseURL: selfServeBaseURL,
 	}
+}
+
+// parseAttachmentTextConfig reads the attachment text settings. A value that is not a
+// positive number (or, for the cache, zero or more) is logged and replaced by the
+// default.
+func parseAttachmentTextConfig() attachmentTextConfig {
+	const mib = 1024 * 1024
+	cfg := attachmentTextConfig{
+		ExtractConcurrency: constants.AttachmentTextExtractConcurrency,
+		ExtractMemoryBytes: constants.AttachmentTextExtractMemoryBytes,
+		ExtractBudget:      constants.AttachmentTextExtractBudget,
+		ExtractSlotWait:    constants.AttachmentTextExtractSlotWait,
+		TempDir:            constants.AttachmentTextTempDir,
+		MinCPUMillicores:   constants.AttachmentTextMinCPUMillicores,
+	}
+	if n, ok := envInt("ATTACHMENT_TEXT_EXTRACT_CONCURRENCY", 1); ok {
+		cfg.ExtractConcurrency = n
+	}
+	if n, ok := envInt("ATTACHMENT_TEXT_EXTRACT_MEMORY_MB", 1); ok {
+		cfg.ExtractMemoryBytes = int64(n) * mib
+	}
+	if d, ok := envDuration("ATTACHMENT_TEXT_EXTRACT_BUDGET"); ok {
+		cfg.ExtractBudget = d
+	}
+	if d, ok := envDuration("ATTACHMENT_TEXT_EXTRACT_SLOT_WAIT"); ok {
+		cfg.ExtractSlotWait = d
+	}
+	if dir := os.Getenv("ATTACHMENT_TEXT_TMP_DIR"); dir != "" {
+		cfg.TempDir = dir
+	}
+	if n, ok := envInt("ATTACHMENT_TEXT_MIN_CPU_MILLICORES", 0); ok {
+		cfg.MinCPUMillicores = int64(n)
+	}
+	return cfg
+}
+
+// envInt reads an integer of at least minimum from the environment; ok is false
+// when the variable is unset or invalid (logged).
+func envInt(name string, minimum int) (int, bool) {
+	raw := os.Getenv(name)
+	if raw == "" {
+		return 0, false
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < minimum {
+		slog.Warn("invalid setting, using the default", "name", name, "value", raw)
+		return 0, false
+	}
+	return n, true
+}
+
+// envDuration reads a positive duration ("20s") from the environment; ok is false
+// when the variable is unset or invalid (logged).
+func envDuration(name string) (time.Duration, bool) {
+	raw := os.Getenv(name)
+	if raw == "" {
+		return 0, false
+	}
+	d, err := time.ParseDuration(raw)
+	if err != nil || d <= 0 {
+		slog.Warn("invalid setting, using the default", "name", name, "value", raw)
+		return 0, false
+	}
+	return d, true
 }

@@ -4,9 +4,13 @@
 package itx
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -53,6 +57,15 @@ func (f *fakeRecordingFileFetcher) FetchText(_ context.Context, link string, max
 		return []byte(body[:maxBytes]), true, nil
 	}
 	return []byte(body), false, nil
+}
+
+// StreamText serves the same bodies as FetchText, handed to read cut at maxBytes.
+func (f *fakeRecordingFileFetcher) StreamText(ctx context.Context, link string, maxBytes int64, read func(io.Reader, func() bool) error) error {
+	data, truncated, err := f.FetchText(ctx, link, maxBytes)
+	if err != nil {
+		return err
+	}
+	return read(bytes.NewReader(data), func() bool { return truncated })
 }
 
 const (
@@ -333,6 +346,26 @@ func TestPastMeetingChatService_GetPastMeetingChat(t *testing.T) {
 		assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err))
 		assert.Equal(t, "saved chat could not be retrieved; please retry", err.Error())
 		assert.NotContains(t, err.Error(), "example.com")
+	})
+
+	t.Run("a provider status is 503 with the chat message whatever the status", func(t *testing.T) {
+		// The transcript route answers 410 for 403, 404 and 410; the chat route keeps 503.
+		for _, status := range []int{http.StatusForbidden, http.StatusNotFound, http.StatusGone, http.StatusBadGateway} {
+			reader := &fakeRecordingRecordReader{record: twoSessionRecord()}
+			fetcher := &fakeRecordingFileFetcher{err: providerStatusError(status)}
+			svc := NewPastMeetingChatService(reader, fetcher, 1024)
+
+			_, err := svc.GetPastMeetingChat(context.Background(), chatID, defaultWindow())
+			assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err), status)
+			assert.Equal(t, "saved chat could not be retrieved; please retry", err.Error(), status)
+		}
+
+		// An html page answer, which the transcript route reads as gone, is 503 here too.
+		reader := &fakeRecordingRecordReader{record: twoSessionRecord()}
+		fetcher := &fakeRecordingFileFetcher{err: fmt.Errorf("not served as text: %w", domain.ErrRecordingFileHTML)}
+		_, err := NewPastMeetingChatService(reader, fetcher, 1024).GetPastMeetingChat(context.Background(), chatID, defaultWindow())
+		assert.Equal(t, domain.ErrorTypeUnavailable, domain.GetErrorType(err))
+		assert.Equal(t, "saved chat could not be retrieved; please retry", err.Error())
 	})
 
 	t.Run("fetch error detail never reaches the client", func(t *testing.T) {

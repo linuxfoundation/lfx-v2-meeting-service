@@ -863,3 +863,68 @@ func TestConvertMapToRegistrantData_Attendance(t *testing.T) {
 		assert.Equal(t, attendance, data.Attendance)
 	}
 }
+
+// The SEQUENCE an invite response answered is what decides whether it still counts after a
+// schedule change, so it must survive the decode, and stay nil when the record has none.
+func TestInviteResponseDBRawICSSequence(t *testing.T) {
+	t.Run("a stored sequence is decoded", func(t *testing.T) {
+		raw, err := decodeV1[inviteResponseDBRaw](map[string]interface{}{"id": "resp-1", "meeting_id": "mtg-1", "ics_sequence": 7})
+		require.NoError(t, err)
+		require.NotNil(t, raw.ICSSequence)
+		assert.Equal(t, 7, *raw.ICSSequence)
+	})
+
+	t.Run("sequence zero is kept distinct from no sequence", func(t *testing.T) {
+		raw, err := decodeV1[inviteResponseDBRaw](map[string]interface{}{"id": "resp-1", "meeting_id": "mtg-1", "ics_sequence": 0})
+		require.NoError(t, err)
+		require.NotNil(t, raw.ICSSequence)
+		assert.Equal(t, 0, *raw.ICSSequence)
+	})
+
+	t.Run("no sequence stays nil", func(t *testing.T) {
+		raw, err := decodeV1[inviteResponseDBRaw](map[string]interface{}{"id": "resp-1", "meeting_id": "mtg-1"})
+		require.NoError(t, err)
+		assert.Nil(t, raw.ICSSequence)
+	})
+}
+
+// TestConvertMapToInviteResponseData_ICSSequence verifies the sequence of the invite an answer replied
+// to reaches the event data, and stays absent when the record carries none.
+func TestConvertMapToInviteResponseData_ICSSequence(t *testing.T) {
+	kv := newMemKV()
+	kv.data["itx-zoom-meetings-v2.mtg-1"] = []byte(`{"proj_id":"project-1"}`)
+	base := func() map[string]interface{} {
+		return map[string]interface{}{
+			"id":         "resp-1",
+			"meeting_id": "mtg-1",
+			"email":      "alice@example.com",
+			"response":   "accepted",
+		}
+	}
+
+	t.Run("copies a recorded sequence", func(t *testing.T) {
+		v1Data := base()
+		v1Data["ics_sequence"] = 7
+		result, err := convertMapToInviteResponseData(context.Background(), v1Data, stubV1UserLookup{}, stubIDMapper{}, kv, slog.Default())
+		require.NoError(t, err)
+		require.NotNil(t, result)
+		require.NotNil(t, result.ICSSequence)
+		assert.Equal(t, 7, *result.ICSSequence)
+	})
+
+	t.Run("keeps a recorded zero distinct from an absent sequence", func(t *testing.T) {
+		v1Data := base()
+		v1Data["ics_sequence"] = 0
+		result, err := convertMapToInviteResponseData(context.Background(), v1Data, stubV1UserLookup{}, stubIDMapper{}, kv, slog.Default())
+		require.NoError(t, err)
+		require.NotNil(t, result.ICSSequence)
+		assert.Equal(t, 0, *result.ICSSequence)
+	})
+
+	t.Run("leaves the sequence nil when the record has none", func(t *testing.T) {
+		result, err := convertMapToInviteResponseData(context.Background(), base(), stubV1UserLookup{}, stubIDMapper{}, kv, slog.Default())
+		require.NoError(t, err)
+		require.NotNil(t, result)
+		assert.Nil(t, result.ICSSequence)
+	})
+}

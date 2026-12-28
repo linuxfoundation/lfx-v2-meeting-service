@@ -167,6 +167,19 @@ func ConvertITXMeetingResponseToGoa(resp *itx.ZoomMeetingResponse) *meetingservi
 		}
 	}
 
+	if len(resp.ResponseResets) > 0 {
+		goaResp.ResponseResets = make([]*meetingservice.ITXResponseReset, len(resp.ResponseResets))
+		for i := range resp.ResponseResets {
+			reset := resp.ResponseResets[i]
+			goaResp.ResponseResets[i] = &meetingservice.ITXResponseReset{
+				FromOccurrenceID: reset.FromOccurrenceID,
+				SingleOccurrence: utils.BoolPtrOmitFalse(reset.SingleOccurrence),
+				ResetAt:          reset.ResetAt,
+				IcsSequence:      utils.IntPtrOmitZero(reset.ICSSequence),
+			}
+		}
+	}
+
 	return goaResp
 }
 
@@ -256,6 +269,7 @@ func ConvertITXMeetingResponseResultToGoa(r *itx.MeetingResponseResult) *meeting
 		OccurrenceID: utils.StringPtrOmitEmpty(r.OccurrenceID),
 		CreatedAt:    utils.StringPtrOmitEmpty(r.CreatedAt),
 		UpdatedAt:    utils.StringPtrOmitEmpty(r.UpdatedAt),
+		IcsSequence:  r.ICSSequence,
 	}
 }
 

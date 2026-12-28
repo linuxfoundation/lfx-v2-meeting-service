@@ -38,6 +38,8 @@ spec:
             allowPrivilegeEscalation: false
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           env:
+          - name: ATTACHMENT_TEXT_TMP_DIR
+            value: {{ .Values.attachmentText.tempDir.mountPath | quote }}
           {{- if .Values.eventStateDatabase.secretName }}
           - name: MEETING_STATE_DATABASE_URL
             valueFrom:
@@ -112,6 +114,9 @@ spec:
           - name: OTEL_PROPAGATORS
             value: {{ $otelPropagators | quote }}
           {{- end }}
+          volumeMounts:
+            - name: attachment-text-tmp
+              mountPath: {{ .Values.attachmentText.tempDir.mountPath | quote }}
           ports:
             - containerPort: {{ .Values.service.port }}
               name: web
@@ -137,6 +142,13 @@ spec:
               port: web
             failureThreshold: 30
             periodSeconds: 1
+      volumes:
+        # Each attachment file being read as text is written here for its request
+        # only, then deleted; the service clears it at startup. Disk-backed, so it
+        # does not count against the container's memory limit.
+        - name: attachment-text-tmp
+          emptyDir:
+            sizeLimit: {{ .Values.attachmentText.tempDir.sizeLimit | quote }}
       {{- with .Values.topologySpreadConstraints }}
       topologySpreadConstraints:
         {{- toYaml . | nindent 8 }}
