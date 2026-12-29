@@ -459,7 +459,8 @@ func redactURL(u *url.URL, redactAfter []string) string {
 
 	segments := strings.Split(u.EscapedPath(), "/")
 	for i := 1; i < len(segments); i++ {
-		if slices.Contains(redactAfter, segments[i-1]) {
+		// Compare decoded, so a marker written with percent-encoded letters still matches.
+		if marker, err := url.PathUnescape(segments[i-1]); err == nil && slices.Contains(redactAfter, marker) {
 			segments[i] = redactedURLValue
 		}
 	}

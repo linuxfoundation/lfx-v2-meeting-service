@@ -151,3 +151,15 @@ Each span includes the following attributes:
 - `db.nats.entity`: The entity type (meeting, registrant, etc.)
 - `db.nats.revision`: The revision number (for update/delete operations)
 - `db.nats.keys_count`: Number of keys returned (for list operations)
+
+## Outbound HTTP Spans
+
+Client spans for ITX and user-service requests record a redacted `url.full`, so missing values in a trace are expected:
+
+- every query value is replaced with `REDACTED`; parameter names are kept
+- in user-service URLs, the path segment after `/users/` is replaced with `REDACTED`
+- user info and fragments are removed
+
+Other path values, such as meeting and registrant IDs, are recorded as sent. The request itself is unchanged.
+
+Both clients use `utils.NewTracedTransport` (`pkg/utils/otel.go`). Use it instead of `otelhttp.NewTransport` for new outbound clients, and pass the path segments that precede identifiers. The Auth0 token and JWKS clients use `otelhttp.NewTransport` directly, as their URLs carry no user data.

@@ -606,6 +606,12 @@ func TestRedactURL(t *testing.T) {
 			[]string{"users"},
 			"https://example.com/v1/users/REDACTED/preferences",
 		},
+		{
+			"percent-encoded marker",
+			"https://example.com/v1/us%65rs/abc",
+			[]string{"users"},
+			"https://example.com/v1/us%65rs/REDACTED",
+		},
 		{"marker last", "https://example.com/v1/users", []string{"users"}, "https://example.com/v1/users"},
 		{"malformed query pair", "https://example.com/a?email=%zz", nil, "https://example.com/a"},
 	}
