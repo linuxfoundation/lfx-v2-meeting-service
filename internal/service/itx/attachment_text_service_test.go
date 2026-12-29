@@ -4,11 +4,13 @@
 package itx
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -360,6 +362,23 @@ func TestAttachmentTextService_Get(t *testing.T) {
 		h.meetings.record.FileContentType = "application/pdf"
 		_, err = h.svc.GetMeetingAttachmentText(ctx, textMeetingID, textAttachmentID, defaultTextWindow)
 		require.NoError(t, err)
+	})
+
+	t.Run("a failed link request logs the error's LogMessage, not the upstream text", func(t *testing.T) {
+		var logs bytes.Buffer
+		previous := slog.Default()
+		slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
+		t.Cleanup(func() { slog.SetDefault(previous) })
+
+		h := newTextHarness()
+		linkErr := domain.NewInternalError("rejected alice@example.com")
+		linkErr.LogMessage = "ITX returned HTTP 500 (internal)"
+		h.meetings.linkErr = linkErr
+
+		_, err := h.svc.GetMeetingAttachmentText(ctx, textMeetingID, textAttachmentID, defaultTextWindow)
+		require.Error(t, err)
+		assert.Contains(t, logs.String(), linkErr.LogMessage)
+		assert.NotContains(t, logs.String(), "alice@example.com")
 	})
 
 	t.Run("an invalid past meeting id is a validation error", func(t *testing.T) {

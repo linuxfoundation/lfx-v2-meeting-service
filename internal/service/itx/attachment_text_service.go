@@ -289,7 +289,8 @@ func (s *AttachmentTextService) load(ctx context.Context, src attachmentSource, 
 	return s.extractor.Extract(ctx, format, func(ctx context.Context, dst io.Writer) error {
 		link, err := src.downloadURL(ctx)
 		if err != nil {
-			return fmt.Errorf("download link: %w", err)
+			// Unwrapped, so that logging it still honors the error's LogMessage.
+			return err
 		}
 		if err := s.fetcher.FetchFile(ctx, link, s.cfg.MaxFileBytes, dst); err != nil {
 			// The fetcher's errors carry no URL.
