@@ -57,6 +57,10 @@ SPELL_VALE_PRE_COMMANDS:
   - command: vale sync
     cwd: "workspace"
 API_SPECTRAL_FILTER_REGEX_EXCLUDE: "gen|(cmd/meeting-api/kodata)/"
+# The generated Swagger 2.0 spec is matched to schemastore's OpenAPI 3.x
+# schema, which makes v8r download from json-schema.org. That site answers CI
+# with a bot challenge.
+JSON_V8R_FILTER_REGEX_EXCLUDE: 'gen/http/openapi\.json'
 # Ignore YAML files with templating macros; these typically fail linting and/or
 # schema checking.
 FILTER_REGEX_EXCLUDE: '(templates/.*\.yml|templates/.*\.yaml|cmd/meeting-api/kodata/*.yaml)'
