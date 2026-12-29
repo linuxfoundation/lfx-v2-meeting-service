@@ -29,7 +29,7 @@ func (c *Client) GetZoomMeeting(ctx context.Context, meetingID string) (*itx.Zoo
 	meeting, header, err := doJSONTypedWithHeaders[itx.ZoomMeetingResponse](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/meetings/%s",
-		pathArgs:        []any{meetingID},
+		pathArgs:        []string{meetingID},
 		accept:          acceptJSON,
 		debugOp:         "GetZoomMeeting",
 		debugFields:     []any{"meetingID", meetingID},
@@ -47,7 +47,7 @@ func (c *Client) DeleteZoomMeeting(ctx context.Context, meetingID string, req *i
 	apiReq := apiRequest{
 		method:      http.MethodDelete,
 		path:        "/v2/zoom/meetings/%s",
-		pathArgs:    []any{meetingID},
+		pathArgs:    []string{meetingID},
 		debugOp:     "DeleteZoomMeeting",
 		debugFields: []any{"meetingID", meetingID},
 	}
@@ -74,7 +74,7 @@ func (c *Client) UpdateZoomMeeting(ctx context.Context, meetingID string, req *i
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodPut,
 		path:        "/v2/zoom/meetings/%s",
-		pathArgs:    []any{meetingID},
+		pathArgs:    []string{meetingID},
 		body:        req,
 		headers:     ifMatchHeaders(req.IfMatch),
 		debugOp:     "UpdateZoomMeeting",
@@ -117,7 +117,7 @@ func (c *Client) GetMeetingJoinLink(ctx context.Context, req *itx.GetJoinLinkReq
 	return doJSONTyped[itx.ZoomMeetingJoinLink](c, ctx, apiRequest{
 		method:      http.MethodGet,
 		path:        "/v2/zoom/meetings/%s/join_link",
-		pathArgs:    []any{req.MeetingID},
+		pathArgs:    []string{req.MeetingID},
 		query:       query,
 		accept:      acceptJSON,
 		debugOp:     "GetMeetingJoinLink",
@@ -137,7 +137,7 @@ func (c *Client) ResendMeetingInvitations(ctx context.Context, meetingID string,
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodPost,
 		path:        "/v2/zoom/meetings/%s/resend",
-		pathArgs:    []any{meetingID},
+		pathArgs:    []string{meetingID},
 		body:        req,
 		debugOp:     "ResendMeetingInvitations",
 		debugFields: []any{"meetingID", meetingID},
@@ -149,7 +149,7 @@ func (c *Client) RegisterCommitteeMembers(ctx context.Context, meetingID string)
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodPost,
 		path:        "/v2/zoom/meetings/%s/register_committee_members",
-		pathArgs:    []any{meetingID},
+		pathArgs:    []string{meetingID},
 		debugOp:     "RegisterCommitteeMembers",
 		debugFields: []any{"meetingID", meetingID},
 	})
@@ -160,7 +160,7 @@ func (c *Client) UpdateOccurrence(ctx context.Context, meetingID, occurrenceID s
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodPut,
 		path:        "/v2/zoom/meetings/%s/occurrences/%s",
-		pathArgs:    []any{meetingID, occurrenceID},
+		pathArgs:    []string{meetingID, occurrenceID},
 		body:        req,
 		headers:     ifMatchHeaders(req.IfMatch),
 		debugOp:     "UpdateOccurrence",
@@ -175,7 +175,7 @@ func (c *Client) DeleteOccurrence(ctx context.Context, meetingID, occurrenceID s
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodDelete,
 		path:        "/v2/zoom/meetings/%s/occurrences/%s",
-		pathArgs:    []any{meetingID, occurrenceID},
+		pathArgs:    []string{meetingID, occurrenceID},
 		body:        req,
 		debugOp:     "DeleteOccurrence",
 		debugFields: []any{"meetingID", meetingID, "occurrenceID", occurrenceID},
@@ -188,7 +188,7 @@ func (c *Client) SubmitMeetingResponse(ctx context.Context, meetingAndOccurrence
 	return doJSONTyped[itx.MeetingResponseResult](c, ctx, apiRequest{
 		method:          http.MethodPost,
 		path:            "/v2/zoom/meetings/%s/responses",
-		pathArgs:        []any{url.PathEscape(meetingAndOccurrenceID)},
+		pathArgs:        []string{meetingAndOccurrenceID},
 		body:            req,
 		accept:          acceptJSON,
 		parseError:      "failed to unmarshal response",

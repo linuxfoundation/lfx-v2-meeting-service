@@ -38,7 +38,7 @@ const (
 type apiRequest struct {
 	method   string
 	path     string
-	pathArgs []any
+	pathArgs []string
 	query    url.Values
 	body     any
 	accept   string
@@ -110,11 +110,21 @@ func truncateForLog(s string, max int) string {
 	return s[:max] + "...(truncated)"
 }
 
-func (c *Client) apiURL(path string, args ...any) string {
-	if len(args) > 0 {
-		return c.config.BaseURL + fmt.Sprintf(path, args...)
+// apiURL builds an ITX URL from a path template. Each argument is escaped so it
+// fills exactly one path segment. Empty and dot-only arguments are rejected,
+// because escaping cannot stop them from changing the path.
+func (c *Client) apiURL(path string, args ...string) (string, error) {
+	if len(args) == 0 {
+		return c.config.BaseURL + path, nil
 	}
-	return c.config.BaseURL + path
+	segments := make([]any, len(args))
+	for i, arg := range args {
+		if arg == "" || arg == "." || arg == ".." {
+			return "", domain.NewValidationError("invalid identifier in request path")
+		}
+		segments[i] = url.PathEscape(arg)
+	}
+	return c.config.BaseURL + fmt.Sprintf(path, segments...), nil
 }
 
 func withQuery(rawURL string, query url.Values) string {
@@ -137,7 +147,11 @@ func (c *Client) execute(ctx context.Context, req apiRequest) ([]byte, error) {
 
 // send sends the request and returns the response body and headers of a 2xx response.
 func (c *Client) send(ctx context.Context, req apiRequest) ([]byte, http.Header, error) {
-	targetURL := withQuery(c.apiURL(req.path, req.pathArgs...), req.query)
+	apiURL, err := c.apiURL(req.path, req.pathArgs...)
+	if err != nil {
+		return nil, nil, err
+	}
+	targetURL := withQuery(apiURL, req.query)
 	logURL := targetURL
 	if len(req.redactQuery) > 0 {
 		logURL = redactQueryParams(targetURL, req.redactQuery)

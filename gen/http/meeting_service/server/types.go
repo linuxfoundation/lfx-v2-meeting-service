@@ -11358,6 +11358,12 @@ func ValidateCreateItxPastMeetingRequestBody(body *CreateItxPastMeetingRequestBo
 	if body.Timezone == nil {
 		err = goa.MergeErrors(err, goa.MissingFieldError("timezone", "body"))
 	}
+	if body.MeetingID != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.meeting_id", *body.MeetingID, "^[0-9]+$"))
+	}
+	if body.OccurrenceID != nil {
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.occurrence_id", *body.OccurrenceID, "^[0-9]+$"))
+	}
 	if body.StartTime != nil {
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.start_time", *body.StartTime, goa.FormatDateTime))
 	}

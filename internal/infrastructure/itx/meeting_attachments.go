@@ -21,7 +21,7 @@ func (c *Client) ListMeetingAttachments(ctx context.Context, meetingID, occurren
 	attachments, err := doJSONTyped[[]itx.MeetingAttachment](c, ctx, apiRequest{
 		method:      http.MethodGet,
 		path:        "/v2/zoom/meetings/%s/attachments",
-		pathArgs:    []any{meetingID},
+		pathArgs:    []string{meetingID},
 		query:       query,
 		accept:      acceptJSON,
 		debugOp:     "ListMeetingAttachments",
@@ -42,7 +42,7 @@ func (c *Client) CreateMeetingAttachmentPresignURL(ctx context.Context, meetingI
 	return doJSONTyped[itx.MeetingAttachmentPresignResponse](c, ctx, apiRequest{
 		method:          http.MethodPost,
 		path:            "/v2/zoom/meetings/%s/attachments/presign",
-		pathArgs:        []any{meetingID},
+		pathArgs:        []string{meetingID},
 		body:            req,
 		accept:          acceptJSON,
 		debugOp:         "CreateMeetingAttachmentPresignURL",
@@ -57,7 +57,7 @@ func (c *Client) GetMeetingAttachmentDownloadURL(ctx context.Context, meetingID,
 	return doJSONTyped[itx.AttachmentDownloadResponse](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/meetings/%s/attachments/%s/download",
-		pathArgs:        []any{meetingID, attachmentID},
+		pathArgs:        []string{meetingID, attachmentID},
 		accept:          acceptJSON,
 		debugOp:         "GetMeetingAttachmentDownloadURL",
 		debugFields:     []any{"meetingID", meetingID, "attachmentID", attachmentID},
@@ -71,7 +71,7 @@ func (c *Client) CreateMeetingAttachment(ctx context.Context, meetingID string, 
 	return doJSONTyped[itx.MeetingAttachment](c, ctx, apiRequest{
 		method:      http.MethodPost,
 		path:        "/v2/zoom/meetings/%s/attachments",
-		pathArgs:    []any{meetingID},
+		pathArgs:    []string{meetingID},
 		body:        req,
 		accept:      acceptJSON,
 		debugOp:     "CreateMeetingAttachment",
@@ -85,7 +85,7 @@ func (c *Client) GetMeetingAttachment(ctx context.Context, meetingID, attachment
 	attachment, header, err := doJSONTypedWithHeaders[itx.MeetingAttachment](c, ctx, apiRequest{
 		method:      http.MethodGet,
 		path:        "/v2/zoom/meetings/%s/attachments/%s",
-		pathArgs:    []any{meetingID, attachmentID},
+		pathArgs:    []string{meetingID, attachmentID},
 		accept:      acceptJSON,
 		debugOp:     "GetMeetingAttachment",
 		debugFields: []any{"meetingID", meetingID, "attachmentID", attachmentID},
@@ -104,7 +104,7 @@ func (c *Client) UpdateMeetingAttachment(ctx context.Context, meetingID, attachm
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodPut,
 		path:        "/v2/zoom/meetings/%s/attachments/%s",
-		pathArgs:    []any{meetingID, attachmentID},
+		pathArgs:    []string{meetingID, attachmentID},
 		body:        req,
 		headers:     ifMatchHeaders(req.IfMatch),
 		accept:      acceptJSON,
@@ -118,7 +118,7 @@ func (c *Client) DeleteMeetingAttachment(ctx context.Context, meetingID, attachm
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodDelete,
 		path:        "/v2/zoom/meetings/%s/attachments/%s",
-		pathArgs:    []any{meetingID, attachmentID},
+		pathArgs:    []string{meetingID, attachmentID},
 		debugOp:     "DeleteMeetingAttachment",
 		debugFields: []any{"meetingID", meetingID, "attachmentID", attachmentID},
 	})

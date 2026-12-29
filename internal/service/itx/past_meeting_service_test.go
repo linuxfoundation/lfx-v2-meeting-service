@@ -6,6 +6,7 @@ package itx
 import (
 	"context"
 	"errors"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -117,7 +118,7 @@ func TestPastMeetingService_CreatePastMeeting_StampsCreatedBy(t *testing.T) {
 		svc := newPastMeetingSvc(client, "proj-1", reader)
 
 		_, err := svc.CreatePastMeeting(ctxWithPrincipal("alice", ""), &itx.CreatePastMeetingRequest{
-			MeetingID:    "mtg-1",
+			MeetingID:    "12343245463",
 			OccurrenceID: "1234567890",
 			ProjectID:    "proj-1",
 		})
@@ -132,7 +133,7 @@ func TestPastMeetingService_CreatePastMeeting_StampsCreatedBy(t *testing.T) {
 		client := &fakePastMeetingClient{}
 		svc := newPastMeetingSvc(client, "proj-1", nil)
 		_, err := svc.CreatePastMeeting(context.Background(), &itx.CreatePastMeetingRequest{
-			MeetingID:    "mtg-1",
+			MeetingID:    "12343245463",
 			OccurrenceID: "1234567890",
 			ProjectID:    "proj-1",
 		})
@@ -147,7 +148,7 @@ func TestPastMeetingService_CreatePastMeeting_OwnershipCheck(t *testing.T) {
 		svc := newPastMeetingSvc(client, "proj-1", nil)
 
 		_, err := svc.CreatePastMeeting(context.Background(), &itx.CreatePastMeetingRequest{
-			MeetingID:    "mtg-1",
+			MeetingID:    "12343245463",
 			OccurrenceID: "1234567890",
 			ProjectID:    "proj-1",
 		})
@@ -161,7 +162,7 @@ func TestPastMeetingService_CreatePastMeeting_OwnershipCheck(t *testing.T) {
 		svc := newPastMeetingSvc(client, "proj-victim", nil)
 
 		_, err := svc.CreatePastMeeting(context.Background(), &itx.CreatePastMeetingRequest{
-			MeetingID:    "foreign-mtg",
+			MeetingID:    "96365872728",
 			OccurrenceID: "1234567890",
 			ProjectID:    "proj-attacker",
 		})
@@ -181,7 +182,7 @@ func TestPastMeetingService_CreatePastMeeting_OwnershipCheck(t *testing.T) {
 		)
 
 		_, err := svc.CreatePastMeeting(context.Background(), &itx.CreatePastMeetingRequest{
-			MeetingID:    "mtg-1",
+			MeetingID:    "12343245463",
 			OccurrenceID: "1234567890",
 			ProjectID:    "proj-1",
 		})
@@ -200,7 +201,7 @@ func TestPastMeetingService_CreatePastMeeting_CommitteeOwnershipCheck(t *testing
 		svc := NewPastMeetingService(client, meetingClient, noOpIDMapper{}, nil)
 
 		_, err := svc.CreatePastMeeting(context.Background(), &itx.CreatePastMeetingRequest{
-			MeetingID:    "mtg-1",
+			MeetingID:    "12343245463",
 			OccurrenceID: "1234567890",
 			ProjectID:    "proj-1",
 			Committees:   []itx.Committee{{ID: "committee-1"}, {ID: "committee-2"}},
@@ -220,7 +221,7 @@ func TestPastMeetingService_CreatePastMeeting_CommitteeOwnershipCheck(t *testing
 		svc := NewPastMeetingService(client, meetingClient, noOpIDMapper{}, nil)
 
 		_, err := svc.CreatePastMeeting(context.Background(), &itx.CreatePastMeetingRequest{
-			MeetingID:    "mtg-1",
+			MeetingID:    "12343245463",
 			OccurrenceID: "1234567890",
 			ProjectID:    "proj-1",
 			Committees:   []itx.Committee{{ID: "committee-1"}, {ID: "committee-attacker"}},
@@ -242,7 +243,7 @@ func TestPastMeetingService_CreatePastMeeting_CommitteeOwnershipCheck(t *testing
 		svc := NewPastMeetingService(client, meetingClient, noOpIDMapper{}, nil)
 
 		_, err := svc.CreatePastMeeting(context.Background(), &itx.CreatePastMeetingRequest{
-			MeetingID:    "foreign-mtg",
+			MeetingID:    "96365872728",
 			OccurrenceID: "1234567890",
 			ProjectID:    "proj-victim",
 			Committees:   []itx.Committee{{ID: "committee-attacker"}},
@@ -277,13 +278,46 @@ func TestPastMeetingService_CreatePastMeeting_OwnershipCheckAfterMapping(t *test
 		svc := NewPastMeetingService(client, meetingClient, mapper, nil)
 
 		_, err := svc.CreatePastMeeting(context.Background(), &itx.CreatePastMeetingRequest{
-			MeetingID:    "mtg-1",
+			MeetingID:    "12343245463",
 			OccurrenceID: "1234567890",
 			ProjectID:    "v2-proj", // mapped to "v1-sfid" before the ownership check
 		})
 		require.NoError(t, err)
 		require.NotNil(t, client.lastCreateReq)
 	})
+}
+
+func TestPastMeetingService_CreatePastMeeting_RejectsNonNumericIDs(t *testing.T) {
+	invalid := []string{
+		"", "abc123", "123-456", "123/456", "../123", "..", ".", "123?register=true",
+		"123#x", "123%2F456", "123 456", " 123", "123\n", "123\x00", "١٢٣",
+	}
+
+	for _, field := range []string{"meeting_id", "occurrence_id"} {
+		for _, value := range invalid {
+			t.Run(field+" "+strconv.Quote(value), func(t *testing.T) {
+				req := &itx.CreatePastMeetingRequest{
+					MeetingID:    "12343245463",
+					OccurrenceID: "1630560600000",
+					ProjectID:    "proj-1",
+				}
+				if field == "meeting_id" {
+					req.MeetingID = value
+				} else {
+					req.OccurrenceID = value
+				}
+
+				// A nil meeting client panics if the ownership lookup is reached.
+				client := &fakePastMeetingClient{}
+				svc := NewPastMeetingService(client, nil, noOpIDMapper{}, nil)
+
+				_, err := svc.CreatePastMeeting(context.Background(), req)
+				require.Error(t, err)
+				assert.Equal(t, domain.ErrorTypeValidation, domain.GetErrorType(err))
+				assert.Nil(t, client.lastCreateReq)
+			})
+		}
+	}
 }
 
 func TestPastMeetingService_UpdatePastMeeting_RejectsMeetingIDChange(t *testing.T) {
