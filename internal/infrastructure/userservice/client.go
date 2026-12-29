@@ -20,12 +20,12 @@ import (
 	"strings"
 	"time"
 
-	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/utils"
 )
 
 const (
@@ -69,7 +69,8 @@ func NewClient(config Config) (*Client, error) {
 	}
 
 	httpClient := &http.Client{
-		Transport: otelhttp.NewTransport(http.DefaultTransport),
+		// The user ID follows /users/ in preference URLs; keep it out of trace spans.
+		Transport: utils.NewTracedTransport(http.DefaultTransport, []string{"users"}),
 		Timeout:   config.Timeout,
 	}
 	return newClient(httpClient, config.BaseURL), nil

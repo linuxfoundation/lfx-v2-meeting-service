@@ -7,11 +7,15 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"net/http"
+	"net/url"
 	"os"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/contrib/propagators/jaeger"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc"
@@ -26,6 +30,7 @@ import (
 	"go.opentelemetry.io/otel/sdk/resource"
 	"go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
+	oteltrace "go.opentelemetry.io/otel/trace"
 )
 
 const (
@@ -418,4 +423,58 @@ func newLoggerProvider(ctx context.Context, cfg OTelConfig, res *resource.Resour
 		log.WithProcessor(log.NewBatchProcessor(exporter)),
 	)
 	return loggerProvider, nil
+}
+
+// redactedURLValue replaces the parts of an outbound URL that must not reach traces.
+const redactedURLValue = "REDACTED"
+
+// NewTracedTransport wraps base in otelhttp instrumentation whose client spans record a redacted
+// URL: every query value is replaced, as is the path segment following any of redactAfter (for
+// example "users" for /users/{id}). The request that is sent is unchanged. A nil base means
+// http.DefaultTransport.
+func NewTracedTransport(base http.RoundTripper, redactAfter []string, opts ...otelhttp.Option) http.RoundTripper {
+	if base == nil {
+		base = http.DefaultTransport
+	}
+	return otelhttp.NewTransport(&spanURLRedactor{base: base, redactAfter: redactAfter}, opts...)
+}
+
+// spanURLRedactor runs inside otelhttp, after it has set url.full on the client span, and
+// overwrites that attribute.
+type spanURLRedactor struct {
+	base        http.RoundTripper
+	redactAfter []string
+}
+
+// RoundTrip implements http.RoundTripper.
+func (t *spanURLRedactor) RoundTrip(req *http.Request) (*http.Response, error) {
+	oteltrace.SpanFromContext(req.Context()).SetAttributes(semconv.URLFull(redactURL(req.URL, t.redactAfter)))
+	return t.base.RoundTrip(req)
+}
+
+// redactURL returns u as a string without user info or fragment, with every query value and the
+// path segments following redactAfter replaced.
+func redactURL(u *url.URL, redactAfter []string) string {
+	out := url.URL{Scheme: u.Scheme, Host: u.Host}
+
+	segments := strings.Split(u.EscapedPath(), "/")
+	for i := 1; i < len(segments); i++ {
+		if slices.Contains(redactAfter, segments[i-1]) {
+			segments[i] = redactedURLValue
+		}
+	}
+	out.RawPath = strings.Join(segments, "/")
+	path, err := url.PathUnescape(out.RawPath)
+	if err != nil {
+		path, out.RawPath = "/"+redactedURLValue, ""
+	}
+	out.Path = path
+
+	query := u.Query()
+	for key := range query {
+		query[key] = []string{redactedURLValue}
+	}
+	out.RawQuery = query.Encode()
+
+	return out.String()
 }

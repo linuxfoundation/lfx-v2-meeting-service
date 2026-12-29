@@ -8,6 +8,7 @@ import (
 	"compress/gzip"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -18,6 +19,9 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/logging"
@@ -456,4 +460,33 @@ func TestMapHTTPError(t *testing.T) {
 		assert.NotContains(t, out, "alice@example.com")
 		assert.Contains(t, out, "user-service returned HTTP 403 (validation)")
 	})
+}
+
+func TestNewClient_Spans(t *testing.T) {
+	var sentPath string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sentPath = r.URL.Path
+		_, _ = w.Write([]byte(`{"Data":[]}`))
+	}))
+	t.Cleanup(server.Close)
+
+	recorder := tracetest.NewSpanRecorder()
+	previous := otel.GetTracerProvider()
+	otel.SetTracerProvider(sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder)))
+	t.Cleanup(func() { otel.SetTracerProvider(previous) })
+
+	client, err := NewClient(Config{BaseURL: server.URL})
+	require.NoError(t, err)
+
+	_, err = client.getMeetingPreference(context.Background(), testToken, "marker-sfid")
+	require.NoError(t, err)
+
+	assert.Contains(t, sentPath, "/users/marker-sfid/")
+
+	var recorded strings.Builder
+	for _, span := range recorder.Ended() {
+		fmt.Fprintf(&recorded, "%s %v %v %v\n", span.Name(), span.Attributes(), span.Events(), span.Status())
+	}
+	assert.Contains(t, recorded.String(), "/users/REDACTED/preferences")
+	assert.NotContains(t, recorded.String(), "marker")
 }
