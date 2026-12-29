@@ -363,20 +363,26 @@ func mapHTTPError(statusCode int, body []byte) error {
 		message = fmt.Sprintf("HTTP %d error", statusCode)
 	}
 
+	var domainErr *domain.DomainError
 	switch statusCode {
 	case http.StatusBadRequest:
-		return domain.NewValidationError(message)
+		domainErr = domain.NewValidationError(message)
 	case http.StatusUnauthorized, http.StatusForbidden:
-		return domain.NewValidationError(fmt.Sprintf("authentication/authorization failed: %s", message))
+		domainErr = domain.NewValidationError(fmt.Sprintf("authentication/authorization failed: %s", message))
 	case http.StatusNotFound:
-		return domain.NewNotFoundError(message)
+		domainErr = domain.NewNotFoundError(message)
 	case http.StatusConflict:
-		return domain.NewConflictError(message)
+		domainErr = domain.NewConflictError(message)
 	case http.StatusPreconditionFailed:
-		return domain.NewPreconditionFailedError(message)
+		domainErr = domain.NewPreconditionFailedError(message)
 	case http.StatusServiceUnavailable:
-		return domain.NewUnavailableError(message)
+		domainErr = domain.NewUnavailableError(message)
 	default:
-		return domain.NewInternalError(message)
+		domainErr = domain.NewInternalError(message)
 	}
+
+	// The message carries upstream body text, which can echo participant identifiers.
+	// The caller still gets it through Error(); a log attribute shows only LogMessage.
+	domainErr.LogMessage = fmt.Sprintf("ITX returned HTTP %d (%s)", statusCode, domainErr.Type)
+	return domainErr
 }
