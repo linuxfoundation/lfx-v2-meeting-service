@@ -4,6 +4,11 @@
 package itx
 
 import (
+	"bytes"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
@@ -62,6 +67,34 @@ func TestMapHTTPError(t *testing.T) {
 			err := mapHTTPError(tt.statusCode, tt.body)
 			if domain.GetErrorType(err) != tt.wantType {
 				t.Fatalf("GetErrorType() = %v, want %v (err=%v)", domain.GetErrorType(err), tt.wantType, err)
+			}
+		})
+	}
+}
+
+func TestMapHTTPError_LogValueOmitsUpstreamText(t *testing.T) {
+	t.Parallel()
+
+	const marker = "alice@example.com"
+	statuses := []int{400, 401, 403, 404, 409, 412, 500, 503}
+
+	for _, status := range statuses {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			t.Parallel()
+			err := mapHTTPError(status, []byte(`{"message":"rejected `+marker+`"}`))
+
+			if !strings.Contains(err.Error(), marker) {
+				t.Fatalf("Error() = %q, want it to keep the upstream message", err.Error())
+			}
+
+			var buf bytes.Buffer
+			slog.New(slog.NewJSONHandler(&buf, nil)).Error("failed", "error", err)
+			if strings.Contains(buf.String(), marker) {
+				t.Fatalf("log record holds upstream text: %s", buf.String())
+			}
+			want := fmt.Sprintf("ITX returned HTTP %d (%s)", status, domain.GetErrorType(err))
+			if !strings.Contains(buf.String(), want) {
+				t.Fatalf("log record = %s, want it to contain %q", buf.String(), want)
 			}
 		})
 	}
