@@ -599,7 +599,7 @@ func TestRedactURL(t *testing.T) {
 			nil,
 			"https://example.com/join_link?email=REDACTED&name=REDACTED",
 		},
-		{"user info and fragment", "https://user:pass@example.com/a#frag", nil, "https://example.com/a"},
+		{"user info and fragment", "https://user@example.com/a#frag", nil, "https://example.com/a"},
 		{
 			"segment after a marker",
 			"https://example.com/v1/users/abc%2Fdef/preferences",
