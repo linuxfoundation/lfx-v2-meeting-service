@@ -13,6 +13,8 @@ import (
 	"github.com/auth0/go-auth0/authentication/oauth"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"golang.org/x/oauth2"
+
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/utils"
 )
 
 const tokenExpiryLeeway = 60 * time.Second
@@ -83,7 +85,7 @@ func newAuthenticatedHTTPClient(config Config) *http.Client {
 	reuseTokenSource := oauth2.ReuseTokenSource(nil, tokenSource)
 
 	httpClient := oauth2.NewClient(ctx, reuseTokenSource)
-	httpClient.Transport = otelhttp.NewTransport(httpClient.Transport)
+	httpClient.Transport = utils.NewTracedTransport(httpClient.Transport, nil)
 	httpClient.Timeout = config.Timeout
 
 	return httpClient

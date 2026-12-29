@@ -6,16 +6,23 @@ package itx
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/models/itx"
+	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/utils"
 )
 
 func TestClient_DeleteZoomMeeting_Body(t *testing.T) {
@@ -175,4 +182,39 @@ func TestClient_UpdateOccurrence_IfMatch(t *testing.T) {
 		_, sent := got()
 		assert.False(t, sent)
 	})
+}
+
+func TestClient_GetMeetingJoinLink_Spans(t *testing.T) {
+	t.Parallel()
+
+	var sent url.Values
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sent = r.URL.Query()
+		_, _ = w.Write([]byte(`{"link":"https://example.com/join"}`))
+	}))
+	t.Cleanup(server.Close)
+
+	recorder := tracetest.NewSpanRecorder()
+	provider := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder))
+	client := NewClientWithHTTPClient(Config{BaseURL: server.URL}, &http.Client{
+		Transport: utils.NewTracedTransport(nil, nil, otelhttp.WithTracerProvider(provider)),
+	})
+
+	_, err := client.GetMeetingJoinLink(context.Background(), &itx.GetJoinLinkRequest{
+		MeetingID: "mtg-1",
+		UserID:    "marker-user-id",
+		Name:      "Marker Name",
+		Email:     "marker@example.com",
+	})
+	require.NoError(t, err)
+
+	assert.Equal(t, "marker-user-id", sent.Get("user_id"))
+	assert.Equal(t, "Marker Name", sent.Get("name"))
+	assert.Equal(t, "marker@example.com", sent.Get("email"))
+
+	spans := recorder.Ended()
+	require.Len(t, spans, 1)
+	recorded := fmt.Sprintf("%s %v %v %v", spans[0].Name(), spans[0].Attributes(), spans[0].Events(), spans[0].Status())
+	assert.Contains(t, recorded, "email=REDACTED")
+	assert.NotContains(t, strings.ToLower(recorded), "marker")
 }

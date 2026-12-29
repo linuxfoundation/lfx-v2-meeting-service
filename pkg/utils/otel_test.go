@@ -6,6 +6,7 @@ package utils
 import (
 	"context"
 
+	"net/url"
 	"os"
 	"testing"
 )
@@ -578,6 +579,51 @@ func TestNewSampler(t *testing.T) {
 			s := newSampler(cfg)
 			if got := s.Description(); got != tt.wantDesc {
 				t.Errorf("sampler description = %q, want %q", got, tt.wantDesc)
+			}
+		})
+	}
+}
+
+// TestRedactURL verifies what of an outbound URL is kept on a trace span.
+func TestRedactURL(t *testing.T) {
+	tests := []struct {
+		name        string
+		url         string
+		redactAfter []string
+		want        string
+	}{
+		{"no query", "https://example.com/v2/meetings/mtg-1", nil, "https://example.com/v2/meetings/mtg-1"},
+		{
+			"every query value",
+			"https://example.com/join_link?email=a%40example.com&name=A&name=B",
+			nil,
+			"https://example.com/join_link?email=REDACTED&name=REDACTED",
+		},
+		{"user info and fragment", "https://user@example.com/a#frag", nil, "https://example.com/a"},
+		{
+			"segment after a marker",
+			"https://example.com/v1/users/abc%2Fdef/preferences",
+			[]string{"users"},
+			"https://example.com/v1/users/REDACTED/preferences",
+		},
+		{
+			"percent-encoded marker",
+			"https://example.com/v1/us%65rs/abc",
+			[]string{"users"},
+			"https://example.com/v1/us%65rs/REDACTED",
+		},
+		{"marker last", "https://example.com/v1/users", []string{"users"}, "https://example.com/v1/users"},
+		{"malformed query pair", "https://example.com/a?email=%zz", nil, "https://example.com/a"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			u, err := url.Parse(tc.url)
+			if err != nil {
+				t.Fatalf("parse %q: %v", tc.url, err)
+			}
+			if got := redactURL(u, tc.redactAfter); got != tc.want {
+				t.Errorf("redactURL(%q) = %q, want %q", tc.url, got, tc.want)
 			}
 		})
 	}
