@@ -26,7 +26,7 @@ func TestDoJSONTyped_rejectsEmptyResponseBody(t *testing.T) {
 	}](client, context.Background(), apiRequest{
 		method:   http.MethodGet,
 		path:     "/v2/zoom/meetings/%s",
-		pathArgs: []any{"meeting-id"},
+		pathArgs: []string{"meeting-id"},
 		accept:   acceptJSON,
 	})
 	if err == nil {

@@ -15,7 +15,7 @@ func (c *Client) CreatePastMeetingAttachmentPresignURL(ctx context.Context, meet
 	return doJSONTyped[itx.PastMeetingAttachmentPresignResponse](c, ctx, apiRequest{
 		method:          http.MethodPost,
 		path:            "/v2/zoom/past_meetings/%s/attachments/presign",
-		pathArgs:        []any{meetingAndOccurrenceID},
+		pathArgs:        []string{meetingAndOccurrenceID},
 		body:            req,
 		accept:          acceptJSON,
 		debugOp:         "CreatePastMeetingAttachmentPresignURL",
@@ -30,7 +30,7 @@ func (c *Client) GetPastMeetingAttachmentDownloadURL(ctx context.Context, meetin
 	return doJSONTyped[itx.AttachmentDownloadResponse](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/past_meetings/%s/attachments/%s/download",
-		pathArgs:        []any{meetingAndOccurrenceID, attachmentID},
+		pathArgs:        []string{meetingAndOccurrenceID, attachmentID},
 		accept:          acceptJSON,
 		debugOp:         "GetPastMeetingAttachmentDownloadURL",
 		debugFields:     []any{"meetingAndOccurrenceID", meetingAndOccurrenceID, "attachmentID", attachmentID},
@@ -44,7 +44,7 @@ func (c *Client) CreatePastMeetingAttachment(ctx context.Context, meetingAndOccu
 	return doJSONTyped[itx.PastMeetingAttachment](c, ctx, apiRequest{
 		method:      http.MethodPost,
 		path:        "/v2/zoom/past_meetings/%s/attachments",
-		pathArgs:    []any{meetingAndOccurrenceID},
+		pathArgs:    []string{meetingAndOccurrenceID},
 		body:        req,
 		accept:      acceptJSON,
 		debugOp:     "CreatePastMeetingAttachment",
@@ -58,7 +58,7 @@ func (c *Client) GetPastMeetingAttachment(ctx context.Context, meetingAndOccurre
 	attachment, header, err := doJSONTypedWithHeaders[itx.PastMeetingAttachment](c, ctx, apiRequest{
 		method:      http.MethodGet,
 		path:        "/v2/zoom/past_meetings/%s/attachments/%s",
-		pathArgs:    []any{meetingAndOccurrenceID, attachmentID},
+		pathArgs:    []string{meetingAndOccurrenceID, attachmentID},
 		accept:      acceptJSON,
 		debugOp:     "GetPastMeetingAttachment",
 		debugFields: []any{"meetingAndOccurrenceID", meetingAndOccurrenceID, "attachmentID", attachmentID},
@@ -77,7 +77,7 @@ func (c *Client) UpdatePastMeetingAttachment(ctx context.Context, meetingAndOccu
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodPut,
 		path:        "/v2/zoom/past_meetings/%s/attachments/%s",
-		pathArgs:    []any{meetingAndOccurrenceID, attachmentID},
+		pathArgs:    []string{meetingAndOccurrenceID, attachmentID},
 		body:        req,
 		headers:     ifMatchHeaders(req.IfMatch),
 		accept:      acceptJSON,
@@ -91,7 +91,7 @@ func (c *Client) DeletePastMeetingAttachment(ctx context.Context, meetingAndOccu
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodDelete,
 		path:        "/v2/zoom/past_meetings/%s/attachments/%s",
-		pathArgs:    []any{meetingAndOccurrenceID, attachmentID},
+		pathArgs:    []string{meetingAndOccurrenceID, attachmentID},
 		debugOp:     "DeletePastMeetingAttachment",
 		debugFields: []any{"meetingAndOccurrenceID", meetingAndOccurrenceID, "attachmentID", attachmentID},
 	})

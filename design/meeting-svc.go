@@ -966,9 +966,11 @@ var _ = Service("Meeting Service", func() {
 			// Required fields
 			Attribute("meeting_id", String, "Zoom meeting ID", func() {
 				Example("12343245463")
+				Pattern(`^[0-9]+$`)
 			})
 			Attribute("occurrence_id", String, "Zoom occurrence ID (Unix timestamp)", func() {
 				Example("1630560600000")
+				Pattern(`^[0-9]+$`)
 			})
 			ITXProjectUIDAttribute()
 			StartTimeAttribute()

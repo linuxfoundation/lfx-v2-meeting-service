@@ -5,10 +5,14 @@ package itx
 
 import (
 	"context"
+	"regexp"
 
 	"github.com/linuxfoundation/lfx-v2-meeting-service/internal/domain"
 	"github.com/linuxfoundation/lfx-v2-meeting-service/pkg/models/itx"
 )
+
+// numericID is the format of a Zoom meeting ID and of an occurrence ID.
+var numericID = regexp.MustCompile(`^[0-9]+$`)
 
 // PastMeetingService handles ITX past meeting operations
 type PastMeetingService struct {
@@ -32,6 +36,14 @@ func NewPastMeetingService(pastMeetingClient domain.ITXPastMeetingClient, meetin
 
 // CreatePastMeeting creates a past meeting via ITX proxy
 func (s *PastMeetingService) CreatePastMeeting(ctx context.Context, req *itx.CreatePastMeetingRequest) (*itx.PastMeetingResponse, error) {
+	// Checked here as well as in the API design, so it holds for callers that bypass Goa.
+	if !numericID.MatchString(req.MeetingID) {
+		return nil, domain.NewValidationError("meeting_id must contain digits only")
+	}
+	if !numericID.MatchString(req.OccurrenceID) {
+		return nil, domain.NewValidationError("occurrence_id must contain digits only")
+	}
+
 	if err := mapProjectFieldV2ToV1(ctx, s.idMapper, &req.ProjectID); err != nil {
 		return nil, err
 	}

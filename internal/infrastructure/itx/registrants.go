@@ -15,7 +15,7 @@ func (c *Client) CreateRegistrant(ctx context.Context, meetingID string, req *it
 	return doJSONTyped[itx.ZoomMeetingRegistrant](c, ctx, apiRequest{
 		method:          http.MethodPost,
 		path:            "/v2/zoom/meetings/%s/registrants",
-		pathArgs:        []any{meetingID},
+		pathArgs:        []string{meetingID},
 		body:            req,
 		accept:          acceptJSON,
 		debugOp:         "CreateRegistrant",
@@ -30,7 +30,7 @@ func (c *Client) GetRegistrant(ctx context.Context, meetingID, registrantID stri
 	registrant, header, err := doJSONTypedWithHeaders[itx.ZoomMeetingRegistrant](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/meetings/%s/registrants/%s",
-		pathArgs:        []any{meetingID, registrantID},
+		pathArgs:        []string{meetingID, registrantID},
 		accept:          acceptJSON,
 		debugOp:         "GetRegistrant",
 		debugFields:     []any{"meetingID", meetingID, "registrantID", registrantID},
@@ -48,7 +48,7 @@ func (c *Client) UpdateRegistrant(ctx context.Context, meetingID, registrantID s
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodPut,
 		path:        "/v2/zoom/meetings/%s/registrants/%s",
-		pathArgs:    []any{meetingID, registrantID},
+		pathArgs:    []string{meetingID, registrantID},
 		body:        req,
 		headers:     ifMatchHeaders(req.IfMatch),
 		debugOp:     "UpdateRegistrant",
@@ -63,7 +63,7 @@ func (c *Client) DeleteRegistrant(ctx context.Context, meetingID, registrantID s
 	apiReq := apiRequest{
 		method:      http.MethodDelete,
 		path:        "/v2/zoom/meetings/%s/registrants/%s",
-		pathArgs:    []any{meetingID, registrantID},
+		pathArgs:    []string{meetingID, registrantID},
 		debugOp:     "DeleteRegistrant",
 		debugFields: []any{"meetingID", meetingID, "registrantID", registrantID},
 	}
@@ -80,7 +80,7 @@ func (c *Client) GetRegistrantICS(ctx context.Context, meetingID, registrantID s
 	content, err := c.doRaw(ctx, apiRequest{
 		method:      http.MethodGet,
 		path:        "/v2/zoom/meetings/%s/registrants/%s/ics",
-		pathArgs:    []any{meetingID, registrantID},
+		pathArgs:    []string{meetingID, registrantID},
 		accept:      acceptCalendar,
 		debugOp:     "GetRegistrantICS",
 		debugFields: []any{"meetingID", meetingID, "registrantID", registrantID},
@@ -96,7 +96,7 @@ func (c *Client) ResendRegistrantInvitation(ctx context.Context, meetingID, regi
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodPost,
 		path:        "/v2/zoom/meetings/%s/registrants/%s/resend",
-		pathArgs:    []any{meetingID, registrantID},
+		pathArgs:    []string{meetingID, registrantID},
 		debugOp:     "ResendRegistrantInvitation",
 		debugFields: []any{"meetingID", meetingID, "registrantID", registrantID},
 	})

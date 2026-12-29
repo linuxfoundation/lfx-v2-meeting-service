@@ -29,7 +29,7 @@ func (c *Client) GetPastMeeting(ctx context.Context, pastMeetingID string) (*itx
 	pastMeeting, header, err := doJSONTypedWithHeaders[itx.PastMeetingResponse](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/past_meetings/%s",
-		pathArgs:        []any{pastMeetingID},
+		pathArgs:        []string{pastMeetingID},
 		accept:          acceptJSON,
 		parseError:      "failed to unmarshal response",
 		debugOp:         "GetPastMeeting",
@@ -50,7 +50,7 @@ func (c *Client) UpdatePastMeeting(ctx context.Context, pastMeetingID string, re
 	return doJSONTypedOptional[itx.PastMeetingResponse](c, ctx, apiRequest{
 		method:          http.MethodPut,
 		path:            "/v2/zoom/past_meetings/%s",
-		pathArgs:        []any{pastMeetingID},
+		pathArgs:        []string{pastMeetingID},
 		body:            req,
 		headers:         ifMatchHeaders(req.IfMatch),
 		accept:          acceptJSON,
@@ -66,7 +66,7 @@ func (c *Client) DeletePastMeeting(ctx context.Context, pastMeetingID string) er
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodDelete,
 		path:        "/v2/zoom/past_meetings/%s",
-		pathArgs:    []any{pastMeetingID},
+		pathArgs:    []string{pastMeetingID},
 		debugOp:     "DeletePastMeeting",
 		debugFields: []any{"pastMeetingID", pastMeetingID},
 	})
@@ -77,7 +77,7 @@ func (c *Client) DeletePastMeetingRecording(ctx context.Context, pastMeetingID s
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodDelete,
 		path:        "/v2/zoom/past_meetings/%s/recording",
-		pathArgs:    []any{pastMeetingID},
+		pathArgs:    []string{pastMeetingID},
 		body:        req,
 		skipBodyLog: true,
 		debugOp:     "DeletePastMeetingRecording",
@@ -90,7 +90,7 @@ func (c *Client) DeletePastMeetingTranscript(ctx context.Context, pastMeetingID 
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodDelete,
 		path:        "/v2/zoom/past_meetings/%s/transcript",
-		pathArgs:    []any{pastMeetingID},
+		pathArgs:    []string{pastMeetingID},
 		body:        req,
 		skipBodyLog: true,
 		debugOp:     "DeletePastMeetingTranscript",
@@ -104,7 +104,7 @@ func (c *Client) RestorePastMeetingRecording(ctx context.Context, pastMeetingID 
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodPost,
 		path:        "/v2/zoom/past_meetings/%s/recording/restore",
-		pathArgs:    []any{pastMeetingID},
+		pathArgs:    []string{pastMeetingID},
 		body:        req,
 		skipBodyLog: true,
 		debugOp:     "RestorePastMeetingRecording",
@@ -118,7 +118,7 @@ func (c *Client) RestorePastMeetingTranscript(ctx context.Context, pastMeetingID
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodPost,
 		path:        "/v2/zoom/past_meetings/%s/transcript/restore",
-		pathArgs:    []any{pastMeetingID},
+		pathArgs:    []string{pastMeetingID},
 		body:        req,
 		skipBodyLog: true,
 		debugOp:     "RestorePastMeetingTranscript",
@@ -131,7 +131,7 @@ func (c *Client) DeletePastMeetingSummary(ctx context.Context, pastMeetingID, su
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodDelete,
 		path:        "/v2/zoom/past_meetings/%s/summaries/%s",
-		pathArgs:    []any{pastMeetingID, summaryID},
+		pathArgs:    []string{pastMeetingID, summaryID},
 		body:        req,
 		skipBodyLog: true,
 		debugOp:     "DeletePastMeetingSummary",
@@ -144,7 +144,7 @@ func (c *Client) GetPastMeetingSummary(ctx context.Context, pastMeetingID, summa
 	summary, header, err := doJSONTypedWithHeaders[itx.PastMeetingSummaryResponse](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/past_meetings/%s/summaries/%s",
-		pathArgs:        []any{pastMeetingID, summaryID},
+		pathArgs:        []string{pastMeetingID, summaryID},
 		accept:          acceptJSON,
 		parseError:      "failed to unmarshal response",
 		debugOp:         "GetPastMeetingSummary",
@@ -164,7 +164,7 @@ func (c *Client) UpdatePastMeetingSummary(ctx context.Context, pastMeetingID, su
 	return doJSONTyped[itx.PastMeetingSummaryResponse](c, ctx, apiRequest{
 		method:          http.MethodPut,
 		path:            "/v2/zoom/past_meetings/%s/summaries/%s",
-		pathArgs:        []any{pastMeetingID, summaryID},
+		pathArgs:        []string{pastMeetingID, summaryID},
 		body:            req,
 		headers:         ifMatchHeaders(req.IfMatch),
 		accept:          acceptJSON,

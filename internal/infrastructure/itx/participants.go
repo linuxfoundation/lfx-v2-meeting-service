@@ -15,7 +15,7 @@ func (c *Client) CreateInvitee(ctx context.Context, pastMeetingID string, req *i
 	return doJSONTyped[itx.InviteeResponse](c, ctx, apiRequest{
 		method:          http.MethodPost,
 		path:            "/v2/zoom/past_meetings/%s/invitees",
-		pathArgs:        []any{pastMeetingID},
+		pathArgs:        []string{pastMeetingID},
 		body:            req,
 		parseError:      "failed to unmarshal response",
 		debugOp:         "CreateInvitee",
@@ -31,7 +31,7 @@ func (c *Client) GetInvitee(ctx context.Context, pastMeetingID, inviteeID string
 	invitee, header, err := doJSONTypedWithHeaders[itx.InviteeResponse](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/past_meetings/%s/invitees/%s",
-		pathArgs:        []any{pastMeetingID, inviteeID},
+		pathArgs:        []string{pastMeetingID, inviteeID},
 		accept:          acceptJSON,
 		debugOp:         "GetInvitee",
 		debugFields:     []any{"pastMeetingID", pastMeetingID, "inviteeID", inviteeID},
@@ -53,7 +53,7 @@ func (c *Client) UpdateInvitee(ctx context.Context, pastMeetingID, inviteeID str
 	return doJSONTypedOptional[itx.InviteeResponse](c, ctx, apiRequest{
 		method:          http.MethodPut,
 		path:            "/v2/zoom/past_meetings/%s/invitees/%s",
-		pathArgs:        []any{pastMeetingID, inviteeID},
+		pathArgs:        []string{pastMeetingID, inviteeID},
 		body:            req,
 		headers:         ifMatchHeaders(req.IfMatch),
 		debugOp:         "UpdateInvitee",
@@ -68,7 +68,7 @@ func (c *Client) DeleteInvitee(ctx context.Context, pastMeetingID, inviteeID str
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodDelete,
 		path:        "/v2/zoom/past_meetings/%s/invitees/%s",
-		pathArgs:    []any{pastMeetingID, inviteeID},
+		pathArgs:    []string{pastMeetingID, inviteeID},
 		debugOp:     "DeleteInvitee",
 		debugFields: []any{"pastMeetingID", pastMeetingID, "inviteeID", inviteeID},
 	})
@@ -79,7 +79,7 @@ func (c *Client) CreateAttendee(ctx context.Context, pastMeetingID string, req *
 	return doJSONTyped[itx.AttendeeResponse](c, ctx, apiRequest{
 		method:          http.MethodPost,
 		path:            "/v2/zoom/past_meetings/%s/attendees",
-		pathArgs:        []any{pastMeetingID},
+		pathArgs:        []string{pastMeetingID},
 		body:            req,
 		parseError:      "failed to unmarshal response",
 		debugOp:         "CreateAttendee",
@@ -96,7 +96,7 @@ func (c *Client) GetAttendee(ctx context.Context, pastMeetingID, attendeeID stri
 	attendee, header, err := doJSONTypedWithHeaders[itx.AttendeeResponse](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/past_meetings/%s/attendees/%s",
-		pathArgs:        []any{pastMeetingID, attendeeID},
+		pathArgs:        []string{pastMeetingID, attendeeID},
 		accept:          acceptJSON,
 		debugOp:         "GetAttendee",
 		debugFields:     []any{"pastMeetingID", pastMeetingID, "attendeeID", attendeeID},
@@ -118,7 +118,7 @@ func (c *Client) UpdateAttendee(ctx context.Context, pastMeetingID, attendeeID s
 	return doJSONTypedOptional[itx.AttendeeResponse](c, ctx, apiRequest{
 		method:          http.MethodPut,
 		path:            "/v2/zoom/past_meetings/%s/attendees/%s",
-		pathArgs:        []any{pastMeetingID, attendeeID},
+		pathArgs:        []string{pastMeetingID, attendeeID},
 		body:            req,
 		headers:         ifMatchHeaders(req.IfMatch),
 		debugOp:         "UpdateAttendee",
@@ -133,7 +133,7 @@ func (c *Client) DeleteAttendee(ctx context.Context, pastMeetingID, attendeeID s
 	return c.doNoContent(ctx, apiRequest{
 		method:      http.MethodDelete,
 		path:        "/v2/zoom/past_meetings/%s/attendees/%s",
-		pathArgs:    []any{pastMeetingID, attendeeID},
+		pathArgs:    []string{pastMeetingID, attendeeID},
 		debugOp:     "DeleteAttendee",
 		debugFields: []any{"pastMeetingID", pastMeetingID, "attendeeID", attendeeID},
 	})
@@ -146,7 +146,7 @@ func (c *Client) GetPastMeetingParticipantIDs(ctx context.Context, pastMeetingID
 	return doJSONTyped[itx.PastMeetingParticipantIDs](c, ctx, apiRequest{
 		method:          http.MethodGet,
 		path:            "/v2/zoom/past_meetings/%s",
-		pathArgs:        []any{pastMeetingID},
+		pathArgs:        []string{pastMeetingID},
 		accept:          acceptJSON,
 		parseError:      "failed to unmarshal response",
 		debugOp:         "GetPastMeetingParticipantIDs",

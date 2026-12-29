@@ -1373,6 +1373,8 @@ func BuildCreateItxPastMeetingPayload(meetingServiceCreateItxPastMeetingBody *st
 		if err != nil {
 			return nil, fmt.Errorf("invalid JSON for body, \nerror: %s, \nexample of valid JSON:\n%s", err, "'{\n      \"artifact_visibility\": \"meeting_hosts\",\n      \"committees\": [\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         },\n         {\n            \"allowed_voting_statuses\": [\n               \"none\",\n               \"none\",\n               \"none\"\n            ],\n            \"uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\"\n         }\n      ],\n      \"description\": \"s5d\",\n      \"duration\": 94,\n      \"meeting_id\": \"12343245463\",\n      \"meeting_type\": \"Technical\",\n      \"occurrence_id\": \"1630560600000\",\n      \"project_uid\": \"7cad5a8d-19d0-41a4-81a6-043453daf9ee\",\n      \"recording_enabled\": false,\n      \"restricted\": false,\n      \"start_time\": \"2021-01-01T00:00:00Z\",\n      \"timezone\": \"Et voluptas laborum.\",\n      \"title\": \"Aliquam mollitia cum eos quae.\",\n      \"transcript_enabled\": true,\n      \"visibility\": \"private\"\n   }'")
 		}
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.meeting_id", body.MeetingID, "^[0-9]+$"))
+		err = goa.MergeErrors(err, goa.ValidatePattern("body.occurrence_id", body.OccurrenceID, "^[0-9]+$"))
 		err = goa.MergeErrors(err, goa.ValidateFormat("body.start_time", body.StartTime, goa.FormatDateTime))
 		if body.Duration < 0 {
 			err = goa.MergeErrors(err, goa.InvalidRangeError("body.duration", body.Duration, 0, true))

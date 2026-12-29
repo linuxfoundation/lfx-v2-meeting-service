@@ -115,6 +115,8 @@ Deletes a past meeting record.
 
 ### Create/Update Past Meeting Request
 
+On create, `meeting_id` and `occurrence_id` must contain digits only; any other value returns `400 Bad Request`.
+
 **Proxy API**:
 
 ```json
