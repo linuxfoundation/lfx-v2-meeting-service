@@ -165,6 +165,19 @@ func TestRequestLoggerMiddleware_RedactsQueryPII(t *testing.T) {
 	assert.Equal(t, 3, strings.Count(out, "user_id=REDACTED"), "query attribute should be stamped on every request-scoped record")
 }
 
+func TestRequestLoggerMiddleware_RequestHostAttribute(t *testing.T) {
+	out := captureServiceLogs(t, func() {
+		handler := RequestLoggerMiddleware()(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(http.StatusOK)
+		}))
+
+		handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/itx/meetings/m1", nil))
+	})
+
+	assert.Equal(t, 2, strings.Count(out, `"request_host":"example.com"`), "request and response lines carry the Host header")
+	assert.NotContains(t, out, `"host":`, `"host" is reserved by Datadog for the machine that emitted the line`)
+}
+
 func TestQueryForLog(t *testing.T) {
 	tests := []struct {
 		name     string
