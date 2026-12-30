@@ -645,12 +645,14 @@ When changing the API:
 
 ## 🔒 Dependency vulnerability scanning
 
-MegaLinter's OSV scan is blocking. Its bundled analyzer is built with Go 1.26 and cannot load this service's Go 1.27 module, so vulnerability findings fall back to matching by dependency version: any known vulnerability in a dependency version fails the check, reachable or not (see [Go version](CLAUDE.md#go-version) in `CLAUDE.md`). Do not disable scanning or downgrade the Go minor to work around it.
+MegaLinter's OSV scan is blocking. Its bundled analyzer is built with Go 1.26 and cannot load this service's Go 1.27 module, so `.mega-linter.yml` turns Go call analysis off and findings match by dependency version: any known vulnerability in a dependency version fails the check, reachable or not (see [Go version](CLAUDE.md#go-version) in `CLAUDE.md`). The `govulncheck` step in the build workflow still checks reachability. Do not disable scanning or downgrade the Go minor to work around it.
+
+`osv-scanner.toml` holds time-limited exceptions, only for advisories whose OSV record is wrong about an installed version.
 
 When a scanner table appears to report an installed version as already fixed, inspect the complete affected ranges in its JSON output and the source advisory:
 
 ```bash
-osv-scanner scan source --format json \
+osv-scanner scan source --format json --no-call-analysis=go \
   --experimental-exclude .git --experimental-exclude cmd/meeting-api/kodata \
   --experimental-exclude megalinter-reports --experimental-exclude templates \
   --recursive .
