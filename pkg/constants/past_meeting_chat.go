@@ -8,6 +8,11 @@ import "time"
 // Bounds of the past-meeting saved-chat route (GET /itx/past_meetings/{id}/chat).
 // The fetch bounds match those LFX Self Serve applies to the transcript file.
 const (
+	// RecordingFileTypeChat is the provider's file_type of a saved chat in a recording record.
+	// The chat route reads these files and returns only the messages sent to everyone; the
+	// recording index document leaves them out.
+	RecordingFileTypeChat = "CHAT"
+
 	// PastMeetingChatFetchTimeout bounds the fetch of one CHAT file, body included.
 	PastMeetingChatFetchTimeout = 15 * time.Second
 

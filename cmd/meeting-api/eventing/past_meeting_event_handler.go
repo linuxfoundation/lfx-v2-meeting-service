@@ -285,9 +285,10 @@ func (h *EventHandlers) handlePastMeetingUpdate(
 	}
 
 	// The recording, transcript and summary documents take their indexer public flag from this
-	// record's recording_access, transcript_access and ai_summary_access, but their own KV
-	// records do not change when those settings do. Republish them so that tightening a
-	// setting revokes public visibility in the index, not only in FGA. This runs even when the
+	// record's visibility, recording_access, transcript_access and ai_summary_access, but their
+	// own KV records do not change when those settings do. Republish them so that tightening a
+	// setting revokes public visibility in the index, not only in FGA, and so that making the
+	// past meeting private revokes it in the index. This runs even when the
 	// marker write failed, so a retry never delays revoking public visibility.
 	if h.republishPastMeetingArtifacts(ctx, pastMeetingData.MeetingAndOccurrenceID, funcLogger) {
 		retry = true
@@ -301,8 +302,8 @@ func (h *EventHandlers) handlePastMeetingUpdate(
 }
 
 // republishPastMeetingArtifacts re-runs the recording and summary handlers on the past
-// meeting's current artifact records, so their index documents pick up the access settings
-// now on the past meeting. It returns true when a transient failure means the past meeting
+// meeting's current artifact records, so their index documents pick up the visibility and
+// access settings now on the past meeting. It returns true when a transient failure means the past meeting
 // event must be retried.
 func (h *EventHandlers) republishPastMeetingArtifacts(
 	ctx context.Context,

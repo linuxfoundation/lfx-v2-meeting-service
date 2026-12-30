@@ -308,11 +308,12 @@ One v1 recording record produces the recording document and, when it has transcr
 | `proj_id` | `project_uid` | Map SFID → UUID via IDMapper; the record is skipped when `proj_id` is empty or has no mapping |
 | `project_slug` | `project_slug` | Direct copy |
 | `topic` | `title` | Direct copy |
-| `host_email`, `host_id`, `meeting_id`, `occurrence_id`, `visibility` | same names | Direct copy |
+| `host_email`, `host_id`, `meeting_id`, `occurrence_id` | same names | Direct copy |
+| `visibility` | `visibility` | Not copied from the recording record: taken from the parent past meeting record; empty when that record is missing or soft-deleted |
 | `recording_access` | `recording_access` | Recording document only; defaults to `"meeting_hosts"` when empty |
 | `transcript_access` | `transcript_access` | Defaults to `"meeting_hosts"` when empty and the record has transcript files |
 | `transcript_enabled` | - | Ignored; `transcript_enabled` on the recording document is `true` when the record has a `TRANSCRIPT` or `TIMELINE` file |
-| `recording_files` | `recording_files` | Split by `file_type`: `TRANSCRIPT` and `TIMELINE` files go to the transcript document, all others to the recording document |
+| `recording_files` | `recording_files` | Split by `file_type`: `TRANSCRIPT` and `TIMELINE` files go to the transcript document, `CHAT` files to neither, all others to the recording document |
 | `recording_count` | `recording_count` | Recording document only; direct copy (counts the files before the split) |
 | `sessions` | `sessions` | Copied without the session `password` |
 | `start_time`, `created_at` | same names | Parse to time |
@@ -651,7 +652,7 @@ The `v1_past_meeting` `update_access` message, sent from the past meeting record
 
 Summary index documents check `v1_past_meeting#summary_approver` instead of `ai_summary_viewer` while the summary awaits approval; see [Summary `ai_summary_access` Lookup](#summary-ai_summary_access-lookup) below and the [indexer contract](indexer-contract.md#v1-past-meeting-summary).
 
-The recording, transcript and summary index documents also carry an `indexing_config.public` flag derived from these access fields. Their own KV records do not change when the past meeting's access fields do, so after publishing the past meeting `handlePastMeetingUpdate` republishes them itself (`republishPastMeetingArtifacts`): it re-dispatches the current recording record (`itx-zoom-past-meetings-recordings.{meeting_and_occurrence_id}`) and every summary recorded under the past meeting (see [Summary `ai_summary_access` Lookup](#summary-ai_summary_access-lookup)) through the normal update handlers, which read the access fields from the past meeting again. Tightening a setting therefore revokes the documents' public flag as well as the FGA wildcard. A transient failure in any of these republishes retries the past meeting event.
+The recording, transcript and summary index documents also carry an `indexing_config.public` flag derived from these access fields and the past meeting's `visibility`: an artifact is public only when its past meeting is public and its access field is `"public"`. Their own KV records do not change when the past meeting's access fields or visibility do, so after publishing the past meeting `handlePastMeetingUpdate` republishes them itself (`republishPastMeetingArtifacts`): it re-dispatches the current recording record (`itx-zoom-past-meetings-recordings.{meeting_and_occurrence_id}`) and every summary recorded under the past meeting (see [Summary `ai_summary_access` Lookup](#summary-ai_summary_access-lookup)) through the normal update handlers, which read the access fields and visibility from the past meeting again. Tightening a setting, or making the past meeting private, therefore revokes the documents' public flag. A transient failure in any of these republishes retries the past meeting event.
 
 ### Actions
 
@@ -672,7 +673,8 @@ The FGA-sync subjects above apply to meetings and past meetings. Registrants and
 A v1 recording record (`itx-zoom-past-meetings-recordings.{meeting_and_occurrence_id}`) is the only source of both the recording and the transcript documents. `convertMapToRecordingData` sorts the record's `recording_files` by `file_type`:
 
 - `TRANSCRIPT` (VTT transcript) and `TIMELINE` (JSON timeline) files go to the transcript document.
-- Every other file type (for example `MP4` video, `M4A` audio, `CHAT` chat log, `CC` closed captions) goes to the recording document.
+- `CHAT` (saved chat) files go to neither document, so their links are not indexed. The chat route (`GET /itx/past_meetings/{id}/chat`) reads them from the recording record and returns only the messages sent to everyone.
+- Every other file type (for example `MP4` video, `M4A` audio, `CC` closed captions) goes to the recording document.
 
 `handlePastMeetingRecordingUpdate` then publishes:
 
@@ -724,6 +726,9 @@ aiSummaryAccess := ""
 if access, ok := pastMeetingData["ai_summary_access"].(string); ok {
     aiSummaryAccess = access
 }
+// The summary is public only when the past meeting is public; a soft-deleted
+// past meeting record gives an empty visibility
+summaryData.Visibility = pastMeetingVisibility(pastMeetingData)
 
 // Pass to publisher
 publisher.PublishPastMeetingSummaryEvent(ctx, action, summaryData, aiSummaryAccess)
@@ -1441,6 +1446,7 @@ Envelope `tags`:
         "meeting_uuid": "zoom-uuid"
     },
     "email_sent": false,
+    "visibility": "public",
     "committees": [
         {
             "uid": "committee-uuid-1"

@@ -218,6 +218,8 @@ func (h *EventHandlers) handlePastMeetingSummaryUpdate(
 	if access, ok := pastMeetingData["ai_summary_access"].(string); ok {
 		aiSummaryAccess = access
 	}
+	// The summary is public only when the past meeting is public (and not deleted).
+	summaryData.Visibility = pastMeetingVisibility(pastMeetingData)
 	projSFID := utils.GetString(pastMeetingData["proj_id"])
 	primaryCommitteeSFID := utils.GetString(pastMeetingData["committee"])
 	summaryData.ProjectSlug = utils.GetString(pastMeetingData["project_slug"])
