@@ -81,10 +81,10 @@ A candidate becomes an entry here only when all of these hold:
    `golangci-lint` runs defaults only (errcheck, gosimple, govet, ineffassign,
    staticcheck, unused) with no `gosec`; MegaLinter runs the **Go flavor**, so
    Python under `scripts/**` is linted and tested by nothing; `make verify`
-   checks `design/`↔`gen/` drift only; `.betterleaks.toml` carries **no detection
-   rules at all** — a single `[allowlist]` whose only entry is
-   `paths = ["^gen/.*"]` — so it matches committed literals, never runtime
-   dataflow. A pattern a linter or CI job already blocks would be noise.
+   checks `design/`↔`gen/` drift only; `.betterleaks.toml` uses the default
+   betterleaks rules, with allowlists for `gen/` and one example value in an API
+   contract doc, so it matches committed literals, never runtime dataflow. A
+   pattern a linter or CI job already blocks would be noise.
 4. **It adds something the PR-side review skills do not already state.**
    `.github/skills/**` covers contract drift, PII exposure, the retry/ack
    contract and code truthfulness qualitatively. An entry earns its place by

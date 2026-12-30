@@ -144,7 +144,7 @@ func TestParsePrincipal(t *testing.T) {
 		}{
 			{"empty token", ""},
 			{"malformed token", "invalid.token"},
-			{"wrong algorithm", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.invalidsignature"},
+			{"wrong algorithm", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.invalidsignature"}, // betterleaks:allow (sample token)
 		}
 
 		for _, tt := range tests {

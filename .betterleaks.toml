@@ -1,9 +1,17 @@
 # Copyright The Linux Foundation and each contributor to LFX.
 # SPDX-License-Identifier: MIT
 
-# Betterleaks configuration to ignore false positives in generated files
-[allowlist]
-  paths = [
-    "^gen/.*"
-  ]
-  description = "Ignore generated files that contain UUID examples in API documentation"
+# Use the built-in rules; the rest of this file only adds allowlists.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Ignore generated files that contain UUID examples in API documentation"
+paths = ['''^gen/.*''']
+
+# No targetRules: MegaLinter extends this file, which drops rule-targeted allowlists.
+[[allowlists]]
+description = "Example UUID used as the join-page password in the API contract"
+condition = "AND"
+paths = ['''^docs/api-contracts/itx-meetings-api\.md$''']
+regexes = ['''^7cad5a8d-19d0-41a4-81a6-043453daf9ee$''']
