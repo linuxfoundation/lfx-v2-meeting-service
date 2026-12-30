@@ -72,3 +72,6 @@ FILTER_REGEX_EXCLUDE: '(templates/.*\.yml|templates/.*\.yaml|cmd/meeting-api/kod
 REPOSITORY_TRUFFLEHOG_FILTER_REGEX_EXCLUDE: "scripts/"
 KUBERNETES_DIRECTORY: charts/lfx-v2-meeting-service
 KUBERNETES_HELM_ARGUMENTS: charts/lfx-v2-meeting-service
+# The bundled osv-scanner is built with an older Go than this module needs, so
+# its call analysis fails and takes the whole linter down with it.
+REPOSITORY_OSV_SCANNER_ARGUMENTS: --no-call-analysis=go
